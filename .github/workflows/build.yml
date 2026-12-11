@@ -3,7 +3,7 @@ name: Build AECGPT
 on:
   workflow_dispatch:
   push:
-    branches: [main, friends]
+    branches: [main]
     paths-ignore:
       - "admin/**"
 
