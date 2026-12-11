@@ -10,12 +10,16 @@ export function udidPage(origin) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AECGPT — رقم الجهاز</title>
 <style>
-  body{margin:0;background:#0b0f14;color:#e8eef5;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+  @font-face{font-family:"Thmanyah";src:url("${origin}/fonts/thmanyah-sans-regular.woff2") format("woff2");font-weight:400;font-display:swap}
+  @font-face{font-family:"Thmanyah";src:url("${origin}/fonts/thmanyah-sans-bold.woff2") format("woff2");font-weight:700 800;font-display:swap}
+  @font-face{font-family:"Thmanyah Serif";src:url("${origin}/fonts/thmanyah-serif-bold.woff2") format("woff2");font-weight:700 900;font-display:swap}
+  body{margin:0;background:#0b0f14;color:#e8eef5;font-family:"Thmanyah",system-ui,-apple-system,"Segoe UI",sans-serif;
     display:grid;place-items:center;min-height:100vh;padding:20px}
   .card{background:#121923;border:1px solid #263241;border-radius:18px;padding:26px;max-width:420px;width:100%;text-align:center}
   .logo{width:64px;height:64px;border-radius:16px;margin:0 auto 14px;background:linear-gradient(135deg,#2ec4b5,#0e3a37);
     display:grid;place-items:center;font-weight:800;color:#fff;font-size:20px}
-  h1{font-size:20px;margin:0 0 8px}p{color:#8ba0b5;font-size:14px;line-height:1.7;margin:0 0 18px}
+  h1{font-family:"Thmanyah Serif","Thmanyah",serif;font-weight:800;font-size:22px;margin:0 0 8px}
+  p{color:#8ba0b5;font-size:14px;line-height:1.7;margin:0 0 18px}
   input{width:100%;padding:13px;border-radius:12px;background:#19222e;border:1px solid #263241;color:#e8eef5;font-size:15px;margin-bottom:14px;box-sizing:border-box}
   a.btn{display:block;background:linear-gradient(135deg,#2ec4b5,#1b8a80);color:#04201d;font-weight:700;
     padding:14px;border-radius:12px;text-decoration:none;font-size:16px}
@@ -87,11 +91,16 @@ export function extractAttributes(bytes) {
 }
 
 // صفحة النجاح
-export function donePage() {
+export function donePage(origin = "") {
+  const ff = origin ? `
+  @font-face{font-family:"Thmanyah";src:url("${origin}/fonts/thmanyah-sans-regular.woff2") format("woff2");font-weight:400;font-display:swap}
+  @font-face{font-family:"Thmanyah Serif";src:url("${origin}/fonts/thmanyah-serif-bold.woff2") format("woff2");font-weight:700 900;font-display:swap}` : "";
   return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>تم</title>
-<style>body{margin:0;background:#0b0f14;color:#e8eef5;font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;text-align:center;padding:20px}
-.c{max-width:360px}.i{font-size:54px;margin-bottom:12px}p{color:#8ba0b5;line-height:1.7}</style></head>
+<style>${ff}
+body{margin:0;background:#0b0f14;color:#e8eef5;font-family:"Thmanyah",system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;text-align:center;padding:20px}
+.c{max-width:360px}.i{font-size:54px;margin-bottom:12px}
+h1{font-family:"Thmanyah Serif","Thmanyah",serif;font-weight:800}p{color:#8ba0b5;line-height:1.7}</style></head>
 <body><div class="c"><div class="i">✅</div><h1>وصل رقم جهازك</h1>
 <p>صاحب التطبيق بيجهّز نسختك ويرسل لك رابط التثبيت. تقدر تحذف "ملف التعريف" من الإعدادات الآن.</p></div></body></html>`;
 }

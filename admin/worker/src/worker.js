@@ -80,10 +80,10 @@ async function udid(request, env, url) {
         "ON CONFLICT(udid) DO UPDATE SET name=excluded.name, product=excluded.product, version=excluded.version"
       ).bind(attrs.udid, name, attrs.product, attrs.version, Date.now()).run();
     }
-    return html(U.donePage());
+    return html(U.donePage(origin));
   }
 
-  if (url.pathname === "/udid/done") return html(U.donePage());
+  if (url.pathname === "/udid/done") return html(U.donePage(origin));
   return new Response("Not found", { status: 404 });
 }
 
