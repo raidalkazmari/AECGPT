@@ -1,13 +1,23 @@
-# بناء نسخة الأصدقاء على Codemagic (دقائق ماك مجانية، بديل عن GitHub)
-# الخطوات: codemagic.io → Sign up with GitHub → Add application → اختر AECGPT
-# → سيكتشف هذا الملف تلقائيًا → شغّل workflow "aecgpt-friends".
+# بناء نسخة الأصدقاء الموقّعة (Ad Hoc) على Codemagic.
+# قبل أول تشغيل:
+#   1) في Apple: أنشئ App Store Connect API Key (Integrations → App Store Connect API).
+#   2) في Codemagic: Teams → Integrations → App Store Connect → أضف المفتاح باسم:  AECGPT_ASC
+#   3) سجّل أرقام UDID لأصحابك في Apple (Devices) — بس الأجهزة المسجّلة تقدر تثبّت.
 workflows:
   aecgpt-friends:
-    name: AECGPT Friends (iPhone + Watch)
+    name: AECGPT Friends (Ad Hoc موقّعة)
     instance_type: mac_mini_m2
-    max_build_duration: 45
+    max_build_duration: 60
+    integrations:
+      app_store_connect: AECGPT_ASC          # نفس الاسم اللي سميت فيه المفتاح في Codemagic
     environment:
+      ios_signing:
+        distribution_type: ad_hoc
+        bundle_identifier: com.aecgpt.friends # يشمل تطبيق الساعة تلقائيًا
       xcode: latest
+      vars:
+        APP_ID: com.aecgpt.friends
+        WATCH_ID: com.aecgpt.friends.watchkitapp
     triggering:
       events:
         - push
@@ -19,28 +29,22 @@ workflows:
         script: brew install xcodegen
       - name: Generate Xcode project
         script: xcodegen generate
-      - name: Build unsigned archive (iPhone + Watch)
+      - name: Fetch signing files (app + watch) & register devices
+        script: |
+          set -e
+          # أنشئ App IDs والبروفايلات ويشمل كل الأجهزة المسجّلة
+          app-store-connect fetch-signing-files "$APP_ID"   --type IOS_APP_ADHOC --create
+          app-store-connect fetch-signing-files "$WATCH_ID" --type IOS_APP_ADHOC --create
+          keychain initialize
+          keychain add-certificates
+          xcode-project use-profiles
+      - name: Build signed Ad Hoc IPA
         script: |
           set -o pipefail
-          xcodebuild archive \
-            -project AECGPT.xcodeproj \
-            -scheme AECGPT \
-            -configuration Release \
-            -destination 'generic/platform=iOS' \
-            -archivePath build/AECGPT.xcarchive \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY=""
-      - name: Verify app contents
-        script: |
-          APP="build/AECGPT.xcarchive/Products/Applications/AECGPT.app"
-          test -d "$APP" || { echo "iPhone app missing"; exit 1; }
-          test -d "$APP/Watch/AECGPTWatch.app" || { echo "Watch app missing"; exit 1; }
-          echo "OK: iPhone + Watch"
-      - name: Package IPA
-        script: |
-          mkdir -p build/Payload
-          cp -R build/AECGPT.xcarchive/Products/Applications/AECGPT.app build/Payload/
-          cd build && zip -qry AECGPT-Friends.ipa Payload
+          xcode-project build-ipa \
+            --project AECGPT.xcodeproj \
+            --scheme AECGPT
+      - name: Show IPA path
+        script: ls -lh build/ios/ipa/*.ipa
     artifacts:
-      - build/AECGPT-Friends.ipa
+      - build/ios/ipa/*.ipa
