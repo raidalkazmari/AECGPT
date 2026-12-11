@@ -1,0 +1,129 @@
+name: Release (Ad Hoc + install page)
+
+# يبني التطبيق، يوقّعه Ad Hoc، وينشر صفحة تثبيت مباشر على GitHub Pages.
+# تشغيله يدوي من تبويب Actions ← Release ← Run workflow.
+#
+# الأسرار المطلوبة (Settings ← Secrets and variables ← Actions):
+#   CERT_P12_BASE64       شهادة Apple Distribution بصيغة p12 (base64)
+#   CERT_PASSWORD         كلمة مرور ملف p12
+#   PROFILE_APP_BASE64    ملف Ad Hoc profile لـ com.aecgpt.app (base64)
+#   PROFILE_WATCH_BASE64  ملف Ad Hoc profile لـ com.aecgpt.app.watchkitapp (base64)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build iPhone + Watch (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project AECGPT.xcodeproj \
+            -scheme AECGPT \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/AECGPT.xcarchive" \
+            -quiet \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Import certificate
+        env:
+          CERT_P12_BASE64: ${{ secrets.CERT_P12_BASE64 }}
+          CERT_PASSWORD: ${{ secrets.CERT_PASSWORD }}
+        run: |
+          KC="$RUNNER_TEMP/signing.keychain-db"
+          KC_PASS="$(uuidgen)"
+          echo "$CERT_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$KC_PASS" "$KC"
+          security set-keychain-settings -lut 3600 "$KC"
+          security unlock-keychain -p "$KC_PASS" "$KC"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KC" -P "$CERT_PASSWORD" -A -t cert -f pkcs12
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KC_PASS" "$KC" >/dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          IDENTITY="$(security find-identity -v -p codesigning "$KC" | head -1 | awk '{print $2}')"
+          test -n "$IDENTITY" || { echo "::error::No signing identity found in the p12"; exit 1; }
+          echo "IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
+          rm "$RUNNER_TEMP/cert.p12"
+
+      - name: Sign Watch app, then iPhone app
+        env:
+          PROFILE_APP_BASE64: ${{ secrets.PROFILE_APP_BASE64 }}
+          PROFILE_WATCH_BASE64: ${{ secrets.PROFILE_WATCH_BASE64 }}
+        run: |
+          set -e
+          APP="$RUNNER_TEMP/AECGPT.xcarchive/Products/Applications/AECGPT.app"
+          WATCH="$APP/Watch/AECGPTWatch.app"
+
+          sign() {  # sign <bundle> <profile-base64>
+            local bundle="$1" name; name="$(basename "$1" .app)"
+            echo "$2" | base64 --decode > "$RUNNER_TEMP/$name.mobileprovision"
+            security cms -D -i "$RUNNER_TEMP/$name.mobileprovision" > "$RUNNER_TEMP/$name-profile.plist"
+            /usr/libexec/PlistBuddy -x -c 'Print :Entitlements' "$RUNNER_TEMP/$name-profile.plist" > "$RUNNER_TEMP/$name-ent.plist"
+            cp "$RUNNER_TEMP/$name.mobileprovision" "$bundle/embedded.mobileprovision"
+            codesign --force --sign "$IDENTITY" --entitlements "$RUNNER_TEMP/$name-ent.plist" --timestamp=none "$bundle"
+            codesign --verify --strict "$bundle"
+            echo "✅ signed $name"
+          }
+
+          sign "$WATCH" "$PROFILE_WATCH_BASE64"
+          sign "$APP"   "$PROFILE_APP_BASE64"
+
+          echo "Devices in iPhone profile:"
+          /usr/libexec/PlistBuddy -c 'Print :ProvisionedDevices' "$RUNNER_TEMP/AECGPT-profile.plist" || true
+
+      - name: Package IPA + install page
+        run: |
+          APP="$RUNNER_TEMP/AECGPT.xcarchive/Products/Applications/AECGPT.app"
+          mkdir -p out/Payload _site
+          cp -R "$APP" out/Payload/
+          (cd out && zip -qry ../_site/AECGPT.ipa Payload)
+          echo "VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")" >> "$GITHUB_ENV"
+
+      - id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Fill install page
+        env:
+          BASE_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          for f in index.html manifest.plist; do
+            sed -e "s#__BASE_URL__#${BASE_URL%/}#g" -e "s#__VERSION__#${VERSION}#g" "site/$f" > "_site/$f"
+          done
+          echo "Install page: ${BASE_URL%/}/"
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+      - name: Clean up keychain
+        if: always()
+        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
