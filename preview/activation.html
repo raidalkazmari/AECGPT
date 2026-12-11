@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  body { width:430px; min-height:900px; background:#0b0f14; color:#e8eef5; padding:34px 20px; }
+  .teal { color:#2ec4b5; }
+  .header { text-align:center; padding-top:18px; margin-bottom:26px; }
+  .logo { width:70px; height:70px; border-radius:18px; margin:0 auto 12px;
+    background:linear-gradient(135deg,#2ec4b5,#0e3a37); display:grid; place-items:center;
+    font-weight:800; font-size:22px; color:#fff; }
+  .header h1 { font-size:24px; font-weight:700; }
+  .header .sub { color:#8ba0b5; font-size:15px; margin-top:6px; }
+  .card { background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08);
+    border-radius:16px; padding:18px; margin-bottom:22px; }
+  .step { font-size:15px; font-weight:700; margin-bottom:8px; }
+  .desc { font-size:13px; color:#8ba0b5; margin-bottom:14px; line-height:1.6; }
+  .code-row { display:flex; gap:10px; align-items:center; background:rgba(255,255,255,.06);
+    border-radius:10px; padding:12px; }
+  .device { flex:1; font-family:"SF Mono",ui-monospace,monospace; font-weight:600; font-size:15px;
+    letter-spacing:.5px; direction:ltr; }
+  .btn-copy { background:#2ec4b5; color:#04201d; border:none; border-radius:9px; padding:9px 14px;
+    font-weight:700; font-size:13px; }
+  .paste { width:100%; min-height:70px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1);
+    border-radius:10px; padding:12px; color:#5f7387; font-family:"SF Mono",ui-monospace,monospace; font-size:13px; }
+  .btn-activate { width:100%; background:#2ec4b5; color:#04201d; border:none; border-radius:11px;
+    padding:14px; font-weight:700; font-size:16px; margin-top:12px; }
+  .btn-paste { width:100%; background:none; border:none; color:#2ec4b5; font-size:13px; padding:12px 0 2px; }
+  .footer { text-align:center; color:#8ba0b5; font-size:12px; margin-top:8px; }
+</style></head>
+<body>
+  <div class="header">
+    <div class="logo">AEC</div>
+    <h1>تفعيل AECGPT</h1>
+    <div class="sub">نسخة الأصدقاء</div>
+  </div>
+
+  <div class="card">
+    <div class="step teal">1 · أرسل رقم جهازك</div>
+    <div class="desc">انسخ الرقم وأرسله لصاحب التطبيق ليعطيك كود التفعيل.</div>
+    <div class="code-row">
+      <div class="device">AEC-7F3K-92QD-5M1P</div>
+      <button class="btn-copy">نسخ</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="step teal">2 · الصق كود التفعيل</div>
+    <div class="paste">الصق الكود هنا</div>
+    <button class="btn-activate">تفعيل</button>
+    <button class="btn-paste">لصق من الحافظة</button>
+  </div>
+
+  <div class="footer">التفعيل مرة واحدة فقط على هذا الجهاز.</div>
+</body></html>

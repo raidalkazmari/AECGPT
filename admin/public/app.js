@@ -127,8 +127,43 @@ async function load() {
     $("st-active").textContent = stats.active;
     $("st-revoked").textContent = stats.revoked;
     render();
+    loadDevices();
   } catch (e) { toast(e.message, "bad"); }
 }
+
+// ---- أجهزة UDID ----
+async function loadDevices() {
+  try {
+    const { devices } = await api("/devices");
+    const box = $("devices");
+    if (!devices.length) {
+      box.innerHTML = `<div class="empty" style="padding:28px">لا أجهزة بعد — أرسل رابط الجمع لأصحابك</div>`;
+      return;
+    }
+    box.innerHTML = devices.map((d) => `<div class="lic ${d.used ? "revoked" : ""}">
+      <div class="lic-main">
+        <div class="lic-name">${esc(d.name) || "بدون اسم"}
+          ${d.used ? '<span class="badge revoked">تم</span>' : '<span class="badge active">جديد</span>'}</div>
+        <div class="lic-meta">
+          <span class="dev" onclick="copyText('${d.udid}','نُسخ UDID')" title="نسخ">${d.udid}</span>
+          <span>${esc(d.product) || ""}${d.version ? " · iOS " + esc(d.version) : ""}</span>
+        </div>
+      </div>
+      <div class="lic-actions">
+        <button class="btn btn-sm" onclick="copyText('${d.udid}','نُسخ UDID')">نسخ الرقم</button>
+        <button class="btn btn-sm btn-ghost" onclick="markDevice('${d.udid}',${d.used ? 0 : 1})">${d.used ? "تراجع" : "علّم تم"}</button>
+        <button class="btn btn-sm btn-ghost btn-danger" onclick="delDevice('${d.udid}')">حذف</button>
+      </div>
+    </div>`).join("");
+  } catch (e) { /* القائمة اختيارية */ }
+}
+async function markDevice(udid, used) {
+  try { await api("/device-used", "POST", { udid, used }); loadDevices(); } catch (e) { toast(e.message, "bad"); }
+}
+async function delDevice(udid) {
+  try { await api("/device", "DELETE", { udid }); toast("حُذف"); loadDevices(); } catch (e) { toast(e.message, "bad"); }
+}
+window.markDevice = markDevice; window.delDevice = delDevice;
 
 // ---- البحث والتصفية ----
 $("q").oninput = (e) => { QUERY = e.target.value.trim(); render(); };

@@ -19,3 +19,13 @@ CREATE TABLE IF NOT EXISTS licenses (
 
 CREATE INDEX IF NOT EXISTS idx_licenses_device ON licenses(device);
 CREATE INDEX IF NOT EXISTS idx_licenses_status ON licenses(status);
+
+-- أجهزة الأصدقاء (UDID) لتوقيع Ad Hoc
+CREATE TABLE IF NOT EXISTS devices (
+  udid     TEXT PRIMARY KEY,
+  name     TEXT,
+  product  TEXT,
+  version  TEXT,
+  created  INTEGER,
+  used     INTEGER DEFAULT 0   -- أُضيف في حساب Apple وبُنيت نسخته؟
+);
