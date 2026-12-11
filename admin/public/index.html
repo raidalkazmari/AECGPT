@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b0f14">
+<title>AECGPT — لوحة التراخيص</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- شاشة الإعداد لأول مرة -->
+<div id="setup" class="gate hidden">
+  <div class="card card-pad">
+    <div class="logo-lg">AEC</div>
+    <h2>الإعداد لأول مرة</h2>
+    <p class="sub">اختر كلمة مرور للوحة التحكم. تُولَّد مفاتيح التوقيع تلقائيًا وتبقى في الخادم. هذه الخطوة تحدث مرة واحدة فقط.</p>
+    <div class="field">
+      <label>كلمة مرور المالك</label>
+      <input id="setup-pw" class="input" type="password" placeholder="8 أحرف على الأقل" autocomplete="new-password">
+    </div>
+    <div class="field">
+      <label>تأكيد كلمة المرور</label>
+      <input id="setup-pw2" class="input" type="password" placeholder="أعد كتابتها" autocomplete="new-password">
+    </div>
+    <button id="setup-btn" class="btn btn-primary" style="width:100%">تهيئة اللوحة</button>
+    <div id="setup-err" class="error"></div>
+  </div>
+</div>
+
+<!-- بعد الإعداد: المفتاح العام -->
+<div id="pubkey-screen" class="gate hidden">
+  <div class="card card-pad">
+    <div class="logo-lg">🔑</div>
+    <h2>تم الإعداد بنجاح</h2>
+    <p class="sub">انسخ المفتاح العام أدناه وأرسله لي لأضعه في التطبيق. (علني وآمن — لا يمكن تزوير أكواد منه.)</p>
+    <div class="result">
+      <div class="label">المفتاح العام</div>
+      <div class="code-box">
+        <div id="pubkey-val" class="val mono"></div>
+        <button class="btn btn-sm" onclick="copyText(document.getElementById('pubkey-val').textContent,'نُسخ المفتاح')">نسخ</button>
+      </div>
+    </div>
+    <button class="btn btn-primary" style="width:100%;margin-top:16px" onclick="showApp()">الدخول للوحة</button>
+  </div>
+</div>
+
+<!-- تسجيل الدخول -->
+<div id="login" class="gate hidden">
+  <div class="card card-pad">
+    <div class="logo-lg">AEC</div>
+    <h2>لوحة تراخيص AECGPT</h2>
+    <p class="sub">أدخل كلمة مرور المالك للمتابعة.</p>
+    <div class="field">
+      <input id="login-pw" class="input" type="password" placeholder="كلمة المرور" autocomplete="current-password">
+    </div>
+    <button id="login-btn" class="btn btn-primary" style="width:100%">دخول</button>
+    <div id="login-err" class="error"></div>
+  </div>
+</div>
+
+<!-- اللوحة الرئيسية -->
+<div id="app" class="wrap hidden">
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo">AEC</div>
+      <div>
+        <h1>لوحة التراخيص</h1>
+        <p>إدارة وصول الأصدقاء</p>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn btn-sm btn-ghost" onclick="showPubkey()">المفتاح العام</button>
+    <button class="btn btn-sm btn-ghost" onclick="logout()">خروج</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="n" id="st-total">0</div><div class="l">إجمالي</div></div>
+    <div class="stat active"><div class="n" id="st-active">0</div><div class="l">فعّال</div></div>
+    <div class="stat revoked"><div class="n" id="st-revoked">0</div><div class="l">موقوف</div></div>
+  </div>
+
+  <!-- إصدار ترخيص -->
+  <div class="card card-pad" style="margin-bottom:22px">
+    <div class="section-title"><span class="dot"></span> إصدار ترخيص جديد</div>
+    <div class="issue-grid">
+      <div class="field" style="margin:0">
+        <label>اسم الصديق</label>
+        <input id="iss-name" class="input" placeholder="مثال: خالد">
+      </div>
+      <div class="field" style="margin:0">
+        <label>رقم الجهاز (من تطبيق الصديق)</label>
+        <input id="iss-device" class="input mono" placeholder="AEC-XXXX-XXXX-XXXX-XXXX">
+      </div>
+    </div>
+    <div class="field" style="margin:12px 0 0">
+      <label>ملاحظة (اختياري)</label>
+      <input id="iss-note" class="input" placeholder="مثال: آيفون 15 — زميل العمل">
+    </div>
+    <button id="iss-btn" class="btn btn-primary" style="margin-top:14px">توليد كود التفعيل</button>
+    <div id="iss-result" class="result hidden">
+      <div class="label">✓ كود التفعيل — أرسله للصديق</div>
+      <div class="code-box">
+        <div id="iss-code" class="val mono"></div>
+        <button class="btn btn-sm" id="iss-copy">نسخ</button>
+      </div>
+      <button class="btn btn-sm" id="iss-wa" style="margin-top:10px">نسخ رسالة واتساب جاهزة</button>
+    </div>
+  </div>
+
+  <!-- التراخيص -->
+  <div class="toolbar">
+    <div class="search">
+      <input id="q" class="input" placeholder="بحث بالاسم أو الجهاز أو الملاحظة…">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4-4"/></svg>
+    </div>
+    <div class="chips">
+      <button class="chip on" data-f="all">الكل</button>
+      <button class="chip" data-f="active">فعّال</button>
+      <button class="chip" data-f="revoked">موقوف</button>
+    </div>
+  </div>
+  <div id="licenses" class="licenses"></div>
+</div>
+
+<div id="modal-root"></div>
+<div id="toasts" class="toasts"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

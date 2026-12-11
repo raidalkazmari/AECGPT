@@ -1,0 +1,15 @@
+# إعداد نشر خادم التراخيص على Cloudflare
+name = "aecgpt-license"
+main = "src/worker.js"
+compatibility_date = "2024-09-23"
+
+# ملفات لوحة التحكم تُخدم تلقائيًا، و /api/* يتولاها الخادم
+[assets]
+directory = "../public"
+binding = "ASSETS"
+
+# قاعدة بيانات التراخيص — عبّئ database_id بعد الإنشاء (الخطوات في README)
+[[d1_databases]]
+binding = "DB"
+database_name = "aecgpt-licenses"
+database_id = "ضع-المعرّف-هنا"
