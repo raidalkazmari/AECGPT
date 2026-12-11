@@ -17,7 +17,7 @@ async function api(path, method = "GET", body) {
   });
   if (res.status === 401 && TOKEN) { logout(); throw new Error("انتهت الجلسة"); }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "خطأ في الخادم");
+  if (!res.ok) throw new Error([data.error, data.detail].filter(Boolean).join(" — ") || "خطأ في الخادم");
   return data;
 }
 
