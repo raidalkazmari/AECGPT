@@ -48,25 +48,11 @@ wrangler deploy
 - اختر كلمة مرور المالك.
 - تظهر لك **المفتاح العام** — انسخه (تحتاجه في الخطوة ج).
 
-> النشر لاحقًا تلقائي: أي تعديل في `admin/` على فرع friends يُنشر عبر GitHub،
-> بعد أن تضيف سر `CLOUDFLARE_API_TOKEN` في المستودع
-> (Settings → Secrets and variables → Actions). أنشئ التوكن من
-> Cloudflare → My Profile → API Tokens → قالب "Edit Cloudflare Workers".
+> لإعادة النشر لاحقًا بعد أي تعديل: شغّل `wrangler deploy` من نفس المجلد.
 
 ---
 
-## ب) ربط اللوحة بـ GitHub (اختياري — نشر تلقائي)
-
-1. Cloudflare → My Profile → API Tokens → Create → قالب **Edit Cloudflare Workers** → Create.
-2. انسخ التوكن.
-3. GitHub → مستودعك → Settings → Secrets and variables → Actions → New secret:
-   - الاسم: `CLOUDFLARE_API_TOKEN`
-   - القيمة: التوكن.
-4. من الآن، أي تعديل في اللوحة يُنشر تلقائيًا.
-
----
-
-## ج) ربط التطبيق بالخادم
+## ب) ربط التطبيق بالخادم
 
 في الملف `iOS/FriendsConfig.swift` غيّر قيمتين:
 
@@ -82,7 +68,7 @@ static let pinnedPublicKey = "المفتاح-العام-من-الخطوة-أ"   
 
 ---
 
-## د) توزيع التطبيق على صديق
+## ج) توزيع التطبيق على صديق
 
 1. أرسل له `AECGPT-Friends.ipa` (واتساب/AirDrop) + طريقة التثبيت (SideStore).
 2. يفتح التطبيق → يرسل لك رقم جهازه.
