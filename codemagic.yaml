@@ -1,0 +1,46 @@
+# بناء نسخة الأصدقاء على Codemagic (دقائق ماك مجانية، بديل عن GitHub)
+# الخطوات: codemagic.io → Sign up with GitHub → Add application → اختر AECGPT
+# → سيكتشف هذا الملف تلقائيًا → شغّل workflow "aecgpt-friends".
+workflows:
+  aecgpt-friends:
+    name: AECGPT Friends (iPhone + Watch)
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      xcode: latest
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: friends
+          include: true
+    scripts:
+      - name: Install XcodeGen
+        script: brew install xcodegen
+      - name: Generate Xcode project
+        script: xcodegen generate
+      - name: Build unsigned archive (iPhone + Watch)
+        script: |
+          set -o pipefail
+          xcodebuild archive \
+            -project AECGPT.xcodeproj \
+            -scheme AECGPT \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/AECGPT.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+      - name: Verify app contents
+        script: |
+          APP="build/AECGPT.xcarchive/Products/Applications/AECGPT.app"
+          test -d "$APP" || { echo "iPhone app missing"; exit 1; }
+          test -d "$APP/Watch/AECGPTWatch.app" || { echo "Watch app missing"; exit 1; }
+          echo "OK: iPhone + Watch"
+      - name: Package IPA
+        script: |
+          mkdir -p build/Payload
+          cp -R build/AECGPT.xcarchive/Products/Applications/AECGPT.app build/Payload/
+          cd build && zip -qry AECGPT-Friends.ipa Payload
+    artifacts:
+      - build/AECGPT-Friends.ipa
