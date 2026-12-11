@@ -7,11 +7,11 @@ enum FriendsConfig {
 
     /// عنوان خادم التراخيص. مثال: "https://aecgpt-license.ABC.workers.dev"
     /// اتركه فارغًا لتعطيل التفعيل كليًا (نسخة مفتوحة — لا تُوزّعها).
-    static let licenseServer = ""
+    static let licenseServer = "https://aecgpt-license.raidalkazmari.workers.dev"
 
     /// المفتاح العام للتوقيع (base64url). اتركه فارغًا ليُجلب من الخادم ويُثبّت أول مرة.
     /// للحماية القصوى: ضع هنا المفتاح الذي أعطتك إياه اللوحة بعد الإعداد.
-    static let pinnedPublicKey = ""
+    static let pinnedPublicKey = "-Np5XfQXACHxamABTTItheatl6s1mbS7Cn0jwmRIssM"
 
     /// هل التفعيل مطلوب في هذه النسخة؟ (مطلوب متى وُجد خادم)
     static var activationRequired: Bool { !serverBase.isEmpty }
