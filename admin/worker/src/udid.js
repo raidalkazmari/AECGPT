@@ -8,7 +8,7 @@ const esc = (s) => (s || "").replace(/[&<>"']/g, (c) =>
 export function udidPage(origin) {
   return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AECGPT — رقم الجهاز</title>
+<title>AECGPT · رقم الجهاز</title>
 <style>
   @font-face{font-family:"Thmanyah";src:url("${origin}/fonts/thmanyah-sans-regular.woff2") format("woff2");font-weight:400;font-display:swap}
   @font-face{font-family:"Thmanyah";src:url("${origin}/fonts/thmanyah-sans-bold.woff2") format("woff2");font-weight:700 800;font-display:swap}
@@ -29,13 +29,13 @@ export function udidPage(origin) {
 <div class="card">
   <div class="logo">AEC</div>
   <h1>احصل على رقم جهازك</h1>
-  <p>عشان نجهّز نسختك من التطبيق، نحتاج رقم جهازك. اكتب اسمك واضغط الزر، وثبّت الملف — يوصل الرقم تلقائيًا.</p>
+  <p>عشان نجهّز نسختك من التطبيق، نحتاج رقم جهازك. اكتب اسمك واضغط الزر، وثبّت الملف، يوصل الرقم تلقائيًا.</p>
   <input id="name" placeholder="اسمك" autocomplete="name">
   <a id="go" class="btn off" href="#">تثبيت ملف الحصول على الرقم</a>
   <ol>
     <li>اضغط الزر، بيطلب تثبيت "ملف تعريف".</li>
     <li>روح الإعدادات → وثّق الملف إذا طلب.</li>
-    <li>خلاص — رقمك يوصل صاحب التطبيق.</li>
+    <li>خلاص، رقمك يوصل صاحب التطبيق.</li>
   </ol>
 </div>
 <script>
@@ -62,7 +62,7 @@ export function mobileconfig(origin, name) {
     </array>
   </dict>
   <key>PayloadOrganization</key><string>AECGPT</string>
-  <key>PayloadDisplayName</key><string>AECGPT — رقم الجهاز</string>
+  <key>PayloadDisplayName</key><string>AECGPT · رقم الجهاز</string>
   <key>PayloadVersion</key><integer>1</integer>
   <key>PayloadUUID</key><string>${uuid}</string>
   <key>PayloadIdentifier</key><string>com.aecgpt.udid.${uuid}</string>

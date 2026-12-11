@@ -17,7 +17,7 @@ async function api(path, method = "GET", body) {
   });
   if (res.status === 401 && TOKEN) { logout(); throw new Error("انتهت الجلسة"); }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error([data.error, data.detail].filter(Boolean).join(" — ") || "خطأ في الخادم");
+  if (!res.ok) throw new Error([data.error, data.detail].filter(Boolean).join(" · ") || "خطأ في الخادم");
   return data;
 }
 
@@ -31,7 +31,7 @@ function toast(msg, kind = "good") {
 }
 async function copyText(text, msg) {
   try { await navigator.clipboard.writeText(text); toast(msg || "تم النسخ"); }
-  catch { toast("تعذّر النسخ — انسخه يدويًا", "bad"); }
+  catch { toast("تعذّر النسخ، انسخه يدويًا", "bad"); }
 }
 
 // ---- التنقل بين الشاشات ----
@@ -137,7 +137,7 @@ async function loadDevices() {
     const { devices } = await api("/devices");
     const box = $("devices");
     if (!devices.length) {
-      box.innerHTML = `<div class="empty" style="padding:28px">لا أجهزة بعد — أرسل رابط الجمع لأصحابك</div>`;
+      box.innerHTML = `<div class="empty" style="padding:28px">لا أجهزة بعد، أرسل رابط الجمع لأصحابك</div>`;
       return;
     }
     box.innerHTML = devices.map((d) => `<div class="lic ${d.used ? "revoked" : ""}">
@@ -189,7 +189,7 @@ function render() {
   if (!items.length) {
     box.innerHTML = `<div class="empty">
       <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 4v5"/></svg>
-      <div>${LICENSES.length ? "لا نتائج مطابقة" : "لا توجد تراخيص بعد — أصدر أول ترخيص من الأعلى"}</div>
+      <div>${LICENSES.length ? "لا نتائج مطابقة" : "لا توجد تراخيص بعد، أصدر أول ترخيص من الأعلى"}</div>
     </div>`;
     return;
   }
