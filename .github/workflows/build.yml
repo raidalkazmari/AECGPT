@@ -20,7 +20,7 @@ jobs:
         run: swift test 2>&1 | tail -80
 
   build:
-    runs-on: macos-latest
+    runs-on: macos-14
     timeout-minutes: 45
 
     steps:
