@@ -3,8 +3,10 @@ import WebKit
 
 @main
 struct AECGPTApp: App {
+    @StateObject private var activation = Activation.shared
     // يُنشأ بعد أن يجهز iOS التطبيق، وليس في أول لحظة من التشغيل
     @StateObject private var bridge = PhoneBridge()
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         // الاتصال بالساعة يبدأ فورًا، حتى لو شغّلت الساعة التطبيق في الخلفية
@@ -13,9 +15,18 @@ struct AECGPTApp: App {
 
     var body: some Scene {
         WindowGroup {
-            WebView(webView: bridge.webView)
-                // الصفحة تتعامل مع الكيبورد بنفسها، فلا نصغّرها مرة ثانية
-                .ignoresSafeArea(.keyboard)
+            Group {
+                if activation.isActivated {
+                    WebView(webView: bridge.webView)
+                        // الصفحة تتعامل مع الكيبورد بنفسها، فلا نصغّرها مرة ثانية
+                        .ignoresSafeArea(.keyboard)
+                } else {
+                    ActivationView()
+                }
+            }
+            .onChange(of: scenePhase) { phase in
+                if phase == .active { Activation.shared.checkInIfDue() }
+            }
         }
     }
 }

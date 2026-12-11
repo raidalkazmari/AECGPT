@@ -46,7 +46,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.aecgpt.app
+        PRODUCT_BUNDLE_IDENTIFIER: com.aecgpt.friends
         TARGETED_DEVICE_FAMILY: "1"
     dependencies:
       # تطبيق الساعة مدمج داخل تطبيق الجوال، فيُثبَّت معه تلقائيًا
@@ -71,9 +71,9 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         WKApplication: true
-        WKCompanionAppBundleIdentifier: com.aecgpt.app
+        WKCompanionAppBundleIdentifier: com.aecgpt.friends
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.aecgpt.app.watchkitapp
+        PRODUCT_BUNDLE_IDENTIFIER: com.aecgpt.friends.watchkitapp
         TARGETED_DEVICE_FAMILY: "4"
         SKIP_INSTALL: YES

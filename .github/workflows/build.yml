@@ -3,7 +3,9 @@ name: Build AECGPT
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, friends]
+    paths-ignore:
+      - "admin/**"
 
 jobs:
   test:
@@ -62,10 +64,14 @@ jobs:
           cp -R "$RUNNER_TEMP/AECGPT.xcarchive/Products/Applications/AECGPT.app" out/Payload/
           cd out && zip -qry AECGPT.ipa Payload
 
+      - name: Rename IPA for the branch
+        run: |
+          if [ "${GITHUB_REF_NAME}" = "friends" ]; then mv out/AECGPT.ipa out/AECGPT-Friends.ipa; fi
+
       - uses: actions/upload-artifact@v4
         with:
-          name: AECGPT-ipa
-          path: out/AECGPT.ipa
+          name: ${{ github.ref_name == 'friends' && 'AECGPT-Friends-ipa' || 'AECGPT-ipa' }}
+          path: out/AECGPT*.ipa
           retention-days: 30
 
       - uses: actions/upload-artifact@v4

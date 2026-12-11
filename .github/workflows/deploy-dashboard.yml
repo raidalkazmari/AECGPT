@@ -1,0 +1,31 @@
+name: Deploy dashboard (Cloudflare)
+
+# ينشر خادم التراخيص + لوحة التحكم على Cloudflare عند كل تعديل في admin/
+# المطلوب مرة واحدة: أضف سر CLOUDFLARE_API_TOKEN في إعدادات المستودع
+# (Settings → Secrets and variables → Actions). الخطوات في admin/README.md
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [friends]
+    paths:
+      - "admin/**"
+      - ".github/workflows/deploy-dashboard.yml"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy with Wrangler
+        working-directory: admin/worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::warning::لم يُضَف CLOUDFLARE_API_TOKEN بعد — تخطّي النشر. راجع admin/README.md"
+            exit 0
+          fi
+          npx --yes wrangler@3 deploy

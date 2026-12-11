@@ -54,8 +54,25 @@ final class PhoneBridge: NSObject, ObservableObject {
                                                name: UIApplication.didEnterBackgroundNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(willEnterForeground),
                                                name: UIApplication.willEnterForegroundNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(onActivated),
+                                               name: .aecgptActivated, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(onDeactivated),
+                                               name: .aecgptDeactivated, object: nil)
 
+        // لا نحمّل ChatGPT ولا نفتح تسجيل الدخول قبل التفعيل
+        if Activation.shared.isActivated { loadStart() }
+    }
+
+    @objc private func onActivated() {
         loadStart()
+        WatchLink.shared.resend()
+        ConversationService.shared.showLatest()
+    }
+
+    @objc private func onDeactivated() {
+        // مسح الجلسة والصفحة عند إلغاء الترخيص
+        if let blank = URL(string: "about:blank") { webView.load(URLRequest(url: blank)) }
+        WatchLink.shared.sendGate()
     }
 
     /// يفتح آخر محادثة كانت مفتوحة

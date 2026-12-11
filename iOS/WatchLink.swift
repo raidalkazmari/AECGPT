@@ -36,8 +36,21 @@ final class WatchLink: NSObject {
 
     /// يعيد إرسال آخر محادثة (المحفوظة إن كان التطبيق بدأ للتو).
     func resend() {
+        guard Activation.shared.isActivated else { sendGate(); return }
         guard latest.stamp > 0 else { return }
         push(latest, forceSave: true)
+    }
+
+    /// يعرض على الساعة "فعّل التطبيق في جوالك" قبل التفعيل أو بعد الإلغاء.
+    func sendGate() {
+        let snap = ChatSnapshot(
+            title: "غير مفعّل",
+            messages: [ChatMessage(id: "gate", role: "assistant",
+                                   text: "هذه النسخة تحتاج تفعيلًا.\n\nافتح تطبيق AECGPT في جوالك وفعّله، ثم ارجع هنا.")],
+            streaming: false, stamp: Date().timeIntervalSince1970, conversationId: "__gate__")
+        latest = snap
+        if let data = snap.packed() { UserDefaults.standard.set(data, forKey: savedKey) }
+        push(snap, forceSave: true)
     }
 
     /// "يكتب…" في أعلى الساعة أثناء كتابة الرد في الجوال
@@ -217,6 +230,8 @@ extension WatchLink: WCSessionDelegate {
         let wantsList = message["list"] != nil
         let need = message["need"] as? [String] ?? []
         Task { @MainActor in
+            // قفل الساعة قبل التفعيل: لا محادثات ولا صور ولا قائمة
+            guard Activation.shared.isActivated else { self.sendGate(); return }
             if sync {
                 self.resend()                              // الموجود فورًا
                 ConversationService.shared.showLatest()    // ثم آخر محادثة من حسابك
