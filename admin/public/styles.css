@@ -1,4 +1,26 @@
+/* خط ثمانية (Thmanyah) — تضع ملفاته في مجلد fonts/ بعد تحميله رسميًا.
+   لين تضيفها، يظهر الخط البديل تلقائيًا. التفاصيل في fonts/README.txt */
+@font-face {
+  font-family: "Thmanyah";
+  src: url("fonts/thmanyah-400.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+0020-007E, U+00AB, U+00BB;
+}
+@font-face {
+  font-family: "Thmanyah";
+  src: url("fonts/thmanyah-500.woff2") format("woff2");
+  font-weight: 500 600; font-style: normal; font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+0020-007E, U+00AB, U+00BB;
+}
+@font-face {
+  font-family: "Thmanyah";
+  src: url("fonts/thmanyah-700.woff2") format("woff2");
+  font-weight: 700 800; font-style: normal; font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+0020-007E, U+00AB, U+00BB;
+}
+
 :root {
+  --font: "Thmanyah", "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
   --bg: #0b0f14;
   --surface: #121923;
   --surface-2: #19222e;
@@ -23,7 +45,7 @@
 html, body {
   background: var(--bg);
   color: var(--text);
-  font-family: "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: var(--font);
   direction: rtl;
   -webkit-font-smoothing: antialiased;
   min-height: 100%;
