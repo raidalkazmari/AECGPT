@@ -52,3 +52,46 @@ workflows:
         script: ls -lh build/ios/ipa/*.ipa
     artifacts:
       - build/ios/ipa/*.ipa
+
+  # TestFlight: يثبّت على الجوال والساعة تلقائيًا، بدون جمع UDID
+  aecgpt-testflight:
+    name: AECGPT TestFlight (جوال + ساعة)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: AECGPT_ASC
+    environment:
+      groups:
+        - appstore
+      xcode: latest
+      vars:
+        APP_ID: com.aecgpt.friends
+        WATCH_ID: com.aecgpt.friends.watchkitapp
+    scripts:
+      - name: Install XcodeGen
+        script: brew install xcodegen
+      - name: Generate Xcode project
+        script: xcodegen generate
+      - name: Fetch App Store signing files (app + watch)
+        script: |
+          set -e
+          keychain initialize
+          app-store-connect create-bundle-id "$APP_ID"   --name "AECGPT Friends"       --platform IOS || true
+          app-store-connect create-bundle-id "$WATCH_ID" --name "AECGPT Friends Watch" --platform IOS || true
+          app-store-connect fetch-signing-files "$APP_ID" \
+            --type IOS_APP_STORE --certificate-key=@env:CERTIFICATE_PRIVATE_KEY --create
+          app-store-connect fetch-signing-files "$WATCH_ID" \
+            --type IOS_APP_STORE --certificate-key=@env:CERTIFICATE_PRIVATE_KEY --create
+          keychain add-certificates
+          xcode-project use-profiles
+      - name: Build IPA (رقم بناء فريد لكل رفع)
+        script: |
+          xcode-project build-ipa \
+            --project AECGPT.xcodeproj --scheme AECGPT \
+            --archive-xcargs "CURRENT_PROJECT_VERSION=$BUILD_NUMBER"
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
