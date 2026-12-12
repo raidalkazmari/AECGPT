@@ -17,7 +17,7 @@
     --font:"Thmanyah",system-ui,-apple-system,"Segoe UI",sans-serif;--display:"Thmanyah Serif","Thmanyah",serif;
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  html{scroll-behavior:smooth}
+  html{scroll-behavior:smooth;overflow-x:hidden}
   body{background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.75;overflow-x:hidden;position:relative}
   body::before{content:"";position:fixed;inset:0;z-index:-2;
     background:radial-gradient(1100px 680px at 82% -10%, rgba(46,196,182,.2), transparent 56%),
@@ -36,7 +36,7 @@
   .chip{display:inline-flex;align-items:center;gap:8px;background:rgba(46,196,182,.1);border:1px solid rgba(46,196,182,.32);
     color:var(--teal);font-weight:700;font-size:13px;padding:7px 15px;border-radius:999px;margin-bottom:22px}
   .chip .dot{width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 10px var(--teal)}
-  h1{font-family:var(--display);font-weight:900;font-size:56px;line-height:1.1;letter-spacing:-.5px;margin-bottom:18px}
+  h1{font-family:var(--display);font-weight:900;font-size:56px;line-height:1.14;margin-bottom:18px}
   h1 b{background:linear-gradient(120deg,var(--teal-2),var(--teal));-webkit-background-clip:text;background-clip:text;color:transparent}
   .hero p{color:var(--muted);font-size:17px;max-width:440px;margin-bottom:26px}
   .meta{display:flex;gap:26px;flex-wrap:wrap}
@@ -84,7 +84,7 @@
   /* SECTIONS */
   section{padding:54px 0}
   .head{text-align:center;margin-bottom:38px}
-  .kick{color:var(--gold);font-weight:800;font-size:12.5px;letter-spacing:2px;margin-bottom:10px}
+  .kick{color:var(--gold);font-weight:800;font-size:13.5px;margin-bottom:10px}
   h2{font-family:var(--display);font-weight:800;font-size:36px}
   .sub{color:var(--muted);max-width:520px;margin:10px auto 0}
 
@@ -104,8 +104,8 @@
   a.step:hover{border-color:var(--teal);background:var(--surface-2);transform:translateX(-4px)}
   .step .n{flex:0 0 auto;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);
     font-weight:900;font-size:18px;color:#04201d;background:linear-gradient(135deg,var(--teal),var(--teal-dim));box-shadow:0 0 0 5px var(--bg)}
-  .step h3{font-size:16.5px}
-  .step .go{margin-right:auto;color:var(--faint)}
+  .step h3{font-size:16.5px;flex:1;text-align:center}
+  .step .go{color:var(--faint)}
   .step .go svg{width:18px;height:18px}
 
   .contact{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:720px;margin:0 auto}
@@ -113,8 +113,9 @@
   .ccard:hover{border-color:var(--teal);background:var(--surface-2);transform:translateY(-3px)}
   .ccard .ic{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;color:var(--teal);flex:0 0 auto;background:rgba(46,196,182,.12);border:1px solid rgba(46,196,182,.25)}
   .ccard .ic svg{width:25px;height:25px}
-  .ccard .lbl{color:var(--faint);font-size:12px;margin-bottom:3px}
-  .ccard .val{font-weight:700;font-size:16px;direction:ltr;text-align:right}
+  .ccard>div:last-child{flex:1}
+  .ccard .lbl{color:var(--faint);font-size:12px;margin-bottom:3px;text-align:center}
+  .ccard .val{font-weight:700;font-size:16px;direction:ltr;text-align:center}
 
   footer{text-align:center;color:var(--faint);font-size:13px;padding:46px 0 56px;border-top:1px solid var(--border);margin-top:36px}
 
@@ -128,10 +129,25 @@
     @keyframes pulse{0%,100%{opacity:.7;transform:scale(1)}50%{opacity:1;transform:scale(1.14)}}
   }
   @media(max-width:860px){
-    .hero{grid-template-columns:1fr;text-align:center;gap:30px;padding-top:16px}
+    .hero{grid-template-columns:1fr;text-align:center;gap:26px;padding-top:16px}
     .meta{justify-content:center}
-    h1{font-size:40px}.stage{height:600px}.grid3{grid-template-columns:1fr;max-width:420px;margin:0 auto}
+    h1{font-size:42px}.grid3{grid-template-columns:1fr;max-width:420px;margin:0 auto}
     .contact{grid-template-columns:1fr}h2{font-size:29px}
+    /* تصغير الموكاب ليتّسع للجوال */
+    .stage{height:470px;gap:14px}
+    .phone{width:202px;height:410px;border-radius:38px;padding:9px}
+    .notch{width:76px;height:20px}
+    .watchm{width:98px;height:124px;margin-bottom:54px}
+    .wbody{width:86px;height:98px;top:16px;padding:7px}
+    /* محتوى المحادثة داخل الموكاب المصغّر */
+    .sbar{height:32px;font-size:10.5px;padding:0 15px 5px}
+    .appbar{padding:8px 13px}.appbar b{font-size:11.5px}.appbar .lg{width:21px;height:21px;font-size:9.5px}
+    .chatarea{padding:11px 10px;gap:8px}
+    .bub{font-size:11px;padding:7px 10px;border-radius:13px}
+    .bub.img{max-width:128px;padding:3px}.photo{width:120px;height:74px}
+    .photo .sun{width:14px;height:14px;top:9px;right:13px}.photo .mtn{height:38px}
+    .inbar{font-size:10.5px;padding:7px 11px;margin:8px}.inbar .snd{width:21px;height:21px}
+    .wbub{font-size:7.5px}.wbub.img .wphoto{width:44px;height:27px}
   }
 </style></head>
 <body>
