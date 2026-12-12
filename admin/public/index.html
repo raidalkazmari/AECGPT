@@ -73,7 +73,7 @@
     background:linear-gradient(140deg,rgba(46,196,182,.9),rgba(212,168,106,.5),rgba(46,196,182,.2));
     box-shadow:0 30px 80px rgba(46,196,182,.18)}
   .price-inner{background:linear-gradient(180deg,#121b24,#0d141b);border-radius:24px;padding:40px 32px;text-align:center}
-  .price{direction:ltr;display:flex;align-items:baseline;justify-content:center;gap:10px;margin-bottom:6px}
+  .price{display:flex;align-items:baseline;justify-content:center;gap:10px;margin-bottom:6px}
   .price .amount{font-family:var(--display);font-weight:900;font-size:76px;line-height:1;color:#fff}
   .price .cur{font-size:24px;font-weight:800;color:var(--muted)}
   .price-per{color:var(--faint);font-size:14px;margin-bottom:28px}
@@ -93,6 +93,8 @@
     font-weight:900;font-size:19px;color:#04201d;background:linear-gradient(135deg,var(--teal),var(--teal-dim))}
   .step h3{font-size:16px;margin-bottom:4px}
   .step p{color:var(--muted);font-size:14px}
+  a.step{text-decoration:none;color:inherit;transition:.2s}
+  a.step:hover{border-color:var(--teal);background:var(--surface-2)}
 
   .watch{display:flex;align-items:center;gap:22px;border-radius:22px;padding:28px;margin-top:16px;
     background:linear-gradient(135deg,rgba(46,196,182,.12),rgba(18,25,35,.35));border:1px solid rgba(46,196,182,.25)}
@@ -125,8 +127,7 @@
   <div class="hero">
     <div class="halo"></div>
     <img class="appicon" src="icon.png" alt="AECGPT">
-    <div class="tag">ChatGPT على <b>معصمك</b></div>
-    <p class="lede">ChatGPT على جوالك، وينعكس على Apple Watch لحظة بلحظة.</p>
+    <div class="tag">شات جي بي تي على <b>ساعتك</b></div>
     <div class="btns">
       <a class="cta" href="#price">اشترك الآن</a>
       <a class="ghost" href="#install">كيف أثبّته؟</a>
@@ -136,17 +137,16 @@
   <section>
     <div class="head"><h2>المميزات</h2></div>
     <div class="feats">
-      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7A8.5 8.5 0 1 1 21 11.5z"/></svg></div><h3>ChatGPT كامل</h3><p>بحسابك زي ما هو تمامًا.</p></div>
+      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7A8.5 8.5 0 1 1 21 11.5z"/></svg></div><h3>شات جي بي تي كامل</h3><p>بحسابك زي ما هو تمامًا.</p></div>
       <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="6" width="8" height="12" rx="2.5"/><path d="M9.5 6 10 2.8h4l.5 3.2M9.5 18l.5 3.2h4l.5-3.2"/><path d="M12 10v2.3l1.5.9"/></svg></div><h3>على الساعة</h3><p>ردودك على معصمك مباشرة.</p></div>
       <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div><h3>خاص لك</h3><p>بدعوة واشتراك فقط.</p></div>
     </div>
   </section>
 
   <section id="price">
-    <div class="head"><div class="kicker">الاشتراك</div><h2>باقة واحدة تشمل كل شيء</h2></div>
+    <div class="head"><h2>الاشتراك</h2></div>
     <div class="price-wrap"><div class="price-card"><div class="price-inner">
       <div class="price"><span class="amount">100</span><span class="cur">ريال</span></div>
-      <div class="price-per">سنويًا لكل جهاز</div>
       <ul class="plist">
         <li><span class="chk">✓</span><span class="t">ChatGPT كامل على الجوال</span></li>
         <li><span class="chk">✓</span><span class="t">التطبيق على Apple Watch</span></li>
@@ -158,11 +158,11 @@
   </section>
 
   <section id="install">
-    <div class="head"><div class="kicker">التثبيت</div><h2>٤ خطوات وتكون جاهز</h2></div>
+    <div class="head"><h2>التثبيت</h2></div>
     <div class="steps">
-      <div class="step"><div class="num">١</div><div><h3>حمّل TestFlight</h3><p>من App Store مجاني.</p></div></div>
-      <div class="step"><div class="num">٢</div><div><h3>افتح رابط الدعوة</h3><p>يفتح داخل TestFlight ويضيف التطبيق.</p></div></div>
-      <div class="step"><div class="num">٣</div><div><h3>ثبّت على الجوال</h3><p>اضغط Install على آيفونك.</p></div></div>
+      <a class="step" href="https://apps.apple.com/app/testflight/id899247664" target="_blank"><div class="num">١</div><div><h3>حمّل TestFlight</h3><p>اضغط لتحميله من App Store (مجاني).</p></div></a>
+      <div class="step"><div class="num">٢</div><div><h3>أرسل حسابك في آبل</h3><p>أرسل لي إيميل Apple ID عشان أضيفك وأرسل لك الدعوة.</p></div></div>
+      <div class="step"><div class="num">٣</div><div><h3>افتح رابط الدعوة وثبّت</h3><p>يفتح داخل TestFlight، اضغط Install على آيفونك.</p></div></div>
       <div class="step"><div class="num">٤</div><div><h3>الساعة تلقائيًا</h3><p>يتركّب على ساعتك بنفسه.</p></div></div>
     </div>
     <div class="watch">
@@ -174,15 +174,15 @@
         <rect x="59.5" y="36" width="4" height="14" rx="2" fill="#2ec4b6"/>
         <circle cx="30" cy="44" r="2.6" fill="#2ec4b6"/><circle cx="36" cy="44" r="2.6" fill="#2ec4b6"/><circle cx="42" cy="44" r="2.6" fill="#2ec4b6"/>
       </svg></div>
-      <div><h3>صُمّم للساعة</h3><p>أيقونة AECGPT تطلع على ساعتك جاهزة، افتحها وتابع محادثاتك من معصمك.</p></div>
+      <div><h3>صُمّم للساعة</h3></div>
     </div>
   </section>
 
   <section>
-    <div class="head"><div class="kicker">تواصل</div><h2>تبي دعوة أو عندك سؤال؟</h2></div>
+    <div class="head"><h2>التواصل</h2></div>
     <div class="contact">
       <a class="ccard" href="mailto:Info@AboFahad.com"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/></svg></div><div><div class="lbl">البريد</div><div class="val">Info@AboFahad.com</div></div></a>
-      <a class="ccard" href="tel:+966536500350"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="3"/><line x1="10.5" y1="18.5" x2="13.5" y2="18.5"/></svg></div><div><div class="lbl">جوال / واتساب</div><div class="val">0536500350</div></div></a>
+      <a class="ccard" href="https://wa.me/966536500350" target="_blank"><div class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.1-1.3A10 10 0 1 0 12 2zm0 1.8a8.2 8.2 0 1 1-4.2 15.3l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 0 1 12 3.8zm-2.9 3.7c-.15 0-.4.06-.6.3-.2.24-.8.78-.8 1.9 0 1.12.82 2.2.93 2.36.12.15 1.6 2.56 3.96 3.5 1.96.77 2.36.62 2.78.58.43-.04 1.38-.56 1.57-1.1.2-.55.2-1 .14-1.1-.06-.1-.22-.16-.46-.28-.24-.12-1.4-.7-1.62-.78-.22-.08-.38-.12-.54.12-.16.24-.62.78-.76.94-.14.16-.28.18-.52.06-.24-.12-1-.37-1.9-1.18-.7-.62-1.18-1.4-1.32-1.64-.14-.24-.01-.37.1-.49.11-.1.25-.28.37-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.54-1.3-.74-1.78-.19-.46-.39-.4-.54-.4z"/></svg></div><div><div class="lbl">واتساب</div><div class="val">0536500350</div></div></a>
     </div>
   </section>
 
