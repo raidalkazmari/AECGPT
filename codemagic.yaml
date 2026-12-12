@@ -1,58 +1,10 @@
-# بناء نسخة الأصدقاء الموقّعة (Ad Hoc) على Codemagic.
+# نسخة الأصدقاء على Codemagic → TestFlight.
+# كل دفع على فرع friends يبني التطبيق (جوال + ساعة) ويرفعه لـ TestFlight تلقائيًا.
 # قبل أول تشغيل:
 #   1) في Apple: أنشئ App Store Connect API Key (Integrations → App Store Connect API).
 #   2) في Codemagic: Teams → Integrations → App Store Connect → أضف المفتاح باسم:  AECGPT_ASC
-#   3) سجّل أرقام UDID لأصحابك في Apple (Devices) — بس الأجهزة المسجّلة تقدر تثبّت.
+#   3) في Codemagic: مجموعة متغيرات appstore فيها CERTIFICATE_PRIVATE_KEY.
 workflows:
-  aecgpt-friends:
-    name: AECGPT Friends (Ad Hoc موقّعة)
-    instance_type: mac_mini_m2
-    max_build_duration: 60
-    integrations:
-      app_store_connect: AECGPT_ASC          # نفس الاسم اللي سميت فيه المفتاح في Codemagic
-    environment:
-      groups:
-        - appstore            # يوفّر CERTIFICATE_PRIVATE_KEY (أضفه في Codemagic)
-      xcode: latest
-      vars:
-        APP_ID: com.aecgpt.friends
-        WATCH_ID: com.aecgpt.friends.watchkitapp
-    triggering:
-      events:
-        - push
-      branch_patterns:
-        - pattern: friends
-          include: true
-    scripts:
-      - name: Install XcodeGen
-        script: brew install xcodegen
-      - name: Generate Xcode project
-        script: xcodegen generate
-      - name: Fetch signing files (app + watch) & register devices
-        script: |
-          set -e
-          keychain initialize
-          # تأكد من وجود المعرّفات الصحيحة بالضبط (يتجاهل لو موجودة)
-          app-store-connect create-bundle-id "$APP_ID"   --name "AECGPT Friends"       --platform IOS || true
-          app-store-connect create-bundle-id "$WATCH_ID" --name "AECGPT Friends Watch" --platform IOS || true
-          # الشهادة تُبنى من مفتاحنا الخاص أول مرة ثم تُعاد استخدامها (بدون تكرار)
-          app-store-connect fetch-signing-files "$APP_ID" \
-            --type IOS_APP_ADHOC --certificate-key=@env:CERTIFICATE_PRIVATE_KEY --create
-          app-store-connect fetch-signing-files "$WATCH_ID" \
-            --type IOS_APP_ADHOC --certificate-key=@env:CERTIFICATE_PRIVATE_KEY --create
-          keychain add-certificates
-          xcode-project use-profiles
-      - name: Build signed Ad Hoc IPA
-        script: |
-          set -o pipefail
-          xcode-project build-ipa \
-            --project AECGPT.xcodeproj \
-            --scheme AECGPT
-      - name: Show IPA path
-        script: ls -lh build/ios/ipa/*.ipa
-    artifacts:
-      - build/ios/ipa/*.ipa
-
   # TestFlight: يثبّت على الجوال والساعة تلقائيًا، بدون جمع UDID
   aecgpt-testflight:
     name: AECGPT TestFlight (جوال + ساعة)
@@ -67,6 +19,12 @@ workflows:
       vars:
         APP_ID: com.aecgpt.friends
         WATCH_ID: com.aecgpt.friends.watchkitapp
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: friends
+          include: true
     scripts:
       - name: Install XcodeGen
         script: brew install xcodegen

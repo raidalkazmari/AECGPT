@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS licenses (
   note       TEXT,               -- ملاحظة
   status     TEXT,               -- active / revoked
   issued_at  INTEGER,            -- وقت الإصدار
+  activated_at INTEGER,          -- وقت التفعيل (أول فحص من التطبيق)
   last_seen  INTEGER,            -- آخر فحص من التطبيق
   last_ip    TEXT,
   checks     INTEGER DEFAULT 0   -- عدد مرات الفحص

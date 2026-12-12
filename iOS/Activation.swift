@@ -73,8 +73,18 @@ final class Activation: ObservableObject {
         }
     }
 
+    /// يستخرج الكود الموقّع لو لُصق مع نص زائد (مثل رسالة واتساب كاملة)
+    static func extractCode(_ raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let pattern = "[A-Za-z0-9_-]{20,}\\.[A-Za-z0-9_-]{20,}"
+        if let r = trimmed.range(of: pattern, options: .regularExpression) {
+            return String(trimmed[r])
+        }
+        return trimmed
+    }
+
     func activate(code raw: String) async throws {
-        let code = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let code = Self.extractCode(raw)
         guard let pubkey = try await publicKey() else { throw ActivateError.noKey }
         guard let p = Self.verify(code, publicKeyB64url: pubkey) else {
             // نميّز صيغة غلط عن توقيع غلط لرسالة أوضح

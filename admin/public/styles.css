@@ -179,7 +179,9 @@ textarea.input { resize: vertical; min-height: 44px; }
 .badge.revoked { background: rgba(239,90,111,.14); color: var(--red); }
 .badge.wm { background: var(--surface-3); color: var(--gold); direction: ltr; }
 .lic-meta { font-size: 12px; color: var(--muted); margin-top: 6px; display: flex; gap: 14px; flex-wrap: wrap; }
-.lic-meta .dev { direction: ltr; cursor: pointer; }
+.lic-meta .dev { direction: ltr; unicode-bidi: isolate; cursor: pointer; }
+.lic-meta .act { color: var(--text, #e8eef5); }
+.lic-meta .pending { color: #e0a84a; }
 .lic-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-start; }
 
 .empty { text-align: center; padding: 48px 20px; color: var(--muted); }

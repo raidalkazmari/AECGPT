@@ -97,16 +97,14 @@ async function doLogin() {
 $("iss-btn").onclick = async () => {
   const name = $("iss-name").value.trim();
   const device = $("iss-device").value.trim().toUpperCase();
-  const note = $("iss-note").value.trim();
   if (!device) return toast("أدخل رقم الجهاز", "bad");
   $("iss-btn").disabled = true;
   try {
-    const r = await api("/issue", "POST", { name, device, note });
+    const r = await api("/issue", "POST", { name, device });
     $("iss-code").textContent = r.code;
     $("iss-result").classList.remove("hidden");
     $("iss-copy").onclick = () => copyText(r.code, "نُسخ الكود");
-    $("iss-wa").onclick = () => copyText(waMessage(name, r.code), "نُسخت رسالة واتساب");
-    $("iss-name").value = ""; $("iss-device").value = ""; $("iss-note").value = "";
+    $("iss-name").value = ""; $("iss-device").value = "";
     toast("تم إصدار الترخيص ✓");
     load();
   } catch (e) {
@@ -114,9 +112,6 @@ $("iss-btn").onclick = async () => {
     if (e.message.includes("بالفعل")) $("iss-result").classList.add("hidden");
   } finally { $("iss-btn").disabled = false; }
 };
-function waMessage(name, code) {
-  return `مرحبا ${name || ""}👋\nهذا كود تفعيل تطبيق AECGPT الخاص بك:\n\n${code}\n\nافتح التطبيق، الصق الكود في شاشة التفعيل، واضغط تفعيل. مرة واحدة فقط.`;
-}
 
 // ---- تحميل القائمة ----
 async function load() {
@@ -148,8 +143,7 @@ function render() {
     const q = QUERY.toLowerCase();
     items = items.filter((l) =>
       (l.name || "").toLowerCase().includes(q) ||
-      (l.device || "").toLowerCase().includes(q) ||
-      (l.note || "").toLowerCase().includes(q));
+      (l.device || "").toLowerCase().includes(q));
   }
   if (!items.length) {
     box.innerHTML = `<div class="empty">
@@ -163,7 +157,10 @@ function render() {
 
 function licCard(l) {
   const active = l.status === "active";
-  const seen = l.last_seen ? relTime(l.last_seen) : "لم يُفعّل بعد";
+  const seen = l.last_seen ? relTime(l.last_seen) : "—";
+  const activated = l.activated_at
+    ? `<span class="act">تفعّل: ${fmtDate(l.activated_at)}</span><span class="act">مفعّل منذ: ${duration(l.activated_at)}</span>`
+    : `<span class="pending">لم يُفعّل بعد</span>`;
   return `<div class="lic ${active ? "" : "revoked"}">
     <div class="lic-main">
       <div class="lic-name">
@@ -173,13 +170,13 @@ function licCard(l) {
       </div>
       <div class="lic-meta">
         <span class="dev" onclick="copyText('${l.device}','نُسخ رقم الجهاز')" title="نسخ">${l.device}</span>
+        ${activated}
         <span>آخر ظهور: ${seen}</span>
         <span>فحوصات: ${l.checks || 0}</span>
-        ${l.note ? `<span>${esc(l.note)}</span>` : ""}
       </div>
     </div>
     <div class="lic-actions">
-      <button class="btn btn-sm" onclick="resend('${l.id}')">إرسال الكود</button>
+      <button class="btn btn-sm" onclick="resend('${l.id}')">نسخ الكود</button>
       ${active
         ? `<button class="btn btn-sm btn-danger" onclick="setStatus('${l.id}','revoke')">إيقاف</button>`
         : `<button class="btn btn-sm" onclick="setStatus('${l.id}','enable')">تفعيل</button>`}
@@ -197,8 +194,7 @@ async function setStatus(id, action) {
 async function resend(id) {
   try {
     const { code } = await api("/recode", "POST", { id });
-    const l = LICENSES.find((x) => x.id === id);
-    copyText(waMessage(l && l.name, code), "نُسخت رسالة واتساب جاهزة");
+    copyText(code, "نُسخ الكود");
   } catch (e) { toast(e.message, "bad"); }
 }
 function del(id) {
@@ -211,13 +207,12 @@ function editLic(id) {
   const l = LICENSES.find((x) => x.id === id);
   modal(`<h3>تعديل الترخيص</h3>
     <div class="field"><label>الاسم</label><input id="m-name" class="input" value="${esc(l.name) || ""}"></div>
-    <div class="field"><label>ملاحظة</label><input id="m-note" class="input" value="${esc(l.note) || ""}"></div>
     <div class="modal-actions">
       <button class="btn btn-ghost" onclick="closeModal()">إلغاء</button>
       <button class="btn btn-primary" id="m-save">حفظ</button>
     </div>`);
   $("m-save").onclick = async () => {
-    try { await api("/rename", "POST", { id, name: $("m-name").value, note: $("m-note").value }); toast("حُفظ"); closeModal(); load(); }
+    try { await api("/rename", "POST", { id, name: $("m-name").value }); toast("حُفظ"); closeModal(); load(); }
     catch (e) { toast(e.message, "bad"); }
   };
 }
@@ -244,6 +239,22 @@ function relTime(ms) {
   if (d < h) return Math.floor(d / m) + " د";
   if (d < day) return Math.floor(d / h) + " س";
   return Math.floor(d / day) + " يوم";
+}
+// تاريخ ووقت التفعيل بالعربي (أرقام إنجليزية)
+function fmtDate(ms) {
+  return new Date(ms).toLocaleString("ar-SA-u-ca-gregory-nu-latn", {
+    day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit",
+  });
+}
+// كم صار له مفعّل
+function duration(ms) {
+  const d = Math.max(0, Date.now() - ms), h = 3600000, day = 86400000;
+  if (d < h) return Math.max(1, Math.floor(d / 60000)) + " دقيقة";
+  if (d < day) return Math.floor(d / h) + " ساعة";
+  const days = Math.floor(d / day);
+  if (days < 30) return days + " يوم";
+  const months = Math.floor(days / 30), rest = days % 30;
+  return months + " شهر" + (rest ? " و" + rest + " يوم" : "");
 }
 window.copyText = copyText; window.showApp = showApp; window.showPubkey = showPubkey;
 window.logout = logout; window.setStatus = setStatus; window.resend = resend;

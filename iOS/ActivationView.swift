@@ -27,11 +27,16 @@ struct ActivationView: View {
                         Text("انسخ الرقم وأرسله لصاحب التطبيق ليعطيك كود التفعيل.")
                             .font(.footnote).foregroundStyle(.secondary)
                         HStack(spacing: 10) {
+                            // في اتجاه RTL: الرقم يمين والزر يسار
                             Text(deviceCode)
                                 .font(.system(.body, design: .monospaced).weight(.semibold))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                                .environment(\.layoutDirection, .leftToRight)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .textSelection(.enabled)
                             Button {
+                                // الرقم فقط، بدون أي نص إضافي
                                 UIPasteboard.general.string = deviceCode
                                 copied = true
                                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
@@ -50,7 +55,9 @@ struct ActivationView: View {
                         Text("2 · الصق كود التفعيل")
                             .font(.subheadline.weight(.bold)).foregroundStyle(teal)
                         TextField("الصق الكود هنا", text: $pasted, axis: .vertical)
-                            .font(.system(.footnote, design: .monospaced))
+                            // خط عادي للعبارة العربية، وثابت العرض للكود نفسه
+                            .font(pasted.isEmpty ? .footnote : .system(.footnote, design: .monospaced))
+                            .multilineTextAlignment(.leading)
                             .lineLimit(2...5)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
@@ -76,7 +83,7 @@ struct ActivationView: View {
                         .padding(.top, 4)
 
                         Button("لصق من الحافظة") {
-                            if let s = UIPasteboard.general.string { pasted = s }
+                            if let s = UIPasteboard.general.string { pasted = Activation.extractCode(s) }
                         }
                         .font(.footnote).tint(teal).frame(maxWidth: .infinity)
                     }
@@ -90,15 +97,19 @@ struct ActivationView: View {
             }
         }
         .preferredColorScheme(.dark)
+        // الشاشة كلها عربية: من اليمين لليسار
+        .environment(\.layoutDirection, .rightToLeft)
     }
 
     private var header: some View {
         VStack(spacing: 10) {
-            RoundedRectangle(cornerRadius: 18)
-                .fill(LinearGradient(colors: [teal, Color(red: 0.05, green: 0.23, blue: 0.22)],
-                                     startPoint: .topLeading, endPoint: .bottomTrailing))
-                .frame(width: 70, height: 70)
-                .overlay(Text("AEC").font(.title3.weight(.heavy)).foregroundStyle(.white))
+            // نفس أيقونة التطبيق
+            Image("BrandLogo")
+                .resizable()
+                .scaledToFill()
+                .frame(width: 78, height: 78)
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
             Text("تفعيل AECGPT").font(.title2.weight(.bold))
             Text("نسخة الأصدقاء").font(.subheadline).foregroundStyle(.secondary)
         }

@@ -1,7 +1,6 @@
 // AECGPT — خادم التراخيص (Cloudflare Worker + D1)
 // يخدم لوحة التحكم (ملفات public) و واجهة API على /api/*
 import * as L from "./license.js";
-import * as I from "./install.js";
 
 const json = (data, status = 200, extra = {}) =>
   new Response(JSON.stringify(data), {
@@ -25,8 +24,6 @@ export default {
 
     try {
       if (path.startsWith("/api/")) return await api(request, env, url);
-      if (path === "/install") return new Response(I.installPage(url.origin), { headers: { "content-type": "text/html; charset=utf-8" } });
-      if (path === "/install/manifest.plist") return new Response(I.manifest(url.origin), { headers: { "content-type": "application/xml; charset=utf-8" } });
     } catch (e) {
       return json({ error: "server", detail: String(e && e.message || e) }, 500, cors);
     }
@@ -55,8 +52,22 @@ async function requireOwner(request, env) {
   return L.checkSession(token, secret);
 }
 
+// ترقية قاعدة البيانات: عمود وقت التفعيل (مرة واحدة لكل تشغيل للـ Worker)
+let schemaReady = false;
+async function ensureSchema(env) {
+  if (schemaReady) return;
+  const { results } = await env.DB.prepare("PRAGMA table_info(licenses)").all();
+  if (!results.some((c) => c.name === "activated_at")) {
+    await env.DB.prepare("ALTER TABLE licenses ADD COLUMN activated_at INTEGER").run();
+    // التراخيص اللي سبق وفحصت: أقرب تقدير لوقت تفعيلها هو وقت إصدارها
+    await env.DB.prepare("UPDATE licenses SET activated_at=issued_at WHERE checks>0 AND activated_at IS NULL").run();
+  }
+  schemaReady = true;
+}
+
 async function api(request, env, url) {
   const path = url.pathname;
+  await ensureSchema(env);
   const body = request.method === "POST" || request.method === "DELETE"
     ? await request.json().catch(() => ({})) : {};
 
@@ -98,8 +109,10 @@ async function api(request, env, url) {
   if (path === "/api/check" && request.method === "POST") {
     const lic = await env.DB.prepare("SELECT status,device FROM licenses WHERE id=?").bind(body.id || "").first();
     if (lic) {
-      await env.DB.prepare("UPDATE licenses SET last_seen=?, last_ip=?, checks=checks+1 WHERE id=?")
-        .bind(Date.now(), request.headers.get("cf-connecting-ip") || "", body.id).run();
+      // أول فحص = لحظة التفعيل (التطبيق يفحص فور لصق الكود)
+      const now = Date.now();
+      await env.DB.prepare("UPDATE licenses SET last_seen=?, last_ip=?, checks=checks+1, activated_at=COALESCE(activated_at, ?) WHERE id=?")
+        .bind(now, request.headers.get("cf-connecting-ip") || "", now, body.id).run();
     }
     const valid = !!lic && lic.status === "active" && (!body.device || lic.device === body.device);
     return json({ valid, revoked: !!lic && lic.status !== "active" }, 200, cors);
@@ -111,7 +124,7 @@ async function api(request, env, url) {
   // قائمة التراخيص + إحصائيات
   if (path === "/api/licenses" && request.method === "GET") {
     const { results } = await env.DB.prepare(
-      "SELECT id,name,device,watermark,note,status,issued_at,last_seen,checks FROM licenses ORDER BY issued_at DESC"
+      "SELECT id,name,device,watermark,status,issued_at,activated_at,last_seen,checks FROM licenses ORDER BY issued_at DESC"
     ).all();
     const active = results.filter((r) => r.status === "active").length;
     return json({
@@ -138,7 +151,7 @@ async function api(request, env, url) {
     });
     await env.DB.prepare(
       "INSERT INTO licenses(id,name,device,watermark,note,status,issued_at,last_seen,last_ip,checks) VALUES(?,?,?,?,?,?,?,?,?,?)"
-    ).bind(id, name, device, watermark, (body.note || "").trim(), "active", issuedAt, 0, "", 0).run();
+    ).bind(id, name, device, watermark, "", "active", issuedAt, 0, "", 0).run();
     return json({ ok: true, code, id, watermark });
   }
 
@@ -167,8 +180,8 @@ async function api(request, env, url) {
     return json({ ok: true });
   }
   if (path === "/api/rename" && request.method === "POST") {
-    await env.DB.prepare("UPDATE licenses SET name=?, note=? WHERE id=?")
-      .bind((body.name || "").trim(), (body.note || "").trim(), body.id).run();
+    await env.DB.prepare("UPDATE licenses SET name=? WHERE id=?")
+      .bind((body.name || "").trim(), body.id).run();
     return json({ ok: true });
   }
 
