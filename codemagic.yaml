@@ -11,9 +11,6 @@ workflows:
     integrations:
       app_store_connect: AECGPT_ASC          # نفس الاسم اللي سميت فيه المفتاح في Codemagic
     environment:
-      ios_signing:
-        distribution_type: ad_hoc
-        bundle_identifier: com.aecgpt.friends # يشمل تطبيق الساعة تلقائيًا
       xcode: latest
       vars:
         APP_ID: com.aecgpt.friends
