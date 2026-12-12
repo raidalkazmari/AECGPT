@@ -11,6 +11,8 @@ workflows:
     integrations:
       app_store_connect: AECGPT_ASC          # نفس الاسم اللي سميت فيه المفتاح في Codemagic
     environment:
+      groups:
+        - appstore            # يوفّر CERTIFICATE_PRIVATE_KEY (أضفه في Codemagic)
       xcode: latest
       vars:
         APP_ID: com.aecgpt.friends
@@ -29,10 +31,12 @@ workflows:
       - name: Fetch signing files (app + watch) & register devices
         script: |
           set -e
-          # أنشئ App IDs والبروفايلات ويشمل كل الأجهزة المسجّلة
-          app-store-connect fetch-signing-files "$APP_ID"   --type IOS_APP_ADHOC --create
-          app-store-connect fetch-signing-files "$WATCH_ID" --type IOS_APP_ADHOC --create
           keychain initialize
+          # الشهادة تُبنى من مفتاحنا الخاص أول مرة ثم تُعاد استخدامها (بدون تكرار)
+          app-store-connect fetch-signing-files "$APP_ID" \
+            --type IOS_APP_ADHOC --certificate-key=@env:CERTIFICATE_PRIVATE_KEY --create
+          app-store-connect fetch-signing-files "$WATCH_ID" \
+            --type IOS_APP_ADHOC --certificate-key=@env:CERTIFICATE_PRIVATE_KEY --create
           keychain add-certificates
           xcode-project use-profiles
       - name: Build signed Ad Hoc IPA
