@@ -1,7 +1,6 @@
 // AECGPT — خادم التراخيص (Cloudflare Worker + D1)
 // يخدم لوحة التحكم (ملفات public) و واجهة API على /api/*
 import * as L from "./license.js";
-import * as U from "./udid.js";
 import * as I from "./install.js";
 
 const json = (data, status = 200, extra = {}) =>
@@ -26,7 +25,6 @@ export default {
 
     try {
       if (path.startsWith("/api/")) return await api(request, env, url);
-      if (path === "/udid" || path.startsWith("/udid/")) return await udid(request, env, url);
       if (path === "/install") return new Response(I.installPage(url.origin), { headers: { "content-type": "text/html; charset=utf-8" } });
       if (path === "/install/manifest.plist") return new Response(I.manifest(url.origin), { headers: { "content-type": "application/xml; charset=utf-8" } });
     } catch (e) {
@@ -55,39 +53,6 @@ async function requireOwner(request, env) {
   const auth = request.headers.get("authorization") || "";
   const token = auth.replace(/^Bearer\s+/i, "");
   return L.checkSession(token, secret);
-}
-
-// ---- جمع UDID (عام — لا يتطلب المالك) ----
-async function udid(request, env, url) {
-  const origin = url.origin;
-  const html = (body) => new Response(body, { headers: { "content-type": "text/html; charset=utf-8" } });
-
-  if (url.pathname === "/udid") return html(U.udidPage(origin));
-
-  if (url.pathname === "/udid/profile") {
-    const name = url.searchParams.get("name") || "";
-    return new Response(U.mobileconfig(origin, name), {
-      headers: {
-        "content-type": "application/x-apple-aspen-config; charset=utf-8",
-        "content-disposition": 'attachment; filename="aecgpt-udid.mobileconfig"',
-      },
-    });
-  }
-
-  if (url.pathname === "/udid/collect" && request.method === "POST") {
-    const name = url.searchParams.get("name") || "";
-    const attrs = U.extractAttributes(await request.arrayBuffer());
-    if (attrs) {
-      await env.DB.prepare(
-        "INSERT INTO devices(udid,name,product,version,created,used) VALUES(?,?,?,?,?,0) " +
-        "ON CONFLICT(udid) DO UPDATE SET name=excluded.name, product=excluded.product, version=excluded.version"
-      ).bind(attrs.udid, name, attrs.product, attrs.version, Date.now()).run();
-    }
-    return html(U.donePage(origin));
-  }
-
-  if (url.pathname === "/udid/done") return html(U.donePage(origin));
-  return new Response("Not found", { status: 404 });
 }
 
 async function api(request, env, url) {
@@ -204,22 +169,6 @@ async function api(request, env, url) {
   if (path === "/api/rename" && request.method === "POST") {
     await env.DB.prepare("UPDATE licenses SET name=?, note=? WHERE id=?")
       .bind((body.name || "").trim(), (body.note || "").trim(), body.id).run();
-    return json({ ok: true });
-  }
-
-  // أجهزة UDID المجمّعة
-  if (path === "/api/devices" && request.method === "GET") {
-    const { results } = await env.DB.prepare(
-      "SELECT udid,name,product,version,created,used FROM devices ORDER BY created DESC"
-    ).all();
-    return json({ devices: results });
-  }
-  if (path === "/api/device-used" && request.method === "POST") {
-    await env.DB.prepare("UPDATE devices SET used=? WHERE udid=?").bind(body.used ? 1 : 0, body.udid).run();
-    return json({ ok: true });
-  }
-  if (path === "/api/device" && request.method === "DELETE") {
-    await env.DB.prepare("DELETE FROM devices WHERE udid=?").bind(body.udid).run();
     return json({ ok: true });
   }
 
