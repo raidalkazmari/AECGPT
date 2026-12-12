@@ -1,131 +1,192 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
+<html lang="ar" dir="rtl"><head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#0b0f14">
-<title>AECGPT · لوحة التراخيص</title>
-<link rel="icon" type="image/png" href="favicon.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
-</head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AECGPT</title>
+<link rel="icon" href="favicon.png">
+<style>
+  @font-face{font-family:"Thmanyah";src:url("fonts/thmanyah-sans-regular.woff2") format("woff2");font-weight:400;font-display:swap}
+  @font-face{font-family:"Thmanyah";src:url("fonts/thmanyah-sans-medium.woff2") format("woff2");font-weight:500 600;font-display:swap}
+  @font-face{font-family:"Thmanyah";src:url("fonts/thmanyah-sans-bold.woff2") format("woff2");font-weight:700 800;font-display:swap}
+  @font-face{font-family:"Thmanyah";src:url("fonts/thmanyah-sans-black.woff2") format("woff2");font-weight:900;font-display:swap}
+  @font-face{font-family:"Thmanyah Serif";src:url("fonts/thmanyah-serif-bold.woff2") format("woff2");font-weight:700 800;font-display:swap}
+  @font-face{font-family:"Thmanyah Serif";src:url("fonts/thmanyah-serif-black.woff2") format("woff2");font-weight:900;font-display:swap}
+  :root{
+    --bg:#0a0e13;--surface:#121923;--surface-2:#19222e;--border:#263241;
+    --text:#e8eef5;--muted:#8ba0b5;--faint:#5f7387;--teal:#2ec4b6;--teal-dim:#1b8a80;--gold:#d4a86a;
+    --font:"Thmanyah",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --display:"Thmanyah Serif","Thmanyah",serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.7;overflow-x:hidden;position:relative}
+  body::before{content:"";position:fixed;inset:0;z-index:-2;
+    background:radial-gradient(1000px 600px at 78% -8%, rgba(46,196,182,.18), transparent 58%),
+               radial-gradient(760px 520px at 12% 6%, rgba(212,168,106,.08), transparent 55%),
+               radial-gradient(900px 900px at 50% 120%, rgba(46,196,182,.06), transparent 60%)}
+  body::after{content:"";position:fixed;inset:0;z-index:-1;opacity:.4;
+    background-image:radial-gradient(rgba(255,255,255,.035) 1px, transparent 1px);background-size:34px 34px;
+    mask-image:linear-gradient(to bottom, #000, transparent 70%)}
+  .wrap{max-width:1000px;margin:0 auto;padding:0 22px}
+
+  .topbar{position:absolute;top:0;left:0;right:0;z-index:30;display:flex;padding:18px 24px}
+  .login{display:inline-flex;align-items:center;gap:6px;color:var(--muted);text-decoration:none;font-size:13px;
+    border:1px solid var(--border);padding:8px 16px;border-radius:999px;transition:.2s;background:rgba(10,14,19,.5);backdrop-filter:blur(8px)}
+  .login:hover{color:var(--text);border-color:var(--teal);background:rgba(46,196,182,.1)}
+
+  .hero{text-align:center;padding:92px 0 54px;position:relative}
+  .halo{position:absolute;top:50px;left:50%;transform:translateX(-50%);width:260px;height:260px;border-radius:50%;
+    background:radial-gradient(circle, rgba(46,196,182,.35), transparent 65%);filter:blur(30px);z-index:-1}
+  .appicon{width:128px;height:128px;border-radius:29px;margin:0 auto 28px;display:block;
+    box-shadow:0 24px 70px rgba(46,196,182,.3), 0 0 0 1px rgba(255,255,255,.06);animation:float 5.5s ease-in-out infinite}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+  .tag{font-family:var(--display);font-weight:800;font-size:34px;margin-bottom:14px}
+  .tag b{color:var(--teal)}
+  .lede{color:var(--muted);font-size:17px;max-width:720px;margin:0 auto 32px}
+  .btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .cta{display:inline-flex;align-items:center;gap:9px;background:linear-gradient(135deg,var(--teal),var(--teal-dim));
+    color:#04201d;font-weight:800;font-size:16px;padding:15px 32px;border-radius:999px;text-decoration:none;
+    box-shadow:0 12px 34px rgba(46,196,182,.32);transition:.2s}
+  .cta:hover{transform:translateY(-2px);box-shadow:0 16px 42px rgba(46,196,182,.46)}
+  .ghost{display:inline-flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);
+    color:var(--text);font-weight:700;font-size:16px;padding:15px 30px;border-radius:999px;text-decoration:none;transition:.2s}
+  .ghost:hover{border-color:var(--teal);background:var(--surface-2)}
+
+  section{padding:46px 0}
+  .head{text-align:center;margin-bottom:32px}
+  .kicker{color:var(--gold);font-weight:800;font-size:12.5px;letter-spacing:2px;margin-bottom:10px}
+  h2{font-family:var(--display);font-weight:800;font-size:34px}
+
+  .feats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .feat{background:linear-gradient(180deg,var(--surface),rgba(18,25,35,.5));border:1px solid var(--border);
+    border-radius:20px;padding:26px;text-align:center;transition:.25s}
+  .feat:hover{transform:translateY(-4px);border-color:rgba(46,196,182,.4)}
+  .feat .ic{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;margin:0 auto 14px;color:var(--teal);
+    background:rgba(46,196,182,.12);border:1px solid rgba(46,196,182,.25)}
+  .feat .ic svg,.ccard .ic svg{width:26px;height:26px}
+  .ccard .ic{color:var(--teal)}
+  .feat h3{font-size:18px;margin-bottom:6px}
+  .feat p{color:var(--muted);font-size:14.5px}
+
+  .price-wrap{max-width:430px;margin:0 auto}
+  .price-card{border-radius:26px;padding:2px;
+    background:linear-gradient(140deg,rgba(46,196,182,.9),rgba(212,168,106,.5),rgba(46,196,182,.2));
+    box-shadow:0 30px 80px rgba(46,196,182,.18)}
+  .price-inner{background:linear-gradient(180deg,#121b24,#0d141b);border-radius:24px;padding:40px 32px;text-align:center}
+  .price{direction:ltr;display:flex;align-items:baseline;justify-content:center;gap:10px;margin-bottom:6px}
+  .price .amount{font-family:var(--display);font-weight:900;font-size:76px;line-height:1;color:#fff}
+  .price .cur{font-size:24px;font-weight:800;color:var(--muted)}
+  .price-per{color:var(--faint);font-size:14px;margin-bottom:28px}
+  .plist{text-align:right;display:grid;gap:14px;margin-bottom:28px}
+  .plist li{list-style:none;display:flex;align-items:center;gap:12px;font-size:15.5px}
+  .plist .chk{flex:0 0 auto;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;
+    color:#04201d;font-weight:900;background:linear-gradient(135deg,var(--teal),var(--teal-dim))}
+  .plist span.t{flex:1}
+  .sub-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;
+    background:linear-gradient(135deg,var(--teal),var(--teal-dim));color:#04201d;font-weight:800;font-size:17px;
+    padding:16px;border-radius:14px;text-decoration:none;box-shadow:0 12px 30px rgba(46,196,182,.3);transition:.2s}
+  .sub-btn:hover{transform:translateY(-2px)}
+
+  .steps{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+  .step{display:flex;gap:16px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px}
+  .num{flex:0 0 auto;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-family:var(--display);
+    font-weight:900;font-size:19px;color:#04201d;background:linear-gradient(135deg,var(--teal),var(--teal-dim))}
+  .step h3{font-size:16px;margin-bottom:4px}
+  .step p{color:var(--muted);font-size:14px}
+
+  .watch{display:flex;align-items:center;gap:22px;border-radius:22px;padding:28px;margin-top:16px;
+    background:linear-gradient(135deg,rgba(46,196,182,.12),rgba(18,25,35,.35));border:1px solid rgba(46,196,182,.25)}
+  .watch .wicon{flex:0 0 auto}
+  .watch h3{font-family:var(--display);font-size:22px;margin-bottom:6px}
+  .watch p{color:var(--muted);font-size:15px}
+
+  .contact{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:680px;margin:0 auto}
+  .ccard{display:flex;align-items:center;gap:16px;background:var(--surface);border:1px solid var(--border);
+    border-radius:18px;padding:22px;text-decoration:none;color:var(--text);transition:.2s}
+  .ccard:hover{border-color:var(--teal);background:var(--surface-2);transform:translateY(-2px)}
+  .ccard .ic{width:50px;height:50px;border-radius:14px;display:grid;place-items:center;font-size:24px;flex:0 0 auto;
+    background:rgba(46,196,182,.12);border:1px solid rgba(46,196,182,.25)}
+  .ccard .lbl{color:var(--faint);font-size:12px;margin-bottom:3px}
+  .ccard .val{font-weight:700;font-size:16px;direction:ltr;text-align:right}
+
+  footer{text-align:center;color:var(--faint);font-size:13px;padding:44px 0 54px;border-top:1px solid var(--border);margin-top:34px}
+
+  @media(max-width:760px){
+    .hero{padding-top:84px}.tag{font-size:27px}.feats{grid-template-columns:1fr}
+    .steps{grid-template-columns:1fr}.contact{grid-template-columns:1fr}h2{font-size:28px}
+  }
+</style></head>
 <body>
 
-<!-- شاشة الإعداد لأول مرة -->
-<div id="setup" class="gate hidden">
-  <div class="card card-pad">
-    <img class="logo-lg" src="icon.png" alt="AECGPT">
-    <h2>الإعداد لأول مرة</h2>
-    <p class="sub">اختر كلمة مرور للوحة التحكم. تُولَّد مفاتيح التوقيع تلقائيًا وتبقى في الخادم. هذه الخطوة تحدث مرة واحدة فقط.</p>
-    <div class="field">
-      <label>كلمة مرور المالك</label>
-      <input id="setup-pw" class="input" type="password" placeholder="8 أحرف على الأقل" autocomplete="new-password">
+<div class="topbar"><a class="login" href="/admin">دخول ↗</a></div>
+
+<div class="wrap">
+
+  <div class="hero">
+    <div class="halo"></div>
+    <img class="appicon" src="icon.png" alt="AECGPT">
+    <div class="tag">ChatGPT على <b>معصمك</b></div>
+    <p class="lede">ChatGPT على جوالك، وينعكس على Apple Watch لحظة بلحظة.</p>
+    <div class="btns">
+      <a class="cta" href="#price">اشترك الآن</a>
+      <a class="ghost" href="#install">كيف أثبّته؟</a>
     </div>
-    <div class="field">
-      <label>تأكيد كلمة المرور</label>
-      <input id="setup-pw2" class="input" type="password" placeholder="أعد كتابتها" autocomplete="new-password">
-    </div>
-    <button id="setup-btn" class="btn btn-primary" style="width:100%">تهيئة اللوحة</button>
-    <div id="setup-err" class="error"></div>
   </div>
+
+  <section>
+    <div class="head"><h2>المميزات</h2></div>
+    <div class="feats">
+      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7A8.5 8.5 0 1 1 21 11.5z"/></svg></div><h3>ChatGPT كامل</h3><p>بحسابك زي ما هو تمامًا.</p></div>
+      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="6" width="8" height="12" rx="2.5"/><path d="M9.5 6 10 2.8h4l.5 3.2M9.5 18l.5 3.2h4l.5-3.2"/><path d="M12 10v2.3l1.5.9"/></svg></div><h3>على الساعة</h3><p>ردودك على معصمك مباشرة.</p></div>
+      <div class="feat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div><h3>خاص لك</h3><p>بدعوة واشتراك فقط.</p></div>
+    </div>
+  </section>
+
+  <section id="price">
+    <div class="head"><div class="kicker">الاشتراك</div><h2>باقة واحدة تشمل كل شيء</h2></div>
+    <div class="price-wrap"><div class="price-card"><div class="price-inner">
+      <div class="price"><span class="amount">100</span><span class="cur">ريال</span></div>
+      <div class="price-per">سنويًا لكل جهاز</div>
+      <ul class="plist">
+        <li><span class="chk">✓</span><span class="t">ChatGPT كامل على الجوال</span></li>
+        <li><span class="chk">✓</span><span class="t">التطبيق على Apple Watch</span></li>
+        <li><span class="chk">✓</span><span class="t">تحديثات مستمرة</span></li>
+        <li><span class="chk">✓</span><span class="t">دعم مباشر من المطوّر</span></li>
+      </ul>
+      <a class="sub-btn" href="https://wa.me/966536500350?text=%D8%A3%D8%A8%D9%8A%20%D8%A3%D8%B4%D8%AA%D8%B1%D9%83%20%D9%81%D9%8A%20AECGPT"><svg width="22" height="22" viewBox="0 0 24 24" fill="#04201d"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.1-1.3A10 10 0 1 0 12 2zm0 1.8a8.2 8.2 0 1 1-4.2 15.3l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 0 1 12 3.8zm-2.9 3.7c-.15 0-.4.06-.6.3-.2.24-.8.78-.8 1.9 0 1.12.82 2.2.93 2.36.12.15 1.6 2.56 3.96 3.5 1.96.77 2.36.62 2.78.58.43-.04 1.38-.56 1.57-1.1.2-.55.2-1 .14-1.1-.06-.1-.22-.16-.46-.28-.24-.12-1.4-.7-1.62-.78-.22-.08-.38-.12-.54.12-.16.24-.62.78-.76.94-.14.16-.28.18-.52.06-.24-.12-1-.37-1.9-1.18-.7-.62-1.18-1.4-1.32-1.64-.14-.24-.01-.37.1-.49.11-.1.25-.28.37-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.54-1.3-.74-1.78-.19-.46-.39-.4-.54-.4z"/></svg> اشترك عبر واتساب</a>
+    </div></div></div>
+  </section>
+
+  <section id="install">
+    <div class="head"><div class="kicker">التثبيت</div><h2>٤ خطوات وتكون جاهز</h2></div>
+    <div class="steps">
+      <div class="step"><div class="num">١</div><div><h3>حمّل TestFlight</h3><p>من App Store مجاني.</p></div></div>
+      <div class="step"><div class="num">٢</div><div><h3>افتح رابط الدعوة</h3><p>يفتح داخل TestFlight ويضيف التطبيق.</p></div></div>
+      <div class="step"><div class="num">٣</div><div><h3>ثبّت على الجوال</h3><p>اضغط Install على آيفونك.</p></div></div>
+      <div class="step"><div class="num">٤</div><div><h3>الساعة تلقائيًا</h3><p>يتركّب على ساعتك بنفسه.</p></div></div>
+    </div>
+    <div class="watch">
+      <div class="wicon"><svg width="72" height="88" viewBox="0 0 72 88" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="26" y="2" width="20" height="18" rx="6" fill="#2a3542"/>
+        <rect x="26" y="68" width="20" height="18" rx="6" fill="#2a3542"/>
+        <rect x="13" y="14" width="46" height="60" rx="17" fill="#0e1620" stroke="#2ec4b6" stroke-width="2.5"/>
+        <rect x="19" y="21" width="34" height="46" rx="12" fill="#07221f"/>
+        <rect x="59.5" y="36" width="4" height="14" rx="2" fill="#2ec4b6"/>
+        <circle cx="30" cy="44" r="2.6" fill="#2ec4b6"/><circle cx="36" cy="44" r="2.6" fill="#2ec4b6"/><circle cx="42" cy="44" r="2.6" fill="#2ec4b6"/>
+      </svg></div>
+      <div><h3>صُمّم للساعة</h3><p>أيقونة AECGPT تطلع على ساعتك جاهزة، افتحها وتابع محادثاتك من معصمك.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="head"><div class="kicker">تواصل</div><h2>تبي دعوة أو عندك سؤال؟</h2></div>
+    <div class="contact">
+      <a class="ccard" href="mailto:Info@AboFahad.com"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/></svg></div><div><div class="lbl">البريد</div><div class="val">Info@AboFahad.com</div></div></a>
+      <a class="ccard" href="tel:+966536500350"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="3"/><line x1="10.5" y1="18.5" x2="13.5" y2="18.5"/></svg></div><div><div class="lbl">جوال / واتساب</div><div class="val">0536500350</div></div></a>
+    </div>
+  </section>
+
 </div>
+<footer>© جميع الحقوق محفوظة لـ AboFahad</footer>
 
-<!-- بعد الإعداد: المفتاح العام -->
-<div id="pubkey-screen" class="gate hidden">
-  <div class="card card-pad">
-    <img class="logo-lg" src="icon.png" alt="AECGPT">
-    <h2>تم الإعداد بنجاح</h2>
-    <p class="sub">انسخ المفتاح العام أدناه وأرسله لي لأضعه في التطبيق. (علني وآمن، لا يمكن تزوير أكواد منه.)</p>
-    <div class="result">
-      <div class="label">المفتاح العام</div>
-      <div class="code-box">
-        <div id="pubkey-val" class="val mono"></div>
-        <button class="btn btn-sm" onclick="copyText(document.getElementById('pubkey-val').textContent,'نُسخ المفتاح')">نسخ</button>
-      </div>
-    </div>
-    <button class="btn btn-primary" style="width:100%;margin-top:16px" onclick="showApp()">الدخول للوحة</button>
-  </div>
-</div>
-
-<!-- تسجيل الدخول -->
-<div id="login" class="gate hidden">
-  <div class="card card-pad">
-    <img class="logo-lg" src="icon.png" alt="AECGPT">
-    <h2>لوحة تراخيص AECGPT</h2>
-    <p class="sub">أدخل كلمة مرور المالك للمتابعة.</p>
-    <div class="field">
-      <input id="login-pw" class="input" type="password" placeholder="كلمة المرور" autocomplete="current-password">
-    </div>
-    <button id="login-btn" class="btn btn-primary" style="width:100%">دخول</button>
-    <div id="login-err" class="error"></div>
-  </div>
-</div>
-
-<!-- اللوحة الرئيسية -->
-<div id="app" class="wrap hidden">
-  <div class="topbar">
-    <div></div>
-    <div class="brand">
-      <img class="logo" src="icon.png" alt="AECGPT">
-      <h1>لوحة التراخيص</h1>
-    </div>
-    <div class="top-actions">
-      <button class="btn btn-sm btn-ghost" onclick="showPubkey()">المفتاح العام</button>
-      <button class="btn btn-sm btn-ghost" onclick="logout()">خروج</button>
-    </div>
-  </div>
-
-  <div class="stats">
-    <div class="stat"><div class="n" id="st-total">0</div><div class="l">إجمالي</div></div>
-    <div class="stat active"><div class="n" id="st-active">0</div><div class="l">فعّال</div></div>
-    <div class="stat revoked"><div class="n" id="st-revoked">0</div><div class="l">موقوف</div></div>
-  </div>
-
-  <!-- إصدار ترخيص -->
-  <div class="card card-pad" style="margin-bottom:22px">
-    <div class="section-title"><span class="dot"></span> إصدار ترخيص جديد</div>
-    <div class="issue-grid">
-      <div class="field" style="margin:0">
-        <label>اسم الصديق</label>
-        <input id="iss-name" class="input" placeholder="مثال: خالد">
-      </div>
-      <div class="field" style="margin:0">
-        <label>رقم الجهاز (من تطبيق الصديق)</label>
-        <input id="iss-device" class="input mono" placeholder="AEC-XXXX-XXXX-XXXX-XXXX">
-      </div>
-    </div>
-    <button id="iss-btn" class="btn btn-primary" style="margin-top:14px">توليد كود التفعيل</button>
-    <div id="iss-result" class="result hidden">
-      <div class="label">✓ كود التفعيل · أرسله للصديق</div>
-      <div class="code-box">
-        <div id="iss-code" class="val mono"></div>
-        <button class="btn btn-sm" id="iss-copy">نسخ</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- التراخيص -->
-  <div class="toolbar">
-    <div class="search">
-      <input id="q" class="input" placeholder="بحث بالاسم أو رقم الجهاز…">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4-4"/></svg>
-    </div>
-    <div class="chips">
-      <button class="chip on" data-f="all">الكل</button>
-      <button class="chip" data-f="active">فعّال</button>
-      <button class="chip" data-f="revoked">موقوف</button>
-    </div>
-  </div>
-  <div id="licenses" class="licenses"></div>
-</div>
-
-<div id="modal-root"></div>
-<div id="toasts" class="toasts"></div>
-
-<script src="app.js"></script>
-</body>
-</html>
+</body></html>

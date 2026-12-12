@@ -28,7 +28,11 @@ export default {
       return json({ error: "server", detail: String(e && e.message || e) }, 500, cors);
     }
 
-    // كل شيء آخر: ملفات لوحة التحكم
+    // لوحة التحكم على /admin (الصفحة الرئيسية / صارت صفحة التعريف)
+    if (env.ASSETS && (path === "/admin" || path === "/admin/"))
+      return env.ASSETS.fetch(new Request(new URL("/admin.html", url), request));
+
+    // كل شيء آخر: ملفات الموقع
     if (env.ASSETS) return env.ASSETS.fetch(request);
     return new Response("Not found", { status: 404 });
   },
