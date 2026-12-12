@@ -32,6 +32,9 @@ workflows:
         script: |
           set -e
           keychain initialize
+          # تأكد من وجود المعرّفات الصحيحة بالضبط (يتجاهل لو موجودة)
+          app-store-connect create-bundle-id "$APP_ID"   --name "AECGPT Friends"       --platform IOS || true
+          app-store-connect create-bundle-id "$WATCH_ID" --name "AECGPT Friends Watch" --platform IOS || true
           # الشهادة تُبنى من مفتاحنا الخاص أول مرة ثم تُعاد استخدامها (بدون تكرار)
           app-store-connect fetch-signing-files "$APP_ID" \
             --type IOS_APP_ADHOC --certificate-key=@env:CERTIFICATE_PRIVATE_KEY --create
