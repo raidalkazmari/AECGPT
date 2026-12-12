@@ -6,6 +6,8 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0b0f14">
 <title>AECGPT · لوحة التراخيص</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
@@ -16,7 +18,7 @@
 <!-- شاشة الإعداد لأول مرة -->
 <div id="setup" class="gate hidden">
   <div class="card card-pad">
-    <div class="logo-lg">AEC</div>
+    <img class="logo-lg" src="icon.png" alt="AECGPT">
     <h2>الإعداد لأول مرة</h2>
     <p class="sub">اختر كلمة مرور للوحة التحكم. تُولَّد مفاتيح التوقيع تلقائيًا وتبقى في الخادم. هذه الخطوة تحدث مرة واحدة فقط.</p>
     <div class="field">
@@ -35,7 +37,7 @@
 <!-- بعد الإعداد: المفتاح العام -->
 <div id="pubkey-screen" class="gate hidden">
   <div class="card card-pad">
-    <div class="logo-lg">🔑</div>
+    <img class="logo-lg" src="icon.png" alt="AECGPT">
     <h2>تم الإعداد بنجاح</h2>
     <p class="sub">انسخ المفتاح العام أدناه وأرسله لي لأضعه في التطبيق. (علني وآمن، لا يمكن تزوير أكواد منه.)</p>
     <div class="result">
@@ -52,7 +54,7 @@
 <!-- تسجيل الدخول -->
 <div id="login" class="gate hidden">
   <div class="card card-pad">
-    <div class="logo-lg">AEC</div>
+    <img class="logo-lg" src="icon.png" alt="AECGPT">
     <h2>لوحة تراخيص AECGPT</h2>
     <p class="sub">أدخل كلمة مرور المالك للمتابعة.</p>
     <div class="field">
@@ -66,16 +68,15 @@
 <!-- اللوحة الرئيسية -->
 <div id="app" class="wrap hidden">
   <div class="topbar">
+    <div></div>
     <div class="brand">
-      <div class="logo">AEC</div>
-      <div>
-        <h1>لوحة التراخيص</h1>
-        <p>إدارة وصول الأصدقاء</p>
-      </div>
+      <img class="logo" src="icon.png" alt="AECGPT">
+      <h1>لوحة التراخيص</h1>
     </div>
-    <div class="spacer"></div>
-    <button class="btn btn-sm btn-ghost" onclick="showPubkey()">المفتاح العام</button>
-    <button class="btn btn-sm btn-ghost" onclick="logout()">خروج</button>
+    <div class="top-actions">
+      <button class="btn btn-sm btn-ghost" onclick="showPubkey()">المفتاح العام</button>
+      <button class="btn btn-sm btn-ghost" onclick="logout()">خروج</button>
+    </div>
   </div>
 
   <div class="stats">

@@ -17,10 +17,13 @@ final class Activation: ObservableObject {
 
     @Published private(set) var isActivated = false
     @Published private(set) var watermark = 0
+    /// موقوف من صاحب التطبيق: الكود محفوظ، ويرجع يشتغل لحاله إذا أُعيد التفعيل
+    @Published private(set) var isSuspended = false
 
     private let tokenKey = "aecgpt.license.token"
     private let pubkeyKey = "aecgpt.license.pubkey"
     private let lastCheckKey = "aecgpt.license.lastcheck"
+    private let suspendedKey = "aecgpt.license.suspended"
     private var lastCheck = Date.distantPast
 
     struct Payload {
@@ -36,8 +39,12 @@ final class Activation: ObservableObject {
         if !FriendsConfig.activationRequired { isActivated = true; return }
         // تحقّق من الترخيص المحفوظ
         if let token = Keychain.get(tokenKey), let p = verifyStored(token) {
-            isActivated = true
             watermark = p.watermark
+            if UserDefaults.standard.bool(forKey: suspendedKey) {
+                isSuspended = true
+            } else {
+                isActivated = true
+            }
         }
     }
 
@@ -94,6 +101,8 @@ final class Activation: ObservableObject {
 
         Keychain.set(tokenKey, code)
         Keychain.set(pubkeyKey, pubkey)
+        UserDefaults.standard.set(false, forKey: suspendedKey)
+        isSuspended = false
         isActivated = true
         watermark = p.watermark
         lastCheck = .distantPast
@@ -101,24 +110,51 @@ final class Activation: ObservableObject {
         Task { await checkIn(force: true) }
     }
 
-    /// إيقاف محلي (عند الإلغاء من الخادم)
+    /// حذف الترخيص نهائيًا (حُذف من اللوحة): يحتاج كود جديد
     func deactivate() {
         Keychain.delete(tokenKey)
+        UserDefaults.standard.set(false, forKey: suspendedKey)
+        let wasActive = isActivated
         isActivated = false
+        isSuspended = false
         watermark = 0
-        NotificationCenter.default.post(name: .aecgptDeactivated, object: nil)
+        if wasActive { NotificationCenter.default.post(name: .aecgptDeactivated, object: nil) }
+    }
+
+    /// إيقاف مؤقت (ضغطت "إيقاف" في اللوحة): الكود يبقى محفوظ
+    private func suspend() {
+        UserDefaults.standard.set(true, forKey: suspendedKey)
+        let wasActive = isActivated
+        isSuspended = true
+        isActivated = false
+        if wasActive { NotificationCenter.default.post(name: .aecgptDeactivated, object: nil) }
+    }
+
+    /// رجوع التفعيل (ضغطت "تفعيل" في اللوحة) بدون إدخال الكود
+    private func resume() {
+        UserDefaults.standard.set(false, forKey: suspendedKey)
+        isSuspended = false
+        isActivated = true
+        NotificationCenter.default.post(name: .aecgptActivated, object: nil)
+    }
+
+    /// فحص فوري (زر "تحقق الآن" وشاشة الإيقاف)
+    func recheck() async {
+        await checkIn(force: true)
     }
 
     // MARK: - مفتاح الإيقاف (فحص دوري)
 
     func checkInIfDue() {
-        guard FriendsConfig.activationRequired, isActivated else { return }
-        guard Date().timeIntervalSince(lastCheck) > 6 * 3600 else { return }
+        guard FriendsConfig.activationRequired, isActivated || isSuspended else { return }
+        // الموقوف يُفحص كل ما فتح التطبيق، عشان يرجع أول ما تعيد تفعيله
+        let interval: TimeInterval = isSuspended ? 5 : 3600
+        guard Date().timeIntervalSince(lastCheck) > interval else { return }
         Task { await checkIn(force: false) }
     }
 
     private func checkIn(force: Bool) async {
-        guard FriendsConfig.activationRequired, isActivated,
+        guard FriendsConfig.activationRequired, isActivated || isSuspended,
               let token = Keychain.get(tokenKey),
               let p = verifyStored(token),
               let url = URL(string: FriendsConfig.serverBase + "/api/check") else { return }
@@ -131,7 +167,14 @@ final class Activation: ObservableObject {
         // أوفلاين: نبقى مفعّلين (نتجاهل الخطأ). فقط رد صريح بالإلغاء يوقف.
         guard let (data, _) = try? await URLSession.shared.data(for: req),
               let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
-        if (j["revoked"] as? Bool) == true || (j["valid"] as? Bool) == false {
+        let valid = (j["valid"] as? Bool) == true
+        let revoked = (j["revoked"] as? Bool) == true
+        if valid {
+            if isSuspended { resume() }
+        } else if revoked {
+            if !isSuspended { suspend() }
+        } else {
+            // الترخيص محذوف من اللوحة أو لجهاز آخر
             deactivate()
         }
     }

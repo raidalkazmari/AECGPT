@@ -20,6 +20,54 @@ struct ActivationView: View {
                 VStack(spacing: 22) {
                     header
 
+                    if activation.isSuspended {
+                        suspendedCard
+                    } else {
+                        activationCards
+                    }
+                }
+                .padding(20)
+                .frame(maxWidth: 460)
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .preferredColorScheme(.dark)
+        // الشاشة كلها عربية: من اليمين لليسار
+        .environment(\.layoutDirection, .rightToLeft)
+        // وهو موقوف: نفحص كل ٢٠ ثانية، فيرجع لحاله أول ما يُعاد تفعيله
+        .task(id: activation.isSuspended) {
+            while activation.isSuspended && !Task.isCancelled {
+                await activation.recheck()
+                try? await Task.sleep(nanoseconds: 20_000_000_000)
+            }
+        }
+    }
+
+    private var suspendedCard: some View {
+        card {
+            Label("التفعيل موقوف", systemImage: "pause.circle.fill")
+                .font(.subheadline.weight(.bold)).foregroundStyle(.orange)
+            Text("أوقف صاحب التطبيق الوصول مؤقتًا. إذا أعاد تفعيلك بيرجع التطبيق يشتغل تلقائيًا بدون كود.")
+                .font(.footnote).foregroundStyle(.secondary)
+            Button {
+                busy = true
+                Task { await activation.recheck(); busy = false }
+            } label: {
+                HStack {
+                    if busy { ProgressView().tint(.black) }
+                    Text(busy ? "جاري التحقق…" : "تحقق الآن")
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent).tint(teal)
+            .foregroundStyle(.black)
+            .disabled(busy)
+            .padding(.top, 4)
+        }
+    }
+
+    @ViewBuilder
+    private var activationCards: some View {
                     // رقم الجهاز
                     card {
                         Text("1 · أرسل رقم جهازك")
@@ -90,15 +138,6 @@ struct ActivationView: View {
 
                     Text("التفعيل مرة واحدة فقط على هذا الجهاز.")
                         .font(.caption).foregroundStyle(.secondary)
-                }
-                .padding(20)
-                .frame(maxWidth: 460)
-                .frame(maxWidth: .infinity)
-            }
-        }
-        .preferredColorScheme(.dark)
-        // الشاشة كلها عربية: من اليمين لليسار
-        .environment(\.layoutDirection, .rightToLeft)
     }
 
     private var header: some View {
