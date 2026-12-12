@@ -2,6 +2,7 @@
 // يخدم لوحة التحكم (ملفات public) و واجهة API على /api/*
 import * as L from "./license.js";
 import * as U from "./udid.js";
+import * as I from "./install.js";
 
 const json = (data, status = 200, extra = {}) =>
   new Response(JSON.stringify(data), {
@@ -26,6 +27,8 @@ export default {
     try {
       if (path.startsWith("/api/")) return await api(request, env, url);
       if (path === "/udid" || path.startsWith("/udid/")) return await udid(request, env, url);
+      if (path === "/install") return new Response(I.installPage(url.origin), { headers: { "content-type": "text/html; charset=utf-8" } });
+      if (path === "/install/manifest.plist") return new Response(I.manifest(url.origin), { headers: { "content-type": "application/xml; charset=utf-8" } });
     } catch (e) {
       return json({ error: "server", detail: String(e && e.message || e) }, 500, cors);
     }
