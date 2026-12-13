@@ -27,6 +27,14 @@ struct AECGPTApp: App {
             .onChange(of: scenePhase) { phase in
                 if phase == .active { Activation.shared.checkInIfDue() }
             }
+            .alert("إشعار من AECGPT", isPresented: Binding(
+                get: { activation.announcement != nil },
+                set: { if !$0 { activation.announcement = nil } }
+            )) {
+                Button("حسناً", role: .cancel) { activation.announcement = nil }
+            } message: {
+                Text(activation.announcement ?? "")
+            }
         }
     }
 }

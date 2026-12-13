@@ -39,7 +39,7 @@ function show(which) {
   ["setup", "pubkey-screen", "login", "app"].forEach((s) => $(s).classList.add("hidden"));
   $(which).classList.remove("hidden");
 }
-function showApp() { show("app"); load(); }
+function showApp() { show("app"); load(); loadAnnounce(); }
 async function showPubkey() {
   try {
     const { publicKey } = await api("/pubkey");
@@ -129,6 +129,31 @@ $("iss-btn").onclick = async () => {
     toast(e.message, "bad");
     if (e.message.includes("بالفعل")) $("iss-result").classList.add("hidden");
   } finally { $("iss-btn").disabled = false; }
+};
+
+// ---- إشعار الأصدقاء ----
+async function loadAnnounce() {
+  try {
+    const a = await api("/announce");
+    if (a.text) {
+      $("ann-current-text").textContent = a.text;
+      $("ann-current").classList.remove("hidden");
+    } else {
+      $("ann-current").classList.add("hidden");
+    }
+  } catch {}
+}
+$("ann-send").onclick = async () => {
+  const text = $("ann-text").value.trim();
+  if (!text) return toast("اكتب نص الإشعار", "bad");
+  $("ann-send").disabled = true;
+  try { await api("/announce", "POST", { text }); toast("أُرسل الإشعار ✓ بيظهر للأصدقاء داخل التطبيق"); $("ann-text").value = ""; loadAnnounce(); }
+  catch (e) { toast(e.message, "bad"); }
+  finally { $("ann-send").disabled = false; }
+};
+$("ann-clear").onclick = async () => {
+  try { await api("/announce", "POST", { text: "" }); toast("مُسح الإشعار الحالي"); loadAnnounce(); }
+  catch (e) { toast(e.message, "bad"); }
 };
 
 // ---- تحميل القائمة ----

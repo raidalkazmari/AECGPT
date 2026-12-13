@@ -109,6 +109,23 @@
     </div>
   </div>
 
+  <!-- إشعار الأصدقاء -->
+  <div class="card card-pad" style="margin-bottom:22px">
+    <div class="section-title"><span class="dot"></span> إرسال إشعار للأصدقاء</div>
+    <div class="field" style="margin:0">
+      <label>الرسالة — تظهر داخل التطبيق لكل الأصدقاء</label>
+      <textarea id="ann-text" class="input" rows="2" placeholder="مثال: نزل تحديث جديد، حدّثوا التطبيق من TestFlight" style="resize:vertical"></textarea>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+      <button id="ann-send" class="btn btn-primary">إرسال</button>
+      <button id="ann-clear" class="btn btn-ghost">مسح الإشعار الحالي</button>
+    </div>
+    <div id="ann-current" class="result hidden" style="margin-top:12px">
+      <div class="label">الإشعار الحالي</div>
+      <div class="code-box"><div id="ann-current-text" class="val"></div></div>
+    </div>
+  </div>
+
   <!-- التراخيص -->
   <div class="toolbar">
     <div class="search">
