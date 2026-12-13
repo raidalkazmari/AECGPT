@@ -47,8 +47,7 @@ struct ActivationView: View {
         card {
             Label("التفعيل موقوف", systemImage: "pause.circle.fill")
                 .font(.subheadline.weight(.bold)).foregroundStyle(.orange)
-            Text("أوقف صاحب التطبيق الوصول مؤقتًا. إذا أعاد تفعيلك بيرجع التطبيق يشتغل تلقائيًا بدون كود.")
-                .font(.footnote).foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .center)
             Button {
                 busy = true
                 Task { await activation.recheck(); busy = false }
