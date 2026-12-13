@@ -126,10 +126,7 @@ async function api(request, env, url) {
         .bind(now, request.headers.get("cf-connecting-ip") || "", now, body.id).run();
     }
     const valid = !!lic && lic.status === "active" && (!body.device || lic.device === body.device);
-    // إشعار عام للأصدقاء (يظهر داخل التطبيق)
-    const annText = await meta(env, "announce_text");
-    const announce = annText ? { id: await meta(env, "announce_id"), text: annText } : null;
-    return json({ valid, revoked: !!lic && lic.status !== "active", announce }, 200, cors);
+    return json({ valid, revoked: !!lic && lic.status !== "active" }, 200, cors);
   }
 
   // ما بعده يتطلب المالك
@@ -156,17 +153,6 @@ async function api(request, env, url) {
     await setMeta(env, "totp_pending", "");
     return json({ ok: true });
   }
-  // ---- إشعار الأصدقاء (رسالة داخل التطبيق) ----
-  if (path === "/api/announce" && request.method === "GET") {
-    return json({ text: (await meta(env, "announce_text")) || "", id: (await meta(env, "announce_id")) || "" });
-  }
-  if (path === "/api/announce" && request.method === "POST") {
-    const text = (body.text || "").toString().trim();
-    if (text) { await setMeta(env, "announce_text", text); await setMeta(env, "announce_id", L.randomId(6)); }
-    else { await setMeta(env, "announce_text", ""); await setMeta(env, "announce_id", ""); }
-    return json({ ok: true });
-  }
-
   if (path === "/api/2fa/disable" && request.method === "POST") {
     if ((await meta(env, "totp_enabled")) !== "1") return json({ ok: true });
     if (!(await L.verifyTotp(await meta(env, "totp_secret"), (body.code || "").toString())))

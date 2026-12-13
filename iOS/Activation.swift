@@ -19,14 +19,11 @@ final class Activation: ObservableObject {
     @Published private(set) var watermark = 0
     /// موقوف من صاحب التطبيق: الكود محفوظ، ويرجع يشتغل لحاله إذا أُعيد التفعيل
     @Published private(set) var isSuspended = false
-    /// إشعار عام من صاحب التطبيق (يظهر مرة واحدة لكل رسالة جديدة)
-    @Published var announcement: String? = nil
 
     private let tokenKey = "aecgpt.license.token"
     private let pubkeyKey = "aecgpt.license.pubkey"
     private let lastCheckKey = "aecgpt.license.lastcheck"
     private let suspendedKey = "aecgpt.license.suspended"
-    private let announceSeenKey = "aecgpt.announce.seen"
     private var lastCheck = Date.distantPast
 
     struct Payload {
@@ -150,9 +147,8 @@ final class Activation: ObservableObject {
 
     func checkInIfDue() {
         guard FriendsConfig.activationRequired, isActivated || isSuspended else { return }
-        // الموقوف يُفحص كل ما فتح التطبيق، عشان يرجع أول ما تعيد تفعيله.
-        // المفعّل يُفحص كل 5 دقائق (مفتاح الإيقاف + الإشعارات تظهر بسرعة)
-        let interval: TimeInterval = isSuspended ? 5 : 300
+        // الموقوف يُفحص كل ما فتح التطبيق، عشان يرجع أول ما تعيد تفعيله
+        let interval: TimeInterval = isSuspended ? 5 : 3600
         guard Date().timeIntervalSince(lastCheck) > interval else { return }
         Task { await checkIn(force: false) }
     }
@@ -173,14 +169,6 @@ final class Activation: ObservableObject {
               let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
         let valid = (j["valid"] as? Bool) == true
         let revoked = (j["revoked"] as? Bool) == true
-        // إشعار عام: يظهر مرة واحدة لكل رسالة جديدة
-        if let ann = j["announce"] as? [String: Any],
-           let aid = ann["id"] as? String, !aid.isEmpty,
-           let text = (ann["text"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty,
-           UserDefaults.standard.string(forKey: announceSeenKey) != aid {
-            UserDefaults.standard.set(aid, forKey: announceSeenKey)
-            announcement = text
-        }
         if valid {
             if isSuspended { resume() }
         } else if revoked {
