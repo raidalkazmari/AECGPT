@@ -37,17 +37,23 @@ struct ChatView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if messages.isEmpty {
-                    emptyState
-                } else {
-                    conversation
+        Group {
+            if store.isLocked {
+                LockedView()
+            } else {
+                NavigationStack {
+                    Group {
+                        if messages.isEmpty {
+                            emptyState
+                        } else {
+                            conversation
+                        }
+                    }
+                    // حالة الاتصال بخط صغير مكان العنوان، فلا تأخذ مساحة من المحادثة
+                    .navigationTitle(status)
+                    .navigationBarTitleDisplayMode(.inline)
                 }
             }
-            // حالة الاتصال بخط صغير مكان العنوان، فلا تأخذ مساحة من المحادثة
-            .navigationTitle(status)
-            .navigationBarTitleDisplayMode(.inline)
         }
         .environment(\.chatTextSize, CGFloat(textSize))
         .onChange(of: scenePhase) { phase in
@@ -198,6 +204,26 @@ struct ChatView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear { store.requestLatest() }
+    }
+}
+
+// MARK: - شاشة القفل (التفعيل موقوف)
+
+struct LockedView: View {
+    var body: some View {
+        VStack(spacing: 12) {
+            Image("BrandLogo")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 72, height: 72)
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            Text("التفعيل موقوف")
+                .font(.headline)
+                .foregroundStyle(.orange)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding()
     }
 }
 

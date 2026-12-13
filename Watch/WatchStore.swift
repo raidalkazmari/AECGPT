@@ -22,6 +22,9 @@ final class WatchStore: NSObject, ObservableObject {
     /// سؤال اخترته من الفهرس: الشاشة تنتقل له
     @Published var jumpTarget: String?
 
+    /// موقوف من صاحب التطبيق (بوابة القفل): الساعة تعرض الشعار + "التفعيل موقوف" فقط
+    var isLocked: Bool { snapshot.conversationId == "__gate__" }
+
     private let storageKey = "lastSnapshot"
     private let listKey = "lastConversationList"
     private var lastNeedRequest = Date.distantPast
@@ -79,6 +82,11 @@ final class WatchStore: NSObject, ObservableObject {
               incoming.stamp >= snapshot.stamp else { return }   // نتجاهل أي نسخة أقدم
         if incoming.conversationId != snapshot.conversationId { failedImages.removeAll() }
         snapshot = incoming
+        // قفل: نمسح المحادثات المخزّنة فلا تظهر خلف شاشة الإيقاف
+        if incoming.conversationId == "__gate__" {
+            conversations = []
+            UserDefaults.standard.removeObject(forKey: listKey)
+        }
         if opening == nil || opening == incoming.conversationId { opening = nil }
         UserDefaults.standard.set(data, forKey: storageKey)
         requestMissingImages()
