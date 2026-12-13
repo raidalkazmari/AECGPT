@@ -8,11 +8,20 @@
   const JUNK_LINE =
     /^(Copy code|Copy|Plain text|نسخ الرمز|نسخ|نص عادي|You said:?|ChatGPT said:?|قلت:?|قال ChatGPT:?)[ \t]*(\n|$)/gm;
 
+  // علامات الاقتباس التي يحشرها ChatGPT ولا نريدها تظهر في الساعة:
+  // - رموز داخلية ملفوفة بمحارف خاصة (U+E200…U+E206)
+  // - codex-file-citation{...} وأمثالها
+  // - علامات مثل 【12†source】 و cite/turn...
+  const CITE =
+    /[\s\S]*?|[a-z-]*-?file-citation\{[^}]*\}|【[^】]*】|cite⁣?turn\d+\w*|[-]/gi;
+
   const clean = (s) =>
     (s || "")
       .replace(/​/g, "")
+      .replace(CITE, "")
       .replace(JUNK_LINE, "")
       .replace(/^\s*(You said|ChatGPT said|قلت|قال ChatGPT)\s*:\s*/i, "")
+      .replace(/[ \t]{2,}/g, " ")
       .replace(/\n{3,}/g, "\n\n")
       .trim();
 

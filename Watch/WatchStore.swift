@@ -22,8 +22,18 @@ final class WatchStore: NSObject, ObservableObject {
     /// سؤال اخترته من الفهرس: الشاشة تنتقل له
     @Published var jumpTarget: String?
 
-    /// موقوف من صاحب التطبيق (بوابة القفل): الساعة تعرض الشعار + "التفعيل موقوف" فقط
-    var isLocked: Bool { snapshot.conversationId == "__gate__" }
+    /// بوابة القفل: الساعة تعرض الشعار + حالة الحساب فقط (أي معرّف يبدأ بـ __gate)
+    var isLocked: Bool { (snapshot.conversationId ?? "").hasPrefix("__gate") }
+
+    /// نوع القفل ليعرض النص واللون المناسب
+    enum LockKind { case suspended, deleted, pending }
+    var lockKind: LockKind {
+        switch snapshot.conversationId ?? "" {
+        case "__gate_suspended__": return .suspended
+        case "__gate_deleted__":   return .deleted
+        default:                   return .pending
+        }
+    }
 
     private let storageKey = "lastSnapshot"
     private let listKey = "lastConversationList"
@@ -83,7 +93,7 @@ final class WatchStore: NSObject, ObservableObject {
         if incoming.conversationId != snapshot.conversationId { failedImages.removeAll() }
         snapshot = incoming
         // قفل: نمسح المحادثات المخزّنة فلا تظهر خلف شاشة الإيقاف
-        if incoming.conversationId == "__gate__" {
+        if (incoming.conversationId ?? "").hasPrefix("__gate") {
             conversations = []
             UserDefaults.standard.removeObject(forKey: listKey)
         }

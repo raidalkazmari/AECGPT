@@ -16,6 +16,22 @@ final class PushManager: NSObject {
         }
     }
 
+    /// شاشة التهيئة: يطلب إذن الإشعارات ويسجّل التوكن. يرجّع هل سُمح.
+    func requestPermission() async -> Bool {
+        let center = UNUserNotificationCenter.current()
+        let granted = (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
+        if granted { UIApplication.shared.registerForRemoteNotifications() }
+        return granted
+    }
+
+    /// هل الإشعارات مسموحة حاليًا؟ (للتحقق بعد رجوع المستخدم من الإعدادات)
+    func isAuthorized() async -> Bool {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        let ok = settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional
+        if ok { UIApplication.shared.registerForRemoteNotifications() }
+        return ok
+    }
+
     /// وصل توكن الجهاز من النظام: نحوّله hex ونرسله للخادم.
     func received(deviceToken: Data) {
         let hex = deviceToken.map { String(format: "%02x", $0) }.joined()

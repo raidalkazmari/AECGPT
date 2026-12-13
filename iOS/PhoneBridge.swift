@@ -69,10 +69,11 @@ final class PhoneBridge: NSObject, ObservableObject {
         ConversationService.shared.showLatest()
     }
 
-    @objc private func onDeactivated() {
-        // مسح الجلسة والصفحة عند إلغاء الترخيص
+    @objc private func onDeactivated(_ note: Notification) {
+        // مسح الجلسة والصفحة عند الإيقاف أو الحذف
         if let blank = URL(string: "about:blank") { webView.load(URLRequest(url: blank)) }
-        WatchLink.shared.sendGate()
+        let kind = (note.userInfo?["kind"] as? String) ?? WatchLink.gateKind()
+        WatchLink.shared.sendGate(kind: kind)
     }
 
     /// يفتح آخر محادثة كانت مفتوحة

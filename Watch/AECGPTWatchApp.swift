@@ -39,7 +39,7 @@ struct ChatView: View {
     var body: some View {
         Group {
             if store.isLocked {
-                LockedView()
+                LockedView(kind: store.lockKind)
             } else {
                 NavigationStack {
                     Group {
@@ -210,6 +210,22 @@ struct ChatView: View {
 // MARK: - شاشة القفل (التفعيل موقوف)
 
 struct LockedView: View {
+    var kind: WatchStore.LockKind = .pending
+
+    private var title: String {
+        switch kind {
+        case .suspended: return "موقوف مؤقتاً"
+        case .deleted:   return "تم إيقاف حسابك"
+        case .pending:   return "التفعيل موقوف"
+        }
+    }
+    private var color: Color {
+        switch kind {
+        case .deleted: return .red
+        default:       return .orange
+        }
+    }
+
     var body: some View {
         VStack(spacing: 12) {
             Image("BrandLogo")
@@ -217,9 +233,9 @@ struct LockedView: View {
                 .scaledToFit()
                 .frame(width: 72, height: 72)
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            Text("التفعيل موقوف")
+            Text(title)
                 .font(.custom("thmanyahsans-Bold", size: 22))
-                .foregroundStyle(.orange)
+                .foregroundStyle(color)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

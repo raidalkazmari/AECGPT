@@ -6,52 +6,50 @@ extension Notification.Name {
     static let aecgptDeactivated = Notification.Name("aecgptDeactivated")
 }
 
-/// تفعيل نسخة الأصدقاء:
-/// - رقم جهاز ثابت يُعرض للصديق.
-/// - كود موقّع (Ed25519) يتحقق منه التطبيق بالمفتاح العام (لا يمكن تزويره).
-/// - مربوط بالجهاز، محفوظ في الـ Keychain.
-/// - فحص دوري مع الخادم لإيقاف الوصول عن بُعد (مفتاح الإيقاف).
+/// تفعيل نسخة الأصدقاء — بنظام الموافقة (بدون أكواد):
+/// - الصديق يكتب اسمه ← يفعّل الإشعارات ← يُرسل طلب تفعيل.
+/// - صاحب التطبيق يوافق من اللوحة، فيتفعّل الحساب تلقائيًا ويصله إشعار.
+/// - الهوية الثابتة هي رقم الجهاز. القرار يأتي من الخادم (مفتاح الإيقاف).
 @MainActor
 final class Activation: ObservableObject {
     static let shared = Activation()
 
-    @Published private(set) var isActivated = false
-    @Published private(set) var watermark = 0
-    /// معرّف الترخيص (يُستخدم مع تسجيل الإشعارات)
-    private(set) var licenseId = ""
-    /// موقوف من صاحب التطبيق: الكود محفوظ، ويرجع يشتغل لحاله إذا أُعيد التفعيل
-    @Published private(set) var isSuspended = false
-
-    private let tokenKey = "aecgpt.license.token"
-    private let pubkeyKey = "aecgpt.license.pubkey"
-    private let lastCheckKey = "aecgpt.license.lastcheck"
-    private let suspendedKey = "aecgpt.license.suspended"
-    private var lastCheck = Date.distantPast
-
-    struct Payload {
-        let id: String
-        let device: String
-        let name: String
-        let watermark: Int
-        let issuedAt: Double
+    /// مراحل الحساب كما يراها التطبيق
+    enum Stage: String {
+        case onboarding   // لم يُرسل طلب بعد (يكتب اسمه)
+        case pending      // أُرسل الطلب، بانتظار موافقة صاحب التطبيق
+        case active       // مفعّل
+        case suspended    // موقوف مؤقتًا من اللوحة
+        case deleted      // محذوف/مرفوض — يحتاج طلب جديد
     }
 
+    @Published private(set) var stage: Stage = .onboarding
+    /// اسم الصديق كما كتبه
+    @Published private(set) var friendName = ""
+    /// معرّف الطلب/الترخيص (يُستخدم مع تسجيل الإشعارات)
+    private(set) var licenseId = ""
+
+    /// التطبيق مفتوح فقط عند التفعيل
+    var isActivated: Bool { stage == .active }
+
+    private let stageKey = "aecgpt.stage"
+    private let idKey = "aecgpt.license.id"
+    private let nameKey = "aecgpt.friend.name"
+    private var lastCheck = Date.distantPast
+
     private init() {
-        // لا تفعيل مطلوب (نسخة مفتوحة): نعتبره مفعّلًا
-        if !FriendsConfig.activationRequired { isActivated = true; return }
-        // تحقّق من الترخيص المحفوظ
-        if let token = Keychain.get(tokenKey), let p = verifyStored(token) {
-            watermark = p.watermark
-            licenseId = p.id
-            if UserDefaults.standard.bool(forKey: suspendedKey) {
-                isSuspended = true
-            } else {
-                isActivated = true
-            }
+        // نسخة مفتوحة (بدون خادم): مفعّلة دائمًا
+        if !FriendsConfig.activationRequired { stage = .active; return }
+        friendName = UserDefaults.standard.string(forKey: nameKey) ?? ""
+        licenseId = Keychain.get(idKey) ?? ""
+        if let raw = UserDefaults.standard.string(forKey: stageKey), let s = Stage(rawValue: raw) {
+            stage = s
+        } else {
+            stage = .onboarding
         }
     }
 
-    // MARK: - رقم الجهاز
+    // MARK: - رقم الجهاز (هوية ثابتة لكل جهاز)
 
     /// AEC-XXXX-XXXX-XXXX-XXXX ثابت لكل جهاز
     static func deviceCode() -> String {
@@ -69,184 +67,104 @@ final class Activation: ObservableObject {
         return "AEC-\(String(g[0..<4]))-\(String(g[4..<8]))-\(String(g[8..<12]))-\(String(g[12..<16]))"
     }
 
-    // MARK: - التفعيل
+    // MARK: - إرسال طلب التفعيل
 
-    enum ActivateError: LocalizedError {
-        case badFormat, badSignature, wrongDevice, noKey
+    enum RequestError: LocalizedError {
+        case network, server
         var errorDescription: String? {
             switch self {
-            case .badFormat: return "الكود غير صحيح. تأكد من نسخه كاملًا."
-            case .badSignature: return "الكود غير صالح لهذه النسخة."
-            case .wrongDevice: return "هذا الكود لجهاز آخر. أرسل رقم جهازك من جديد."
-            case .noKey: return "تعذّر التحقق — تأكد من الاتصال بالإنترنت وحاول مجددًا."
+            case .network: return "تعذّر الاتصال. تأكد من الإنترنت وحاول مجددًا."
+            case .server: return "تعذّر إرسال الطلب. حاول بعد لحظات."
             }
         }
     }
 
-    /// يستخرج الكود الموقّع لو لُصق مع نص زائد (مثل رسالة واتساب كاملة)
-    static func extractCode(_ raw: String) -> String {
-        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        let pattern = "[A-Za-z0-9_-]{20,}\\.[A-Za-z0-9_-]{20,}"
-        if let r = trimmed.range(of: pattern, options: .regularExpression) {
-            return String(trimmed[r])
-        }
-        return trimmed
-    }
-
-    func activate(code raw: String) async throws {
-        let code = Self.extractCode(raw)
-        guard let pubkey = try await publicKey() else { throw ActivateError.noKey }
-        guard let p = Self.verify(code, publicKeyB64url: pubkey) else {
-            // نميّز صيغة غلط عن توقيع غلط لرسالة أوضح
-            throw code.contains(".") ? ActivateError.badSignature : ActivateError.badFormat
-        }
-        guard p.device == Self.deviceCode() else { throw ActivateError.wrongDevice }
-
-        Keychain.set(tokenKey, code)
-        Keychain.set(pubkeyKey, pubkey)
-        UserDefaults.standard.set(false, forKey: suspendedKey)
-        isSuspended = false
-        isActivated = true
-        watermark = p.watermark
-        licenseId = p.id
+    /// يُرسل الطلب بعد كتابة الاسم وتفعيل الإشعارات
+    func submitRequest(name: String) async throws {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let url = URL(string: FriendsConfig.serverBase + "/api/request") else { throw RequestError.server }
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "content-type")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: [
+            "device": Self.deviceCode(),
+            "name": trimmed,
+            "version": FriendsConfig.appVersion,
+        ])
+        req.timeoutInterval = 15
+        guard let (data, resp) = try? await URLSession.shared.data(for: req) else { throw RequestError.network }
+        guard let http = resp as? HTTPURLResponse, http.statusCode < 400,
+              let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw RequestError.server }
+        friendName = trimmed
+        UserDefaults.standard.set(trimmed, forKey: nameKey)
+        if let id = j["id"] as? String { licenseId = id; Keychain.set(idKey, id) }
+        let status = (j["status"] as? String) ?? "pending"
+        apply(status: status == "active" ? .active : .pending)
         lastCheck = .distantPast
-        NotificationCenter.default.post(name: .aecgptActivated, object: nil)
-        Task { await checkIn(force: true) }
     }
 
-    /// حذف الترخيص نهائيًا (حُذف من اللوحة): يحتاج كود جديد
-    func deactivate() {
-        Keychain.delete(tokenKey)
-        UserDefaults.standard.set(false, forKey: suspendedKey)
-        let wasActive = isActivated
-        isActivated = false
-        isSuspended = false
-        watermark = 0
-        if wasActive { NotificationCenter.default.post(name: .aecgptDeactivated, object: nil) }
+    /// من شاشة "تم إيقاف حسابك": يبدأ طلبًا جديدًا
+    func startNewRequest() {
+        licenseId = ""
+        Keychain.delete(idKey)
+        apply(status: .onboarding)
     }
 
-    /// إيقاف مؤقت (ضغطت "إيقاف" في اللوحة): الكود يبقى محفوظ
-    private func suspend() {
-        UserDefaults.standard.set(true, forKey: suspendedKey)
-        let wasActive = isActivated
-        isSuspended = true
-        isActivated = false
-        if wasActive { NotificationCenter.default.post(name: .aecgptDeactivated, object: nil) }
-    }
-
-    /// رجوع التفعيل (ضغطت "تفعيل" في اللوحة) بدون إدخال الكود
-    private func resume() {
-        UserDefaults.standard.set(false, forKey: suspendedKey)
-        isSuspended = false
-        isActivated = true
-        NotificationCenter.default.post(name: .aecgptActivated, object: nil)
-    }
-
-    /// فحص فوري (زر "تحقق الآن" وشاشة الإيقاف)
-    func recheck() async {
-        await checkIn(force: true)
-    }
+    /// فحص فوري (أزرار "تحقق الآن" وشاشة الانتظار)
+    func recheck() async { await checkIn(force: true) }
 
     // MARK: - مفتاح الإيقاف (فحص دوري)
 
     func checkInIfDue() {
-        guard FriendsConfig.activationRequired, isActivated || isSuspended else { return }
-        // الموقوف يُفحص كل ما فتح التطبيق، عشان يرجع أول ما تعيد تفعيله
-        let interval: TimeInterval = isSuspended ? 5 : 3600
+        guard FriendsConfig.activationRequired, stage != .onboarding else { return }
+        // غير المفعّل (انتظار/موقوف) يُفحص بسرعة ليتحدّث أول ما يوافق صاحب التطبيق
+        let interval: TimeInterval = stage == .active ? 3600 : 5
         guard Date().timeIntervalSince(lastCheck) > interval else { return }
         Task { await checkIn(force: false) }
     }
 
     private func checkIn(force: Bool) async {
-        guard FriendsConfig.activationRequired, isActivated || isSuspended,
-              let token = Keychain.get(tokenKey),
-              let p = verifyStored(token),
+        guard FriendsConfig.activationRequired, stage != .onboarding,
               let url = URL(string: FriendsConfig.serverBase + "/api/check") else { return }
         lastCheck = Date()
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "content-type")
-        req.httpBody = try? JSONSerialization.data(withJSONObject: ["id": p.id, "device": p.device])
+        req.httpBody = try? JSONSerialization.data(withJSONObject: [
+            "device": Self.deviceCode(),
+            "id": licenseId,
+            "version": FriendsConfig.appVersion,
+        ])
         req.timeoutInterval = 15
-        // أوفلاين: نبقى مفعّلين (نتجاهل الخطأ). فقط رد صريح بالإلغاء يوقف.
+        // أوفلاين: نبقى على الحالة الحالية (نتجاهل الخطأ)
         guard let (data, _) = try? await URLSession.shared.data(for: req),
               let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
-        let valid = (j["valid"] as? Bool) == true
-        let revoked = (j["revoked"] as? Bool) == true
-        if valid {
-            if isSuspended { resume() }
-        } else if revoked {
-            if !isSuspended { suspend() }
-        } else {
-            // الترخيص محذوف من اللوحة أو لجهاز آخر
-            deactivate()
+        if let id = j["id"] as? String, !id.isEmpty, id != licenseId {
+            licenseId = id; Keychain.set(idKey, id)
+        }
+        switch (j["status"] as? String) ?? "" {
+        case "active":  apply(status: .active)
+        case "pending": apply(status: .pending)
+        case "revoked": apply(status: .suspended)
+        case "none":    apply(status: .deleted)
+        default: break
         }
     }
 
-    // MARK: - المفتاح العام
+    // MARK: - تغيير الحالة + إشعار الجسر/الساعة
 
-    private func publicKey() async throws -> String? {
-        if !FriendsConfig.pinnedPublicKey.isEmpty { return FriendsConfig.pinnedPublicKey }
-        if let cached = Keychain.get(pubkeyKey), !cached.isEmpty { return cached }
-        // جلبه من الخادم وتثبيته (أول مرة فقط)
-        guard let url = URL(string: FriendsConfig.serverBase + "/api/pubkey"),
-              let (data, _) = try? await URLSession.shared.data(from: url),
-              let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let key = j["publicKey"] as? String, !key.isEmpty else { return nil }
-        Keychain.set(pubkeyKey, key)
-        return key
-    }
-
-    private func verifyStored(_ token: String) -> Payload? {
-        let pub = !FriendsConfig.pinnedPublicKey.isEmpty ? FriendsConfig.pinnedPublicKey : Keychain.get(pubkeyKey)
-        guard let pub, !pub.isEmpty, let p = Self.verify(token, publicKeyB64url: pub) else { return nil }
-        guard p.device == Self.deviceCode() else { return nil }
-        return p
-    }
-
-    // MARK: - التحقق من التوقيع
-
-    static func verify(_ code: String, publicKeyB64url: String) -> Payload? {
-        guard let dot = code.firstIndex(of: ".") else { return nil }
-        let payloadB64 = String(code[code.startIndex..<dot])
-        let sigB64 = String(code[code.index(after: dot)...])
-        guard let payloadData = b64urlDecode(payloadB64),
-              let sig = b64urlDecode(sigB64),
-              let pubRaw = b64urlDecode(publicKeyB64url),
-              let pub = try? Curve25519.Signing.PublicKey(rawRepresentation: pubRaw),
-              let obj = try? JSONSerialization.jsonObject(with: payloadData),
-              let json = obj as? [String: Any] else { return nil }
-
-        // الصيغة القانونية نفسها التي يوقّع عليها الخادم
-        let canonical = [numStr(json["v"]),
-                         json["id"] as? String ?? "",
-                         json["device"] as? String ?? "",
-                         json["name"] as? String ?? "",
-                         numStr(json["wm"]),
-                         numStr(json["iat"])].joined(separator: "\n")
-        guard pub.isValidSignature(sig, for: Data(canonical.utf8)) else { return nil }
-        return Payload(id: json["id"] as? String ?? "",
-                       device: json["device"] as? String ?? "",
-                       name: json["name"] as? String ?? "",
-                       watermark: Int(numStr(json["wm"])) ?? 0,
-                       issuedAt: Double(numStr(json["iat"])) ?? 0)
-    }
-
-    /// رقم كما يكتبه JSON في JS (عدد صحيح بلا كسور)
-    private static func numStr(_ any: Any?) -> String {
-        if let n = any as? NSNumber {
-            let d = n.doubleValue
-            if d == d.rounded() && abs(d) < 9_007_199_254_740_992 { return String(Int64(d)) }
-            return String(d)
+    private func apply(status new: Stage) {
+        guard new != stage else { return }
+        let was = stage
+        stage = new
+        UserDefaults.standard.set(new.rawValue, forKey: stageKey)
+        if new == .active {
+            NotificationCenter.default.post(name: .aecgptActivated, object: nil)
+        } else if was == .active || was == .onboarding || new == .suspended || new == .deleted {
+            // أبلغ الجسر بنوع القفل ليعرضه على الساعة بشكل صحيح
+            NotificationCenter.default.post(name: .aecgptDeactivated, object: nil,
+                                            userInfo: ["kind": new.rawValue])
         }
-        if let s = any as? String { return s }
-        return ""
-    }
-
-    static func b64urlDecode(_ s: String) -> Data? {
-        var str = s.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
-        while str.count % 4 != 0 { str.append("=") }
-        return Data(base64Encoded: str)
     }
 }
 

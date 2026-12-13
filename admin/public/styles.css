@@ -122,7 +122,7 @@ textarea.input { resize: vertical; min-height: 44px; }
 .gate .error { color: var(--red); font-size: 13px; margin-top: 10px; text-align: center; min-height: 18px; }
 
 /* ===== الإحصائيات ===== */
-.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
 .stat {
   background: var(--surface); border: 1px solid var(--border);
   border-radius: 14px; padding: 16px 18px;
@@ -131,6 +131,20 @@ textarea.input { resize: vertical; min-height: 44px; }
 .stat .l { font-size: 13px; color: var(--muted); margin-top: 8px; }
 .stat.active .n { color: var(--green); }
 .stat.revoked .n { color: var(--red); }
+.stat.pending .n { color: var(--teal); }
+
+/* العنوان الثابت لإشعار الجميع */
+.fixed-title {
+  background: var(--surface-3); border: 1px solid var(--border);
+  border-radius: 10px; padding: 11px 14px; color: var(--teal);
+  font-weight: 700; direction: ltr; text-align: right;
+}
+/* شارة الإصدار القديم */
+.badge.old { background: rgba(224,168,74,.16); color: #e0a84a; direction: ltr; }
+.badge.ver { background: var(--surface-3); color: var(--muted); direction: ltr; }
+/* رابط ذكّره بالتحديث */
+.remind { color: #e0a84a; cursor: pointer; font-weight: 600; }
+.remind:hover { text-decoration: underline; }
 
 /* ===== إصدار ترخيص ===== */
 .section-title { font-family: var(--font-display); font-size: 17px; font-weight: 800; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
@@ -211,7 +225,7 @@ textarea.input { resize: vertical; min-height: 44px; }
 
 @media (max-width: 640px) {
   .issue-grid { grid-template-columns: 1fr; }
-  .stats { gap: 8px; }
+  .stats { gap: 8px; grid-template-columns: repeat(2, 1fr); }
   .stat { padding: 13px; }
   .stat .n { font-size: 22px; }
   .lic { grid-template-columns: 1fr; }

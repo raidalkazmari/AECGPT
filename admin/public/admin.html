@@ -84,44 +84,28 @@
     <div class="stat"><div class="n" id="st-total">0</div><div class="l">إجمالي</div></div>
     <div class="stat active"><div class="n" id="st-active">0</div><div class="l">فعّال</div></div>
     <div class="stat revoked"><div class="n" id="st-revoked">0</div><div class="l">موقوف</div></div>
+    <div class="stat pending"><div class="n" id="st-pending">0</div><div class="l">طلبات</div></div>
   </div>
 
-  <!-- إصدار ترخيص -->
-  <div class="card card-pad" style="margin-bottom:22px">
-    <div class="section-title"><span class="dot"></span> إصدار ترخيص جديد</div>
-    <div class="issue-grid">
-      <div class="field" style="margin:0">
-        <label>اسم الصديق</label>
-        <input id="iss-name" class="input" placeholder="مثال: خالد">
-      </div>
-      <div class="field" style="margin:0">
-        <label>رقم الجهاز</label>
-        <input id="iss-device" class="input mono" placeholder="AEC-XXXX-XXXX-XXXX-XXXX">
-      </div>
-    </div>
-    <button id="iss-btn" class="btn btn-primary" style="margin-top:14px">توليد كود التفعيل</button>
-    <div id="iss-result" class="result hidden">
-      <div class="label">✓ كود التفعيل · أرسله للصديق</div>
-      <div class="code-box">
-        <div id="iss-code" class="val mono"></div>
-        <button class="btn btn-sm" id="iss-copy">نسخ</button>
-      </div>
-    </div>
+  <!-- طلبات التفعيل -->
+  <div id="requests-card" class="card card-pad hidden" style="margin-bottom:22px">
+    <div class="section-title"><span class="dot"></span> طلبات التفعيل <span id="req-count" class="badge wm"></span></div>
+    <div id="requests" class="licenses" style="margin-top:4px"></div>
   </div>
 
-  <!-- إشعار خارج التطبيق (APNs) -->
+  <!-- إشعار للجميع (APNs) -->
   <div class="card card-pad" style="margin-bottom:22px">
-    <div class="section-title"><span class="dot"></span> إرسال إشعار للأصدقاء</div>
+    <div class="section-title"><span class="dot"></span> إرسال إشعار للجميع</div>
     <div id="push-status" class="label" style="margin-bottom:12px"></div>
     <div class="field" style="margin:0">
       <label>العنوان</label>
-      <input id="push-title" class="input" placeholder="AECGPT">
+      <div class="fixed-title">AECGPT</div>
     </div>
     <div class="field" style="margin:12px 0 0">
       <label>النص</label>
-      <textarea id="push-body" class="input" rows="2" placeholder="مثال: نزل تحديث جديد، حدّثوا التطبيق" style="resize:vertical"></textarea>
+      <textarea id="push-body" class="input" rows="2" placeholder="يرجى تحديث التطبيق من TestFlight" style="resize:vertical"></textarea>
     </div>
-    <button id="push-send" class="btn btn-primary" style="margin-top:14px">إرسال الإشعار</button>
+    <button id="push-send" class="btn btn-primary" style="margin-top:14px">إرسال للجميع</button>
   </div>
 
   <!-- التراخيص -->

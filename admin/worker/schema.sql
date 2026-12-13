@@ -10,12 +10,13 @@ CREATE TABLE IF NOT EXISTS licenses (
   device     TEXT UNIQUE,        -- رقم الجهاز (AEC-XXXX-...)
   watermark  INTEGER,            -- رقم تسلسلي مخفي
   note       TEXT,               -- ملاحظة
-  status     TEXT,               -- active / revoked
-  issued_at  INTEGER,            -- وقت الإصدار
-  activated_at INTEGER,          -- وقت التفعيل (أول فحص من التطبيق)
+  status     TEXT,               -- pending / active / revoked
+  issued_at  INTEGER,            -- وقت الطلب/الإصدار
+  activated_at INTEGER,          -- وقت التفعيل (أول مرة يصير active)
   last_seen  INTEGER,            -- آخر فحص من التطبيق
   last_ip    TEXT,
-  checks     INTEGER DEFAULT 0   -- عدد مرات الفحص
+  checks     INTEGER DEFAULT 0,  -- عدد مرات الفحص
+  version    TEXT                -- الإصدار المثبّت عند الصديق
 );
 
 CREATE INDEX IF NOT EXISTS idx_licenses_device ON licenses(device);

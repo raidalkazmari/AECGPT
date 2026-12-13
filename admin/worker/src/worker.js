@@ -49,6 +49,24 @@ async function setMeta(env, key, value) {
     .bind(key, value).run();
 }
 
+// إرسال إشعار لكل أجهزة صديق واحد، مع تنظيف التوكنات التالفة
+// نطابق بالمعرّف أو بالجهاز (احتياطًا لو سُجّل التوكن قبل أن يُعرف المعرّف)
+async function sendToLicense(env, licenseId, payload) {
+  const id = (licenseId || "").toString();
+  const lic = await env.DB.prepare("SELECT device FROM licenses WHERE id=?").bind(id).first();
+  const device = (lic && lic.device) || "";
+  const { results } = await env.DB.prepare(
+    "SELECT DISTINCT token FROM push_tokens WHERE license_id=? OR (device<>'' AND device=?)"
+  ).bind(id, device).all();
+  const tokens = results.map((r) => r.token);
+  if (!tokens.length) return { sent: 0, failed: 0, devices: 0 };
+  const r = await Push.sendToAll(tokens, payload, env);
+  for (const t of r.gone) {
+    await env.DB.prepare("DELETE FROM push_tokens WHERE token=?").bind(t).run();
+  }
+  return { sent: r.sent, failed: r.failed, devices: tokens.length };
+}
+
 async function requireOwner(request, env) {
   const secret = await meta(env, "session_secret");
   if (!secret) return false;
@@ -66,6 +84,10 @@ async function ensureSchema(env) {
     await env.DB.prepare("ALTER TABLE licenses ADD COLUMN activated_at INTEGER").run();
     // التراخيص اللي سبق وفحصت: أقرب تقدير لوقت تفعيلها هو وقت إصدارها
     await env.DB.prepare("UPDATE licenses SET activated_at=issued_at WHERE checks>0 AND activated_at IS NULL").run();
+  }
+  // الإصدار المثبّت عند كل صديق (يصل مع كل فحص)
+  if (!results.some((c) => c.name === "version")) {
+    await env.DB.prepare("ALTER TABLE licenses ADD COLUMN version TEXT").run();
   }
   // جدول توكنات الإشعارات (APNs)
   await env.DB.prepare(
@@ -121,17 +143,52 @@ async function api(request, env, url) {
     return json({ token: await L.makeSession(await meta(env, "session_secret")) });
   }
 
-  // فحص من التطبيق: هل الترخيص ما زال فعّالاً؟ (مفتاح الإيقاف)
-  if (path === "/api/check" && request.method === "POST") {
-    const lic = await env.DB.prepare("SELECT status,device FROM licenses WHERE id=?").bind(body.id || "").first();
-    if (lic) {
-      // أول فحص = لحظة التفعيل (التطبيق يفحص فور لصق الكود)
-      const now = Date.now();
-      await env.DB.prepare("UPDATE licenses SET last_seen=?, last_ip=?, checks=checks+1, activated_at=COALESCE(activated_at, ?) WHERE id=?")
-        .bind(now, request.headers.get("cf-connecting-ip") || "", now, body.id).run();
+  // طلب تفعيل من الصديق: يكتب اسمه فقط، وصاحب التطبيق يوافق من اللوحة (بدون أكواد)
+  if (path === "/api/request" && request.method === "POST") {
+    const device = (body.device || "").toString().trim().toUpperCase();
+    const name = (body.name || "").toString().trim().slice(0, 40);
+    const version = (body.version || "").toString().trim().slice(0, 20);
+    if (!/^AEC(-[A-Z2-9]{4}){4}$/.test(device)) return json({ error: "bad device" }, 400, cors);
+    const now = Date.now();
+    const existing = await env.DB.prepare("SELECT id,status FROM licenses WHERE device=?").bind(device).first();
+    if (existing) {
+      // طلب موجود: نحدّث الاسم والإصدار فقط، وما نغيّر حالته
+      await env.DB.prepare("UPDATE licenses SET name=COALESCE(NULLIF(?,''),name), version=COALESCE(NULLIF(?,''),version) WHERE id=?")
+        .bind(name, version, existing.id).run();
+      return json({ ok: true, id: existing.id, status: existing.status }, 200, cors);
     }
-    const valid = !!lic && lic.status === "active" && (!body.device || lic.device === body.device);
-    return json({ valid, revoked: !!lic && lic.status !== "active" }, 200, cors);
+    const id = L.randomId(9);
+    const wmRow = await env.DB.prepare("SELECT COUNT(*) AS n FROM licenses").first();
+    const watermark = (wmRow.n || 0) + 1;
+    await env.DB.prepare(
+      "INSERT INTO licenses(id,name,device,watermark,note,status,issued_at,last_seen,last_ip,checks,version) VALUES(?,?,?,?,?,?,?,?,?,?,?)"
+    ).bind(id, name, device, watermark, "", "pending", now, now, request.headers.get("cf-connecting-ip") || "", 0, version).run();
+    return json({ ok: true, id, status: "pending" }, 200, cors);
+  }
+
+  // فحص من التطبيق: ما حالة الحساب الآن؟ (مفتاح الإيقاف + التفعيل التلقائي بعد الموافقة)
+  if (path === "/api/check" && request.method === "POST") {
+    const device = (body.device || "").toString().trim().toUpperCase();
+    const version = (body.version || "").toString().trim().slice(0, 20);
+    // نبحث بالجهاز (الهوية الثابتة) ونقبل المعرّف للتوافق مع النسخ القديمة
+    const lic = device
+      ? await env.DB.prepare("SELECT id,status FROM licenses WHERE device=?").bind(device).first()
+      : await env.DB.prepare("SELECT id,status FROM licenses WHERE id=?").bind(body.id || "").first();
+    if (lic) {
+      const now = Date.now();
+      const actAt = lic.status === "active" ? now : null; // التفعيل الحقيقي = أول مرة يصير فيها active
+      await env.DB.prepare(
+        "UPDATE licenses SET last_seen=?, last_ip=?, checks=checks+1, version=COALESCE(NULLIF(?,''),version), activated_at=COALESCE(activated_at, ?) WHERE id=?"
+      ).bind(now, request.headers.get("cf-connecting-ip") || "", version, actAt, lic.id).run();
+    }
+    // الحالة: active (مفعّل) / pending (بانتظار الموافقة) / revoked (موقوف مؤقتاً) / none (محذوف/مرفوض)
+    const status = lic ? lic.status : "none";
+    return json({
+      status,
+      valid: status === "active",
+      revoked: status === "revoked",
+      id: lic ? lic.id : "",
+    }, 200, cors);
   }
 
   // تسجيل توكن الإشعارات من التطبيق
@@ -175,21 +232,29 @@ async function api(request, env, url) {
     const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM push_tokens").first();
     return json({ devices: (row && row.n) || 0, configured: Push.pushConfigured(env) });
   }
+  // إشعار للجميع — العنوان ثابت AECGPT دائمًا (نتجاهل أي عنوان من الواجهة)
   if (path === "/api/push/send" && request.method === "POST") {
     if (!Push.pushConfigured(env))
       return json({ error: "إعدادات APNs ناقصة في الخادم (المفتاح/المعرّفات)" }, 400);
-    const title = (body.title || "AECGPT").toString().trim() || "AECGPT";
     const text = (body.body || "").toString().trim();
     if (!text) return json({ error: "اكتب نص الإشعار" }, 400);
     const { results } = await env.DB.prepare("SELECT token FROM push_tokens").all();
     const tokens = results.map((r) => r.token);
     if (!tokens.length) return json({ ok: true, sent: 0, failed: 0, devices: 0 });
-    const r = await Push.sendToAll(tokens, { title, body: text }, env);
-    // حذف التوكنات التي لم تعد صالحة
+    const r = await Push.sendToAll(tokens, { title: "AECGPT", body: text }, env);
     for (const t of r.gone) {
       await env.DB.prepare("DELETE FROM push_tokens WHERE token=?").bind(t).run();
     }
     return json({ ok: true, sent: r.sent, failed: r.failed, removed: r.gone.length });
+  }
+
+  // إشعار لصديق واحد (ذكّره بالتحديث) — العنوان ثابت AECGPT
+  if (path === "/api/push/one" && request.method === "POST") {
+    if (!Push.pushConfigured(env))
+      return json({ error: "إعدادات APNs ناقصة في الخادم (المفتاح/المعرّفات)" }, 400);
+    const text = (body.body || "").toString().trim() || "يرجى تحديث التطبيق من TestFlight";
+    const r = await sendToLicense(env, body.id, { title: "AECGPT", body: text });
+    return json({ ok: true, sent: r.sent, failed: r.failed, devices: r.devices });
   }
 
   if (path === "/api/2fa/disable" && request.method === "POST") {
@@ -204,12 +269,15 @@ async function api(request, env, url) {
   // قائمة التراخيص + إحصائيات
   if (path === "/api/licenses" && request.method === "GET") {
     const { results } = await env.DB.prepare(
-      "SELECT id,name,device,watermark,status,issued_at,activated_at,last_seen,checks FROM licenses ORDER BY issued_at DESC"
+      "SELECT id,name,device,watermark,status,issued_at,activated_at,last_seen,checks,version FROM licenses ORDER BY issued_at DESC"
     ).all();
+    const pending = results.filter((r) => r.status === "pending").length;
     const active = results.filter((r) => r.status === "active").length;
+    const revoked = results.filter((r) => r.status === "revoked").length;
     return json({
       licenses: results,
-      stats: { total: results.length, active, revoked: results.length - active },
+      stats: { total: results.length, active, revoked, pending },
+      pushConfigured: Push.pushConfigured(env),
     });
   }
 
@@ -244,6 +312,30 @@ async function api(request, env, url) {
       id: lic.id, device: lic.device, name: lic.name, watermark: lic.watermark, issuedAt: lic.issued_at,
     });
     return json({ ok: true, code });
+  }
+
+  // موافقة على طلب تفعيل: تفعيل الحساب + إرسال إشعار الترحيب
+  if (path === "/api/approve" && request.method === "POST") {
+    const lic = await env.DB.prepare("SELECT id,name,status FROM licenses WHERE id=?").bind(body.id || "").first();
+    if (!lic) return json({ error: "غير موجود" }, 404);
+    const now = Date.now();
+    await env.DB.prepare("UPDATE licenses SET status='active', activated_at=COALESCE(activated_at, ?) WHERE id=?")
+      .bind(now, lic.id).run();
+    // إشعار التفعيل: العنوان "مرحبا <الاسم>" والنص المتفق عليه بالحرف
+    let pushed = 0;
+    if (Push.pushConfigured(env)) {
+      const title = "مرحبا " + (lic.name || "").trim();
+      const text = "تم تفعيل حسابك، أستخدم تطبيق ChatGPT الأصلي في جوالك وقلّب محادثاتك من ساعتك .. انتبه لا تحذف تطبيقنا هو اللي يوصّل المحادثات للساعة.";
+      const r = await sendToLicense(env, lic.id, { title, body: text });
+      pushed = r.sent;
+    }
+    return json({ ok: true, pushed });
+  }
+
+  // رفض طلب تفعيل: حذف السجل (يقدر يرسل طلب جديد من نفس الجهاز)
+  if (path === "/api/reject" && request.method === "POST") {
+    await env.DB.prepare("DELETE FROM licenses WHERE id=?").bind(body.id || "").run();
+    return json({ ok: true });
   }
 
   // إيقاف / تفعيل / حذف

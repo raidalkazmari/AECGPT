@@ -22,4 +22,9 @@ enum FriendsConfig {
         while s.hasSuffix("/") { s.removeLast() }
         return s
     }
+
+    /// إصدار التطبيق المثبّت (CFBundleShortVersionString) — يُرسل للّوحة لمعرفة من يحتاج تحديث
+    static var appVersion: String {
+        (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? ""
+    }
 }

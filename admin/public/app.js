@@ -111,27 +111,7 @@ async function doLogin() {
   } catch (e) { $("login-err").textContent = "تعذّر الوصول للخادم"; }
 }
 
-// ---- إصدار ترخيص ----
-$("iss-btn").onclick = async () => {
-  const name = $("iss-name").value.trim();
-  const device = $("iss-device").value.trim().toUpperCase();
-  if (!device) return toast("أدخل رقم الجهاز", "bad");
-  $("iss-btn").disabled = true;
-  try {
-    const r = await api("/issue", "POST", { name, device });
-    $("iss-code").textContent = r.code;
-    $("iss-result").classList.remove("hidden");
-    $("iss-copy").onclick = () => copyText(r.code, "نُسخ الكود");
-    $("iss-name").value = ""; $("iss-device").value = "";
-    toast("تم إصدار الترخيص ✓");
-    load();
-  } catch (e) {
-    toast(e.message, "bad");
-    if (e.message.includes("بالفعل")) $("iss-result").classList.add("hidden");
-  } finally { $("iss-btn").disabled = false; }
-};
-
-// ---- إشعار خارج التطبيق (APNs) ----
+// ---- إشعار للجميع (APNs) — العنوان ثابت AECGPT ----
 async function loadPushInfo() {
   try {
     const r = await api("/push/count");
@@ -146,12 +126,11 @@ async function loadPushInfo() {
   } catch {}
 }
 $("push-send").onclick = async () => {
-  const title = $("push-title").value.trim() || "AECGPT";
   const body = $("push-body").value.trim();
   if (!body) return toast("اكتب نص الإشعار", "bad");
   $("push-send").disabled = true;
   try {
-    const r = await api("/push/send", "POST", { title, body });
+    const r = await api("/push/send", "POST", { body });
     toast(`أُرسل ✓ (${r.sent} جهاز)` + (r.failed ? ` · فشل ${r.failed}` : ""));
     $("push-body").value = "";
     loadPushInfo();
@@ -159,16 +138,47 @@ $("push-send").onclick = async () => {
   finally { $("push-send").disabled = false; }
 };
 
+// ---- ذكّر صديقًا واحدًا بالتحديث ----
+async function remind(id) {
+  try {
+    const r = await api("/push/one", "POST", { id });
+    toast(r.devices ? `أُرسل التذكير ✓ (${r.sent} جهاز)` : "لا توجد أجهزة مسجّلة لهذا الصديق", r.devices ? "good" : "bad");
+  } catch (e) { toast(e.message, "bad"); }
+}
+
 // ---- تحميل القائمة ----
+let LATEST_VERSION = "";
 async function load() {
   try {
     const { licenses, stats } = await api("/licenses");
     LICENSES = licenses;
+    LATEST_VERSION = latestVersion(licenses);
     $("st-total").textContent = stats.total;
     $("st-active").textContent = stats.active;
     $("st-revoked").textContent = stats.revoked;
+    $("st-pending").textContent = stats.pending || 0;
+    renderRequests();
     render();
   } catch (e) { toast(e.message, "bad"); }
+}
+
+// أعلى إصدار مثبّت بين الأصدقاء = الأحدث (نعلّم ما دونه "قديم")
+function latestVersion(list) {
+  let best = "";
+  for (const l of list) {
+    if (l.version && cmpVer(l.version, best) > 0) best = l.version;
+  }
+  return best;
+}
+// مقارنة إصدارات بسيطة (1.3 مقابل 1.2.1)
+function cmpVer(a, b) {
+  const pa = String(a || "").split(".").map((n) => parseInt(n, 10) || 0);
+  const pb = String(b || "").split(".").map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] || 0) - (pb[i] || 0);
+    if (d) return d > 0 ? 1 : -1;
+  }
+  return 0;
 }
 
 // ---- البحث والتصفية ----
@@ -182,9 +192,39 @@ document.querySelectorAll(".chip").forEach((c) => {
   };
 });
 
+// ---- طلبات التفعيل ----
+function renderRequests() {
+  const card = $("requests-card");
+  const box = $("requests");
+  const pending = LICENSES.filter((l) => l.status === "pending");
+  if (!pending.length) { card.classList.add("hidden"); box.innerHTML = ""; return; }
+  card.classList.remove("hidden");
+  $("req-count").textContent = pending.length;
+  box.innerHTML = pending.map(reqCard).join("");
+}
+function reqCard(l) {
+  const when = l.issued_at ? relTime(l.issued_at) : "";
+  return `<div class="lic">
+    <div class="lic-main">
+      <div class="lic-name">${esc(l.name) || "بدون اسم"}</div>
+      <div class="lic-meta">
+        <span class="dev" onclick="copyText('${l.device}','نُسخ رقم الجهاز')" title="نسخ">${l.device}</span>
+        ${l.version ? `<span class="badge ver">v${esc(l.version)}</span>` : ""}
+        <span>طلب ${when}</span>
+      </div>
+    </div>
+    <div class="lic-actions">
+      <button class="btn btn-sm btn-primary" onclick="approve('${l.id}')">تفعيل</button>
+      <button class="btn btn-sm btn-ghost btn-danger" onclick="reject('${l.id}')">رفض</button>
+    </div>
+  </div>`;
+}
+
 function render() {
   const box = $("licenses");
-  let items = LICENSES.filter((l) => FILTER === "all" || l.status === (FILTER === "active" ? "active" : "revoked"));
+  // الطلبات المعلّقة لها قسمها الخاص فوق
+  let items = LICENSES.filter((l) => l.status !== "pending");
+  items = items.filter((l) => FILTER === "all" || l.status === (FILTER === "active" ? "active" : "revoked"));
   if (QUERY) {
     const q = QUERY.toLowerCase();
     items = items.filter((l) =>
@@ -194,7 +234,7 @@ function render() {
   if (!items.length) {
     box.innerHTML = `<div class="empty">
       <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 4v5"/></svg>
-      <div>${LICENSES.length ? "لا نتائج مطابقة" : "لا توجد تراخيص بعد، أصدر أول ترخيص من الأعلى"}</div>
+      <div>${LICENSES.length ? "لا نتائج مطابقة" : "لا أصدقاء بعد، تظهر طلبات التفعيل هنا"}</div>
     </div>`;
     return;
   }
@@ -207,22 +247,31 @@ function licCard(l) {
   const activated = l.activated_at
     ? `<span class="act">تفعّل: ${fmtDate(l.activated_at)}</span><span class="act">مفعّل منذ: ${duration(l.activated_at)}</span>`
     : `<span class="pending">لم يُفعّل بعد</span>`;
+  // الإصدار: أخضر إن كان الأحدث، برتقالي "قديم" إن كان أقدم
+  let verBadge = "";
+  if (l.version) {
+    const old = LATEST_VERSION && cmpVer(l.version, LATEST_VERSION) < 0;
+    verBadge = old
+      ? `<span class="badge old">v${esc(l.version)} قديم</span>`
+      : `<span class="badge ver">v${esc(l.version)}</span>`;
+  }
+  const remindLink = (active && l.version && LATEST_VERSION && cmpVer(l.version, LATEST_VERSION) < 0)
+    ? `<span class="remind" onclick="remind('${l.id}')">ذكّره بالتحديث</span>` : "";
   return `<div class="lic ${active ? "" : "revoked"}">
     <div class="lic-main">
       <div class="lic-name">
         ${esc(l.name) || "بدون اسم"}
         <span class="badge ${active ? "active" : "revoked"}">${active ? "فعّال" : "موقوف"}</span>
-        <span class="badge wm">#${l.watermark}</span>
+        ${verBadge}
       </div>
       <div class="lic-meta">
         <span class="dev" onclick="copyText('${l.device}','نُسخ رقم الجهاز')" title="نسخ">${l.device}</span>
         ${activated}
         <span>آخر ظهور: ${seen}</span>
-        <span>فحوصات: ${l.checks || 0}</span>
+        ${remindLink}
       </div>
     </div>
     <div class="lic-actions">
-      <button class="btn btn-sm" onclick="resend('${l.id}')">نسخ الكود</button>
       ${active
         ? `<button class="btn btn-sm btn-danger" onclick="setStatus('${l.id}','revoke')">إيقاف</button>`
         : `<button class="btn btn-sm" onclick="setStatus('${l.id}','enable')">تفعيل</button>`}
@@ -232,26 +281,35 @@ function licCard(l) {
   </div>`;
 }
 
+// ---- موافقة / رفض طلب ----
+async function approve(id) {
+  try {
+    const r = await api("/approve", "POST", { id });
+    toast(r.pushed ? "تم التفعيل وأُرسل الإشعار ✓" : "تم التفعيل ✓ (لا جهاز مسجّل للإشعار بعد)");
+    load();
+  } catch (e) { toast(e.message, "bad"); }
+}
+function reject(id) {
+  const l = LICENSES.find((x) => x.id === id);
+  confirmModal(`رفض طلب "${esc(l && l.name) || (l && l.device)}"؟`,
+    "يُحذف الطلب، ويقدر الصديق يرسل طلبًا جديدًا من نفس الجهاز.",
+    async () => { try { await api("/reject", "POST", { id }); toast("رُفض الطلب"); load(); } catch (e) { toast(e.message, "bad"); } });
+}
+
 // ---- إجراءات ----
 async function setStatus(id, action) {
   try { await api("/" + action, "POST", { id }); toast(action === "revoke" ? "أُوقف الوصول" : "أُعيد التفعيل"); load(); }
   catch (e) { toast(e.message, "bad"); }
 }
-async function resend(id) {
-  try {
-    const { code } = await api("/recode", "POST", { id });
-    copyText(code, "نُسخ الكود");
-  } catch (e) { toast(e.message, "bad"); }
-}
 function del(id) {
   const l = LICENSES.find((x) => x.id === id);
-  confirmModal(`حذف ترخيص "${esc(l && l.name) || l.device}"؟`,
-    "الصديق لن يقدر يفعّل من جديد على نفس الجهاز إلا بإصدار ترخيص جديد.",
-    async () => { try { await api("/license", "DELETE", { id }); toast("حُذف الترخيص"); load(); } catch (e) { toast(e.message, "bad"); } });
+  confirmModal(`حذف "${esc(l && l.name) || l.device}"؟`,
+    "يُحذف الحساب، ويقدر الصديق يرسل طلبًا جديدًا من نفس الجهاز.",
+    async () => { try { await api("/license", "DELETE", { id }); toast("حُذف الحساب"); load(); } catch (e) { toast(e.message, "bad"); } });
 }
 function editLic(id) {
   const l = LICENSES.find((x) => x.id === id);
-  modal(`<h3>تعديل الترخيص</h3>
+  modal(`<h3>تعديل الاسم</h3>
     <div class="field"><label>الاسم</label><input id="m-name" class="input" value="${esc(l.name) || ""}"></div>
     <div class="modal-actions">
       <button class="btn btn-ghost" onclick="closeModal()">إلغاء</button>

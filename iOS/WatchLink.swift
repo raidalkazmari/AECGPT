@@ -36,18 +36,30 @@ final class WatchLink: NSObject {
 
     /// يعيد إرسال آخر محادثة (المحفوظة إن كان التطبيق بدأ للتو).
     func resend() {
-        guard Activation.shared.isActivated else { sendGate(); return }
+        guard Activation.shared.isActivated else { sendGate(kind: Self.gateKind()); return }
         guard latest.stamp > 0 else { return }
         push(latest, forceSave: true)
     }
 
-    /// يعرض على الساعة "فعّل التطبيق في جوالك" قبل التفعيل أو بعد الإلغاء.
-    func sendGate() {
+    /// نوع شاشة القفل على الساعة حسب حالة الحساب
+    static func gateKind() -> String {
+        switch Activation.shared.stage {
+        case .suspended: return "suspended"
+        case .deleted:   return "deleted"
+        default:         return "pending"
+        }
+    }
+
+    /// يعرض على الساعة شاشة القفل المناسبة قبل التفعيل أو عند الإيقاف/الحذف.
+    func sendGate(kind: String = "pending") {
+        let conversationId = kind == "suspended" ? "__gate_suspended__"
+                           : kind == "deleted"   ? "__gate_deleted__"
+                           : "__gate__"
         let snap = ChatSnapshot(
             title: "غير مفعّل",
             messages: [ChatMessage(id: "gate", role: "assistant",
-                                   text: "هذه النسخة تحتاج تفعيلًا.\n\nافتح تطبيق AECGPT في جوالك وفعّله، ثم ارجع هنا.")],
-            streaming: false, stamp: Date().timeIntervalSince1970, conversationId: "__gate__")
+                                   text: "افتح تطبيق AECGPT في جوالك.")],
+            streaming: false, stamp: Date().timeIntervalSince1970, conversationId: conversationId)
         latest = snap
         if let data = snap.packed() { UserDefaults.standard.set(data, forKey: savedKey) }
         push(snap, forceSave: true)
@@ -231,7 +243,7 @@ extension WatchLink: WCSessionDelegate {
         let need = message["need"] as? [String] ?? []
         Task { @MainActor in
             // قفل الساعة قبل التفعيل: لا محادثات ولا صور ولا قائمة
-            guard Activation.shared.isActivated else { self.sendGate(); return }
+            guard Activation.shared.isActivated else { self.sendGate(kind: Self.gateKind()); return }
             if sync {
                 self.resend()                              // الموجود فورًا
                 ConversationService.shared.showLatest()    // ثم آخر محادثة من حسابك
