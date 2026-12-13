@@ -130,7 +130,7 @@
   .step .go{color:var(--faint)}
   .step .go svg{width:18px;height:18px}
 
-  .contact{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:720px;margin:0 auto}
+  .contact{display:grid;grid-template-columns:1fr;gap:16px;max-width:440px;margin:0 auto}
   .ccard{display:flex;align-items:center;gap:16px;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:22px;text-decoration:none;color:var(--text);transition:.2s}
   .ccard:hover{border-color:var(--teal);background:var(--surface-2);transform:translateY(-3px)}
   .ccard .ic{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;color:var(--teal);flex:0 0 auto;background:rgba(46,196,182,.12);border:1px solid rgba(46,196,182,.25)}
@@ -159,16 +159,6 @@
   .faq summary .cv{width:20px;height:20px;color:var(--teal);flex:0 0 auto;transition:transform .25s}
   .faq details[open] summary .cv{transform:rotate(180deg)}
   .faq .ans{padding:0 20px 18px;color:var(--muted);font-size:14.5px;line-height:1.8}
-
-  /* floating WhatsApp */
-  .wafab{position:fixed;left:22px;bottom:22px;z-index:50;width:58px;height:58px;border-radius:50%;
-    background:#25d366;display:grid;place-items:center;box-shadow:0 12px 30px rgba(0,0,0,.45),0 0 0 0 rgba(37,211,102,.5);
-    color:#fff;text-decoration:none;animation:ring 2.6s ease-out infinite}
-  .wafab svg{width:30px;height:30px}
-  @keyframes ring{0%{box-shadow:0 12px 30px rgba(0,0,0,.45),0 0 0 0 rgba(37,211,102,.5)}
-    70%{box-shadow:0 12px 30px rgba(0,0,0,.45),0 0 0 16px rgba(37,211,102,0)}
-    100%{box-shadow:0 12px 30px rgba(0,0,0,.45),0 0 0 0 rgba(37,211,102,0)}}
-  .wafab:hover{transform:scale(1.07)}
 
   /* motion */
   @media (prefers-reduced-motion:no-preference){
@@ -253,7 +243,7 @@ Q5.  False    Q10. True</pre></div>
     <div class="head anim"><div class="kick">التثبيت</div></div>
     <div class="steps">
       <a class="step anim" href="https://apps.apple.com/app/testflight/id899247664" target="_blank"><div class="n">١</div><h3>حمّل TestFlight</h3><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></span></a>
-      <a class="step anim" href="https://wa.me/966536500350?text=%D8%AD%D8%B3%D8%A7%D8%A8%D9%8A%20%D9%81%D9%8A%20%D8%A2%D8%A8%D9%84%3A%20" target="_blank"><div class="n">٢</div><h3>أرسل حسابك في آبل</h3><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></span></a>
+      <a class="step anim" href="mailto:Info@AboFahad.net?subject=%D8%AD%D8%B3%D8%A7%D8%A8%D9%8A%20%D9%81%D9%8A%20%D8%A2%D8%A8%D9%84&body=%D8%AD%D8%B3%D8%A7%D8%A8%D9%8A%20%D9%81%D9%8A%20%D8%A2%D8%A8%D9%84%3A%20"><div class="n">٢</div><h3>أرسل حسابك في آبل</h3><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></span></a>
       <a class="step anim" href="https://apps.apple.com/app/testflight/id899247664" target="_blank"><div class="n">٣</div><h3>افتح TestFlight</h3><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></span></a>
       <div class="step anim"><div class="n">٤</div><h3>التثبيت تلقائي على جوالك وساعتك</h3></div>
     </div>
@@ -272,12 +262,10 @@ Q5.  False    Q10. True</pre></div>
     <div class="head anim"><div class="kick">التواصل</div><h2>تبي دعوة أو عندك سؤال؟</h2></div>
     <div class="contact">
       <a class="ccard anim" href="mailto:Info@AboFahad.net"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/></svg></div><div><div class="lbl">البريد</div><div class="val">Info@AboFahad.net</div></div></a>
-      <a class="ccard anim" href="https://wa.me/966536500350" target="_blank"><div class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.1-1.3A10 10 0 1 0 12 2zm0 1.8a8.2 8.2 0 1 1-4.2 15.3l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 0 1 12 3.8zm-2.9 3.7c-.15 0-.4.06-.6.3-.2.24-.8.78-.8 1.9 0 1.12.82 2.2.93 2.36.12.15 1.6 2.56 3.96 3.5 1.96.77 2.36.62 2.78.58.43-.04 1.38-.56 1.57-1.1.2-.55.2-1 .14-1.1-.06-.1-.22-.16-.46-.28-.24-.12-1.4-.7-1.62-.78-.22-.08-.38-.12-.54.12-.16.24-.62.78-.76.94-.14.16-.28.18-.52.06-.24-.12-1-.37-1.9-1.18-.7-.62-1.18-1.4-1.32-1.64-.14-.24-.01-.37.1-.49.11-.1.25-.28.37-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.54-1.3-.74-1.78-.19-.46-.39-.4-.54-.4z"/></svg></div><div><div class="lbl">واتساب</div><div class="val">0536500350</div></div></a>
     </div>
   </section>
 
 </div>
-<a class="wafab" href="https://wa.me/966536500350" target="_blank" aria-label="واتساب"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.1-1.3A10 10 0 1 0 12 2zm0 1.8a8.2 8.2 0 1 1-4.2 15.3l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 0 1 12 3.8zm-2.9 3.7c-.15 0-.4.06-.6.3-.2.24-.8.78-.8 1.9 0 1.12.82 2.2.93 2.36.12.15 1.6 2.56 3.96 3.5 1.96.77 2.36.62 2.78.58.43-.04 1.38-.56 1.57-1.1.2-.55.2-1 .14-1.1-.06-.1-.22-.16-.46-.28-.24-.12-1.4-.7-1.62-.78-.22-.08-.38-.12-.54.12-.16.24-.62.78-.76.94-.14.16-.28.18-.52.06-.24-.12-1-.37-1.9-1.18-.7-.62-1.18-1.4-1.32-1.64-.14-.24-.01-.37.1-.49.11-.1.25-.28.37-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.54-1.3-.74-1.78-.19-.46-.39-.4-.54-.4z"/></svg></a>
 <footer>© جميع الحقوق محفوظة لـ AboFahad</footer>
 <script>
 (function(){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.15});
