@@ -255,7 +255,7 @@ function licCard(l) {
       ? `<span class="badge old">v${esc(l.version)} قديم</span>`
       : `<span class="badge ver">v${esc(l.version)}</span>`;
   }
-  const remindLink = (active && l.version && LATEST_VERSION && cmpVer(l.version, LATEST_VERSION) < 0)
+  const remindLink = active
     ? `<span class="remind" onclick="remind('${l.id}')">ذكّره بالتحديث</span>` : "";
   return `<div class="lic ${active ? "" : "revoked"}">
     <div class="lic-main">
@@ -285,7 +285,7 @@ function licCard(l) {
 async function approve(id) {
   try {
     const r = await api("/approve", "POST", { id });
-    toast(r.pushed ? "تم التفعيل وأُرسل الإشعار ✓" : "تم التفعيل ✓ (لا جهاز مسجّل للإشعار بعد)");
+    toast(r.pushed ? "تم التفعيل وأُرسل الإشعار ✓" : "تم التفعيل ✓ (إشعار الترحيب يوصله أول ما يسجّل جهازه)");
     load();
   } catch (e) { toast(e.message, "bad"); }
 }

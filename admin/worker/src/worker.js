@@ -67,6 +67,18 @@ async function sendToLicense(env, licenseId, payload) {
   return { sent: r.sent, failed: r.failed, devices: tokens.length };
 }
 
+// إشعار الترحيب عند التفعيل — مرة واحدة فقط لكل حساب
+async function sendWelcome(env, lic) {
+  if (!Push.pushConfigured(env) || !lic || lic.welcomed) return 0;
+  const title = "مرحبا " + ((lic.name || "").trim());
+  const text = "تم تفعيل حسابك، أستخدم تطبيق ChatGPT الأصلي في جوالك وقلّب محادثاتك من ساعتك .. انتبه لا تحذف تطبيقنا هو اللي يوصّل المحادثات للساعة.";
+  const r = await sendToLicense(env, lic.id, { title, body: text });
+  if (r.sent > 0) {
+    await env.DB.prepare("UPDATE licenses SET welcomed=1 WHERE id=?").bind(lic.id).run();
+  }
+  return r.sent;
+}
+
 async function requireOwner(request, env) {
   const secret = await meta(env, "session_secret");
   if (!secret) return false;
@@ -88,6 +100,10 @@ async function ensureSchema(env) {
   // الإصدار المثبّت عند كل صديق (يصل مع كل فحص)
   if (!results.some((c) => c.name === "version")) {
     await env.DB.prepare("ALTER TABLE licenses ADD COLUMN version TEXT").run();
+  }
+  // هل أُرسل إشعار الترحيب؟ (نضمن إرساله مرة واحدة فقط)
+  if (!results.some((c) => c.name === "welcomed")) {
+    await env.DB.prepare("ALTER TABLE licenses ADD COLUMN welcomed INTEGER DEFAULT 0").run();
   }
   // جدول توكنات الإشعارات (APNs)
   await env.DB.prepare(
@@ -196,10 +212,18 @@ async function api(request, env, url) {
     const token = (body.token || "").toString().trim();
     if (!/^[0-9a-fA-F]{40,200}$/.test(token))
       return json({ error: "bad token" }, 400, cors);
+    const rid = (body.id || "").toString();
+    const rdev = (body.device || "").toString().trim().toUpperCase();
     await env.DB.prepare(
       "INSERT INTO push_tokens(token,license_id,device,updated_at) VALUES(?,?,?,?) " +
       "ON CONFLICT(token) DO UPDATE SET license_id=excluded.license_id, device=excluded.device, updated_at=excluded.updated_at"
-    ).bind(token, (body.id || "").toString(), (body.device || "").toString(), Date.now()).run();
+    ).bind(token, rid, rdev, Date.now()).run();
+    // لو كان الحساب مفعّلًا ولم يصله الترحيب (التوكن تأخّر عن الموافقة) — أرسله الآن
+    const lic = await env.DB.prepare("SELECT id,name,status,welcomed FROM licenses WHERE id=? OR (device<>'' AND device=?)")
+      .bind(rid, rdev).first();
+    if (lic && lic.status === "active" && !lic.welcomed) {
+      await sendWelcome(env, lic);
+    }
     return json({ ok: true }, 200, cors);
   }
 
@@ -321,14 +345,8 @@ async function api(request, env, url) {
     const now = Date.now();
     await env.DB.prepare("UPDATE licenses SET status='active', activated_at=COALESCE(activated_at, ?) WHERE id=?")
       .bind(now, lic.id).run();
-    // إشعار التفعيل: العنوان "مرحبا <الاسم>" والنص المتفق عليه بالحرف
-    let pushed = 0;
-    if (Push.pushConfigured(env)) {
-      const title = "مرحبا " + (lic.name || "").trim();
-      const text = "تم تفعيل حسابك، أستخدم تطبيق ChatGPT الأصلي في جوالك وقلّب محادثاتك من ساعتك .. انتبه لا تحذف تطبيقنا هو اللي يوصّل المحادثات للساعة.";
-      const r = await sendToLicense(env, lic.id, { title, body: text });
-      pushed = r.sent;
-    }
+    // إشعار الترحيب (إن وُجد توكن الآن)، وإلا يُرسل تلقائيًا أول ما يسجّل الجهاز توكنه
+    const pushed = await sendWelcome(env, { id: lic.id, name: lic.name, welcomed: 0 });
     return json({ ok: true, pushed });
   }
 
