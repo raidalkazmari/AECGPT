@@ -218,7 +218,7 @@ struct LockedView: View {
                 .frame(width: 72, height: 72)
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             Text("التفعيل موقوف")
-                .font(.system(size: 21, weight: .bold, design: .rounded))
+                .font(.custom("thmanyahsans-Bold", size: 22))
                 .foregroundStyle(.orange)
                 .multilineTextAlignment(.center)
         }
