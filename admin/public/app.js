@@ -83,14 +83,32 @@ $("setup-btn").onclick = async () => {
 // ---- الدخول ----
 $("login-btn").onclick = doLogin;
 $("login-pw").onkeydown = (e) => { if (e.key === "Enter") doLogin(); };
+$("login-2fa").onkeydown = (e) => { if (e.key === "Enter") doLogin(); };
 async function doLogin() {
   $("login-err").textContent = "";
+  const password = $("login-pw").value;
+  const code = $("login-2fa").value.trim();
   try {
-    const r = await api("/login", "POST", { password: $("login-pw").value });
-    TOKEN = r.token; localStorage.setItem("aecgpt_token", TOKEN);
-    $("login-pw").value = "";
+    // نرسل /login مباشرة (بدون رمي خطأ 401 للجلسة) لنقرأ need2fa
+    const res = await fetch("/api/login", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ password, code }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      if (data.need2fa) {
+        $("login-2fa-field").classList.remove("hidden");
+        $("login-2fa").focus();
+      }
+      $("login-err").textContent = data.error || "خطأ في الدخول";
+      return;
+    }
+    TOKEN = data.token; localStorage.setItem("aecgpt_token", TOKEN);
+    $("login-pw").value = ""; $("login-2fa").value = "";
+    $("login-2fa-field").classList.add("hidden");
     showApp();
-  } catch (e) { $("login-err").textContent = e.message; }
+  } catch (e) { $("login-err").textContent = "تعذّر الوصول للخادم"; }
 }
 
 // ---- إصدار ترخيص ----
@@ -256,6 +274,54 @@ function duration(ms) {
   const months = Math.floor(days / 30), rest = days % 30;
   return months + " شهر" + (rest ? " و" + rest + " يوم" : "");
 }
+// ---- التحقق بخطوتين ----
+function qrDataURL(text) {
+  try { const qr = qrcode(0, "M"); qr.addData(text); qr.make(); return qr.createDataURL(5, 8); }
+  catch { return ""; }
+}
+async function openSecurity() {
+  let st;
+  try { st = await api("/2fa/status"); } catch (e) { return toast(e.message, "bad"); }
+  if (st.enabled) {
+    modal(`<h3>التحقق بخطوتين</h3>
+      <p style="color:var(--muted);font-size:14px;line-height:1.7">الحالة: <b style="color:var(--teal,#2ec4b6)">مُفعّل ✓</b><br>لتعطيله أدخل الرمز الحالي من تطبيق المصادقة.</p>
+      <div class="field"><input id="tf-code" class="input mono" inputmode="numeric" maxlength="6" placeholder="٦ أرقام" style="text-align:center;letter-spacing:4px"></div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeModal()">إلغاء</button>
+        <button class="btn btn-danger" id="tf-disable">تعطيل</button>
+      </div>
+      <div id="tf-err" class="error"></div>`);
+    $("tf-disable").onclick = async () => {
+      $("tf-err").textContent = "";
+      try { await api("/2fa/disable", "POST", { code: $("tf-code").value.trim() }); closeModal(); toast("أُلغي التحقق بخطوتين"); }
+      catch (e) { $("tf-err").textContent = e.message; }
+    };
+    return;
+  }
+  let setup;
+  try { setup = await api("/2fa/setup", "POST"); } catch (e) { return toast(e.message, "bad"); }
+  const img = qrDataURL(setup.otpauth);
+  modal(`<h3>تفعيل التحقق بخطوتين</h3>
+    <p style="color:var(--muted);font-size:14px;line-height:1.7">افتح تطبيق مصادقة (Google Authenticator / Microsoft Authenticator)، امسح الرمز، ثم أدخل الرقم الظاهر.</p>
+    ${img ? `<img src="${img}" alt="QR" style="width:188px;height:188px;display:block;margin:12px auto;border-radius:12px;background:#fff;padding:10px">` : ""}
+    <div class="result"><div class="label">أو أدخل المفتاح يدوياً</div>
+      <div class="code-box"><div class="val mono" style="font-size:13px">${setup.secret}</div>
+      <button class="btn btn-sm" onclick="copyText('${setup.secret}','نُسخ المفتاح')">نسخ</button></div></div>
+    <div class="field" style="margin-top:14px"><label>الرمز من التطبيق</label>
+      <input id="tf-code" class="input mono" inputmode="numeric" maxlength="6" placeholder="٦ أرقام" style="text-align:center;letter-spacing:4px"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">إلغاء</button>
+      <button class="btn btn-primary" id="tf-enable">تأكيد التفعيل</button>
+    </div>
+    <div id="tf-err" class="error"></div>`);
+  $("tf-enable").onclick = async () => {
+    $("tf-err").textContent = "";
+    try { await api("/2fa/enable", "POST", { code: $("tf-code").value.trim() }); closeModal(); toast("تم تفعيل التحقق بخطوتين ✓"); }
+    catch (e) { $("tf-err").textContent = e.message; }
+  };
+}
+
 window.copyText = copyText; window.showApp = showApp; window.showPubkey = showPubkey;
 window.logout = logout; window.setStatus = setStatus; window.resend = resend;
 window.del = del; window.editLic = editLic; window.closeModal = closeModal;
+window.openSecurity = openSecurity;

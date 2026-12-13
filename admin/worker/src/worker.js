@@ -106,6 +106,13 @@ async function api(request, env, url) {
     const salt = await meta(env, "pw_salt"), hash = await meta(env, "pw_hash");
     if (!salt || !(await L.verifyPassword(body.password || "", salt, hash)))
       return json({ error: "كلمة المرور غير صحيحة" }, 401);
+    // التحقق بخطوتين (إن كان مفعّلاً)
+    if ((await meta(env, "totp_enabled")) === "1") {
+      const code = (body.code || "").toString().trim();
+      if (!code) return json({ error: "أدخل رمز التحقق من تطبيق المصادقة", need2fa: true }, 401);
+      if (!(await L.verifyTotp(await meta(env, "totp_secret"), code)))
+        return json({ error: "رمز التحقق غير صحيح", need2fa: true }, 401);
+    }
     return json({ token: await L.makeSession(await meta(env, "session_secret")) });
   }
 
@@ -124,6 +131,36 @@ async function api(request, env, url) {
 
   // ما بعده يتطلب المالك
   if (!(await requireOwner(request, env))) return json({ error: "unauthorized" }, 401);
+
+  // ---- التحقق بخطوتين: الحالة والإعداد والتفعيل والتعطيل ----
+  if (path === "/api/2fa/status" && request.method === "GET") {
+    return json({ enabled: (await meta(env, "totp_enabled")) === "1" });
+  }
+  if (path === "/api/2fa/setup" && request.method === "POST") {
+    const secret = L.totpSecret();
+    await setMeta(env, "totp_pending", secret);
+    const label = encodeURIComponent("AECGPT:AboFahad");
+    const otpauth = `otpauth://totp/${label}?secret=${secret}&issuer=AECGPT&algorithm=SHA1&digits=6&period=30`;
+    return json({ secret, otpauth });
+  }
+  if (path === "/api/2fa/enable" && request.method === "POST") {
+    const pending = await meta(env, "totp_pending");
+    if (!pending) return json({ error: "ابدأ الإعداد أولاً" }, 400);
+    if (!(await L.verifyTotp(pending, (body.code || "").toString())))
+      return json({ error: "الرمز غير صحيح، تأكد من الوقت وجرّب مرة ثانية" }, 400);
+    await setMeta(env, "totp_secret", pending);
+    await setMeta(env, "totp_enabled", "1");
+    await setMeta(env, "totp_pending", "");
+    return json({ ok: true });
+  }
+  if (path === "/api/2fa/disable" && request.method === "POST") {
+    if ((await meta(env, "totp_enabled")) !== "1") return json({ ok: true });
+    if (!(await L.verifyTotp(await meta(env, "totp_secret"), (body.code || "").toString())))
+      return json({ error: "الرمز غير صحيح" }, 400);
+    await setMeta(env, "totp_enabled", "0");
+    await setMeta(env, "totp_secret", "");
+    return json({ ok: true });
+  }
 
   // قائمة التراخيص + إحصائيات
   if (path === "/api/licenses" && request.method === "GET") {

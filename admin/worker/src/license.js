@@ -152,3 +152,49 @@ export async function checkSession(token, secretB64url) {
 export function randomId(bytes = 9) {
   return b64urlEncode(crypto.getRandomValues(new Uint8Array(bytes)));
 }
+
+// ---- التحقق بخطوتين TOTP (RFC 6238, SHA-1, 6 أرقام، كل 30 ثانية) ----
+const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+export function base32Encode(bytes) {
+  let bits = 0, val = 0, out = "";
+  for (const b of bytes) {
+    val = (val << 8) | b; bits += 8;
+    while (bits >= 5) { out += B32[(val >>> (bits - 5)) & 31]; bits -= 5; }
+  }
+  if (bits > 0) out += B32[(val << (5 - bits)) & 31];
+  return out;
+}
+export function base32Decode(str) {
+  const clean = (str || "").toUpperCase().replace(/[^A-Z2-7]/g, "");
+  let bits = 0, val = 0; const out = [];
+  for (const ch of clean) {
+    val = (val << 5) | B32.indexOf(ch); bits += 5;
+    if (bits >= 8) { out.push((val >>> (bits - 8)) & 0xff); bits -= 8; }
+  }
+  return new Uint8Array(out);
+}
+export function totpSecret() {
+  return base32Encode(crypto.getRandomValues(new Uint8Array(20)));
+}
+async function hotp(secretBytes, counter) {
+  const key = await subtle.importKey("raw", secretBytes, { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
+  const buf = new ArrayBuffer(8), dv = new DataView(buf);
+  dv.setUint32(0, Math.floor(counter / 0x100000000));
+  dv.setUint32(4, counter >>> 0);
+  const h = new Uint8Array(await subtle.sign("HMAC", key, buf));
+  const off = h[h.length - 1] & 0x0f;
+  const bin = ((h[off] & 0x7f) << 24) | ((h[off + 1] & 0xff) << 16) | ((h[off + 2] & 0xff) << 8) | (h[off + 3] & 0xff);
+  return (bin % 1000000).toString().padStart(6, "0");
+}
+export async function totpCode(secretBase32, time = Date.now()) {
+  return hotp(base32Decode(secretBase32), Math.floor(time / 1000 / 30));
+}
+export async function verifyTotp(secretBase32, code, window = 1, time = Date.now()) {
+  code = (code || "").toString().trim();
+  if (!/^\d{6}$/.test(code)) return false;
+  const bytes = base32Decode(secretBase32), step = Math.floor(time / 1000 / 30);
+  for (let w = -window; w <= window; w++) {
+    if ((await hotp(bytes, step + w)) === code) return true;
+  }
+  return false;
+}

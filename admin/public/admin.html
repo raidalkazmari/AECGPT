@@ -59,6 +59,9 @@
     <div class="field">
       <input id="login-pw" class="input" type="password" placeholder="كلمة المرور" autocomplete="current-password">
     </div>
+    <div class="field hidden" id="login-2fa-field">
+      <input id="login-2fa" class="input mono" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="رمز التحقق (٦ أرقام)" maxlength="6" style="text-align:center;letter-spacing:4px">
+    </div>
     <button id="login-btn" class="btn btn-primary" style="width:100%">دخول</button>
     <div id="login-err" class="error"></div>
   </div>
@@ -73,6 +76,7 @@
       <h1>لوحة التراخيص</h1>
     </div>
     <div class="top-actions">
+      <button class="btn btn-sm btn-ghost" onclick="openSecurity()">الأمان</button>
       <button class="btn btn-sm btn-ghost" onclick="showPubkey()">المفتاح العام</button>
       <button class="btn btn-sm btn-ghost" onclick="logout()">خروج</button>
     </div>
@@ -125,6 +129,7 @@
 <div id="modal-root"></div>
 <div id="toasts" class="toasts"></div>
 
+<script src="qrcode.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
