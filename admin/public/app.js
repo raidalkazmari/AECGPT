@@ -285,7 +285,7 @@ async function openSecurity() {
   if (st.enabled) {
     modal(`<h3>التحقق بخطوتين</h3>
       <p style="color:var(--muted);font-size:14px;line-height:1.7">الحالة: <b style="color:var(--teal,#2ec4b6)">مُفعّل ✓</b><br>لتعطيله أدخل الرمز الحالي من تطبيق المصادقة.</p>
-      <div class="field"><input id="tf-code" class="input mono" inputmode="numeric" maxlength="6" placeholder="٦ أرقام" style="text-align:center;letter-spacing:4px"></div>
+      <div class="field"><input id="tf-code" class="input mono" inputmode="numeric" maxlength="6" placeholder="٦ أرقام" style="text-align:center"></div>
       <div class="modal-actions">
         <button class="btn btn-ghost" onclick="closeModal()">إلغاء</button>
         <button class="btn btn-danger" id="tf-disable">تعطيل</button>
@@ -308,7 +308,7 @@ async function openSecurity() {
       <div class="code-box"><div class="val mono" style="font-size:13px">${setup.secret}</div>
       <button class="btn btn-sm" onclick="copyText('${setup.secret}','نُسخ المفتاح')">نسخ</button></div></div>
     <div class="field" style="margin-top:14px"><label>الرمز من التطبيق</label>
-      <input id="tf-code" class="input mono" inputmode="numeric" maxlength="6" placeholder="٦ أرقام" style="text-align:center;letter-spacing:4px"></div>
+      <input id="tf-code" class="input mono" inputmode="numeric" maxlength="6" placeholder="٦ أرقام" style="text-align:center"></div>
     <div class="modal-actions">
       <button class="btn btn-ghost" onclick="closeModal()">إلغاء</button>
       <button class="btn btn-primary" id="tf-enable">تأكيد التفعيل</button>
