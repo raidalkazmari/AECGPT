@@ -44,6 +44,10 @@ targets:
         NSPhotoLibraryAddUsageDescription: "لحفظ الصور التي ينشئها ChatGPT في الصور."
         NSLocationWhenInUseUsageDescription: "إذا طلب ChatGPT موقعك للإجابة عن سؤال."
         ITSAppUsesNonExemptEncryption: false
+    entitlements:
+      path: iOS/AECGPT.entitlements
+      properties:
+        aps-environment: production
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.aecgpt.friends

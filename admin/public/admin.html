@@ -109,6 +109,21 @@
     </div>
   </div>
 
+  <!-- إشعار خارج التطبيق (APNs) -->
+  <div class="card card-pad" style="margin-bottom:22px">
+    <div class="section-title"><span class="dot"></span> إرسال إشعار للأصدقاء (خارج التطبيق)</div>
+    <div id="push-status" class="label" style="margin-bottom:12px"></div>
+    <div class="field" style="margin:0">
+      <label>العنوان</label>
+      <input id="push-title" class="input" placeholder="AECGPT">
+    </div>
+    <div class="field" style="margin:12px 0 0">
+      <label>النص</label>
+      <textarea id="push-body" class="input" rows="2" placeholder="مثال: نزل تحديث جديد، حدّثوا التطبيق" style="resize:vertical"></textarea>
+    </div>
+    <button id="push-send" class="btn btn-primary" style="margin-top:14px">إرسال الإشعار</button>
+  </div>
+
   <!-- التراخيص -->
   <div class="toolbar">
     <div class="search">

@@ -39,7 +39,7 @@ function show(which) {
   ["setup", "pubkey-screen", "login", "app"].forEach((s) => $(s).classList.add("hidden"));
   $(which).classList.remove("hidden");
 }
-function showApp() { show("app"); load(); }
+function showApp() { show("app"); load(); loadPushInfo(); }
 async function showPubkey() {
   try {
     const { publicKey } = await api("/pubkey");
@@ -129,6 +129,34 @@ $("iss-btn").onclick = async () => {
     toast(e.message, "bad");
     if (e.message.includes("بالفعل")) $("iss-result").classList.add("hidden");
   } finally { $("iss-btn").disabled = false; }
+};
+
+// ---- إشعار خارج التطبيق (APNs) ----
+async function loadPushInfo() {
+  try {
+    const r = await api("/push/count");
+    const el = $("push-status");
+    if (!r.configured) {
+      el.textContent = "⚠️ إعدادات APNs غير مكتملة في الخادم (المفتاح والمعرّفات). الإرسال لن يعمل حتى تُضاف.";
+      el.style.color = "#e0a84e";
+    } else {
+      el.textContent = "الأجهزة المسجّلة للإشعارات: " + r.devices;
+      el.style.color = "";
+    }
+  } catch {}
+}
+$("push-send").onclick = async () => {
+  const title = $("push-title").value.trim() || "AECGPT";
+  const body = $("push-body").value.trim();
+  if (!body) return toast("اكتب نص الإشعار", "bad");
+  $("push-send").disabled = true;
+  try {
+    const r = await api("/push/send", "POST", { title, body });
+    toast(`أُرسل ✓ (${r.sent} جهاز)` + (r.failed ? ` · فشل ${r.failed}` : ""));
+    $("push-body").value = "";
+    loadPushInfo();
+  } catch (e) { toast(e.message, "bad"); }
+  finally { $("push-send").disabled = false; }
 };
 
 // ---- تحميل القائمة ----

@@ -1,6 +1,7 @@
 // AECGPT — خادم التراخيص (Cloudflare Worker + D1)
 // يخدم لوحة التحكم (ملفات public) و واجهة API على /api/*
 import * as L from "./license.js";
+import * as Push from "./push.js";
 
 const json = (data, status = 200, extra = {}) =>
   new Response(JSON.stringify(data), {
@@ -66,6 +67,10 @@ async function ensureSchema(env) {
     // التراخيص اللي سبق وفحصت: أقرب تقدير لوقت تفعيلها هو وقت إصدارها
     await env.DB.prepare("UPDATE licenses SET activated_at=issued_at WHERE checks>0 AND activated_at IS NULL").run();
   }
+  // جدول توكنات الإشعارات (APNs)
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS push_tokens (token TEXT PRIMARY KEY, license_id TEXT, device TEXT, updated_at INTEGER)"
+  ).run();
   schemaReady = true;
 }
 
@@ -129,6 +134,18 @@ async function api(request, env, url) {
     return json({ valid, revoked: !!lic && lic.status !== "active" }, 200, cors);
   }
 
+  // تسجيل توكن الإشعارات من التطبيق
+  if (path === "/api/push/register" && request.method === "POST") {
+    const token = (body.token || "").toString().trim();
+    if (!/^[0-9a-fA-F]{40,200}$/.test(token))
+      return json({ error: "bad token" }, 400, cors);
+    await env.DB.prepare(
+      "INSERT INTO push_tokens(token,license_id,device,updated_at) VALUES(?,?,?,?) " +
+      "ON CONFLICT(token) DO UPDATE SET license_id=excluded.license_id, device=excluded.device, updated_at=excluded.updated_at"
+    ).bind(token, (body.id || "").toString(), (body.device || "").toString(), Date.now()).run();
+    return json({ ok: true }, 200, cors);
+  }
+
   // ما بعده يتطلب المالك
   if (!(await requireOwner(request, env))) return json({ error: "unauthorized" }, 401);
 
@@ -153,6 +170,28 @@ async function api(request, env, url) {
     await setMeta(env, "totp_pending", "");
     return json({ ok: true });
   }
+  // ---- إشعارات APNs (خارج التطبيق) ----
+  if (path === "/api/push/count" && request.method === "GET") {
+    const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM push_tokens").first();
+    return json({ devices: (row && row.n) || 0, configured: Push.pushConfigured(env) });
+  }
+  if (path === "/api/push/send" && request.method === "POST") {
+    if (!Push.pushConfigured(env))
+      return json({ error: "إعدادات APNs ناقصة في الخادم (المفتاح/المعرّفات)" }, 400);
+    const title = (body.title || "AECGPT").toString().trim() || "AECGPT";
+    const text = (body.body || "").toString().trim();
+    if (!text) return json({ error: "اكتب نص الإشعار" }, 400);
+    const { results } = await env.DB.prepare("SELECT token FROM push_tokens").all();
+    const tokens = results.map((r) => r.token);
+    if (!tokens.length) return json({ ok: true, sent: 0, failed: 0, devices: 0 });
+    const r = await Push.sendToAll(tokens, { title, body: text }, env);
+    // حذف التوكنات التي لم تعد صالحة
+    for (const t of r.gone) {
+      await env.DB.prepare("DELETE FROM push_tokens WHERE token=?").bind(t).run();
+    }
+    return json({ ok: true, sent: r.sent, failed: r.failed, removed: r.gone.length });
+  }
+
   if (path === "/api/2fa/disable" && request.method === "POST") {
     if ((await meta(env, "totp_enabled")) !== "1") return json({ ok: true });
     if (!(await L.verifyTotp(await meta(env, "totp_secret"), (body.code || "").toString())))

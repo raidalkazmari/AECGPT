@@ -21,3 +21,11 @@ CREATE TABLE IF NOT EXISTS licenses (
 CREATE INDEX IF NOT EXISTS idx_licenses_device ON licenses(device);
 CREATE INDEX IF NOT EXISTS idx_licenses_status ON licenses(status);
 
+
+-- توكنات إشعارات APNs
+CREATE TABLE IF NOT EXISTS push_tokens (
+  token TEXT PRIMARY KEY,
+  license_id TEXT,
+  device TEXT,
+  updated_at INTEGER
+);

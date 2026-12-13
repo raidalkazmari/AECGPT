@@ -3,6 +3,7 @@ import WebKit
 
 @main
 struct AECGPTApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var activation = Activation.shared
     // يُنشأ بعد أن يجهز iOS التطبيق، وليس في أول لحظة من التشغيل
     @StateObject private var bridge = PhoneBridge()
@@ -25,7 +26,10 @@ struct AECGPTApp: App {
                 }
             }
             .onChange(of: scenePhase) { phase in
-                if phase == .active { Activation.shared.checkInIfDue() }
+                if phase == .active {
+                    Activation.shared.checkInIfDue()
+                    PushManager.shared.enableIfActivated()
+                }
             }
         }
     }

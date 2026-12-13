@@ -17,6 +17,8 @@ final class Activation: ObservableObject {
 
     @Published private(set) var isActivated = false
     @Published private(set) var watermark = 0
+    /// معرّف الترخيص (يُستخدم مع تسجيل الإشعارات)
+    private(set) var licenseId = ""
     /// موقوف من صاحب التطبيق: الكود محفوظ، ويرجع يشتغل لحاله إذا أُعيد التفعيل
     @Published private(set) var isSuspended = false
 
@@ -40,6 +42,7 @@ final class Activation: ObservableObject {
         // تحقّق من الترخيص المحفوظ
         if let token = Keychain.get(tokenKey), let p = verifyStored(token) {
             watermark = p.watermark
+            licenseId = p.id
             if UserDefaults.standard.bool(forKey: suspendedKey) {
                 isSuspended = true
             } else {
@@ -105,6 +108,7 @@ final class Activation: ObservableObject {
         isSuspended = false
         isActivated = true
         watermark = p.watermark
+        licenseId = p.id
         lastCheck = .distantPast
         NotificationCenter.default.post(name: .aecgptActivated, object: nil)
         Task { await checkIn(force: true) }
