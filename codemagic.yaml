@@ -8,7 +8,7 @@ workflows:
   # TestFlight: يثبّت على الجوال والساعة تلقائيًا، بدون جمع UDID
   aecgpt-testflight:
     name: AECGPT TestFlight (جوال + ساعة)
-    instance_type: mac_mini_m2
+    instance_type: mac_mini_m4
     max_build_duration: 60
     integrations:
       app_store_connect: AECGPT_ASC
