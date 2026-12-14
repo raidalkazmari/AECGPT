@@ -67,16 +67,24 @@ async function sendToLicense(env, licenseId, payload) {
   return { sent: r.sent, failed: r.failed, devices: tokens.length };
 }
 
-// إشعار الترحيب عند التفعيل — مرة واحدة فقط لكل حساب
+// إشعارات الترحيب عند التفعيل — ثلاثة إشعارات متتالية، مرة واحدة فقط لكل حساب
 async function sendWelcome(env, lic) {
   if (!Push.pushConfigured(env) || !lic || lic.welcomed) return 0;
-  const title = "مرحبا " + ((lic.name || "").trim());
-  const text = "تم تفعيل حسابك، أستخدم تطبيق ChatGPT الأصلي في جوالك وقلّب محادثاتك من ساعتك .. انتبه لا تحذف تطبيقنا هو اللي يوصّل المحادثات للساعة.";
-  const r = await sendToLicense(env, lic.id, { title, body: text });
-  if (r.sent > 0) {
+  const name = (lic.name || "").trim();
+  const msgs = [
+    { title: "مرحبا " + name, body: "تم تفعيل حسابك .. سجّل حسابك في ChatGPT داخل AECGPT." },
+    { title: "AECGPT", body: "تقدر تستخدم ChatGPT الأصلي وقلّب محادثاتك من ساعتك." },
+    { title: "AECGPT", body: "تنبيه : لا تحذف التطبيق AECGPT هو اللي يوصل المحادثات للساعة." },
+  ];
+  let sent = 0;
+  for (const m of msgs) {
+    const r = await sendToLicense(env, lic.id, m);
+    sent += r.sent;
+  }
+  if (sent > 0) {
     await env.DB.prepare("UPDATE licenses SET welcomed=1 WHERE id=?").bind(lic.id).run();
   }
-  return r.sent;
+  return sent;
 }
 
 async function requireOwner(request, env) {
