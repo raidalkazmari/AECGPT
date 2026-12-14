@@ -65,8 +65,20 @@ final class PhoneBridge: NSObject, ObservableObject {
 
     @objc private func onActivated() {
         loadStart()
+        // resend يكتشف أننا كنا مقفولين فيفك القفل ويجلب آخر محادثة
         WatchLink.shared.resend()
-        ConversationService.shared.showLatest()
+    }
+
+    /// الصفحة فاضية (about:blank) أو لم تُحمّل بعد
+    private var isBlank: Bool {
+        let s = webView.url?.absoluteString
+        return s == nil || s == "about:blank"
+    }
+
+    /// عند عودة التطبيق للواجهة: يضمن تحميل ChatGPT إن كنا مفعّلين والصفحة فاضية
+    func ensureLoadedIfActive() {
+        guard Activation.shared.isActivated else { return }
+        if isBlank || needsReload { loadStart() }
     }
 
     @objc private func onDeactivated(_ note: Notification) {
@@ -83,10 +95,10 @@ final class PhoneBridge: NSObject, ObservableObject {
         webView.load(URLRequest(url: url))
     }
 
-    /// يعيد التحميل: الصفحة الحالية إن وُجدت، وإلا آخر محادثة
+    /// يعيد التحميل: الصفحة الحالية إن وُجدت، وإلا آخر محادثة (ولا نعيد تحميل about:blank)
     private func recover() {
         needsReload = false
-        if webView.url != nil { webView.reload() } else { loadStart() }
+        if !isBlank { webView.reload() } else { loadStart() }
     }
 
     /// فشل التحميل (غالبًا انقطاع النت): يحاول مرة ثانية كل 5 ثوانٍ ما دام التطبيق مفتوحًا
@@ -220,8 +232,8 @@ final class PhoneBridge: NSObject, ObservableObject {
 
     @objc private func willEnterForeground() {
         endBackgroundTask()
-        // إذا تعطلت الصفحة وأنت خارج التطبيق، تُصلَح قبل أن تراها
-        if needsReload || webView.url == nil { recover() }
+        // إذا تعطلت الصفحة أو بقيت فاضية (بعد إعادة التفعيل)، تُصلَح قبل أن تراها
+        if Activation.shared.isActivated, needsReload || isBlank { recover() }
         WatchLink.shared.resend()
     }
 

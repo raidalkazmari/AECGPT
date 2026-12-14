@@ -37,8 +37,23 @@ final class WatchLink: NSObject {
     /// يعيد إرسال آخر محادثة (المحفوظة إن كان التطبيق بدأ للتو).
     func resend() {
         guard Activation.shared.isActivated else { sendGate(kind: Self.gateKind()); return }
+        // كنا مقفولين وصرنا مفعّلين: نفك القفل فورًا بدل ما نعيد إرسال شاشة القفل
+        if (latest.conversationId ?? "").hasPrefix("__gate") {
+            sendUnlock()
+            ConversationService.shared.showLatest()
+            return
+        }
         guard latest.stamp > 0 else { return }
         push(latest, forceSave: true)
+    }
+
+    /// يفك قفل الساعة بعد إعادة التفعيل: يمسح شاشة القفل ويعرض "جاري الجلب" حتى تصل المحادثة.
+    func sendUnlock() {
+        let snap = ChatSnapshot(title: "", messages: [], streaming: false,
+                                stamp: Date().timeIntervalSince1970, conversationId: nil)
+        latest = snap
+        if let data = snap.packed() { UserDefaults.standard.set(data, forKey: savedKey) }
+        push(snap, forceSave: true)
     }
 
     /// نوع شاشة القفل على الساعة حسب حالة الحساب

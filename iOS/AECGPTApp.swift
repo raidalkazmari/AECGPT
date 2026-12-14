@@ -29,6 +29,7 @@ struct AECGPTApp: App {
                 if phase == .active {
                     Activation.shared.checkInIfDue()
                     PushManager.shared.enableIfActivated()
+                    bridge.ensureLoadedIfActive()
                 }
             }
         }
