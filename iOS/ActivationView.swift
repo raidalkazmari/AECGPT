@@ -50,9 +50,9 @@ struct ActivationView: View {
     // MARK: - الشاشات
 
     private var nameScreen: some View {
-        scaffold(icon: "person.crop.circle.fill", iconColor: teal, title: "أدخل اسمك يا حلو") {
+        scaffold(icon: "person.crop.circle.fill", iconColor: teal, title: "الأسم") {
             VStack(spacing: 14) {
-                TextField("اسمك", text: $name)
+                TextField("", text: $name)
                     .multilineTextAlignment(.center)
                     .textInputAutocapitalization(.words)
                     .focused($focused)
