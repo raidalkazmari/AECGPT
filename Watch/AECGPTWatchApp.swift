@@ -133,26 +133,26 @@ struct ChatView: View {
         DispatchQueue.main.async { proxy.scrollTo(target, anchor: .top) }
     }
 
-    /// أعلى المحادثة: المحادثات، فهرس الأسئلة، تحديث، حجم الخط، لآخر سؤال
+    /// زر السهم لتحت: ينزل لآخر شيء في المحادثة (نهاية آخر رد)
+    private func scrollToBottom(_ proxy: ScrollViewProxy) {
+        guard let last = messages.last?.id else { return }
+        withAnimation { proxy.scrollTo(last, anchor: .bottom) }
+    }
+
+    /// أعلى المحادثة: صف واحد مضغوط — المحادثات، الأسئلة، تحديث، حجم الخط، لآخر الرد
     private func controls(_ proxy: ScrollViewProxy) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 NavigationLink {
                     ConversationList()
                 } label: {
-                    Label("المحادثات", systemImage: "bubble.left.and.bubble.right")
-                        .font(.system(size: 13))
-                        .lineLimit(1)
+                    Image(systemName: "bubble.left.and.bubble.right")
                 }
                 NavigationLink {
                     QuestionsIndex()
                 } label: {
-                    Label("الأسئلة", systemImage: "list.number")
-                        .font(.system(size: 13))
-                        .lineLimit(1)
+                    Image(systemName: "list.number")
                 }
-            }
-            HStack(spacing: 6) {
                 Button {
                     store.requestLatest()
                 } label: {
@@ -165,7 +165,7 @@ struct ChatView: View {
                     Text("Aa").font(.system(size: 14, weight: .semibold))
                 }
                 Button {
-                    jumpToLastQuestion(proxy)
+                    scrollToBottom(proxy)
                 } label: {
                     Image(systemName: "arrow.down.to.line")
                 }
