@@ -8,6 +8,8 @@ struct AECGPTApp: App {
     // يُنشأ بعد أن يجهز iOS التطبيق، وليس في أول لحظة من التشغيل
     @StateObject private var bridge = PhoneBridge()
     @Environment(\.scenePhase) private var scenePhase
+    // شاشة البداية/التنبيه تظهر أول ما يُفتح التطبيق
+    @State private var showIntro = true
 
     init() {
         // الاتصال بالساعة يبدأ فورًا، حتى لو شغّلت الساعة التطبيق في الخلفية
@@ -21,6 +23,12 @@ struct AECGPTApp: App {
                     WebView(webView: bridge.webView)
                         // الصفحة تتعامل مع الكيبورد بنفسها، فلا نصغّرها مرة ثانية
                         .ignoresSafeArea(.keyboard)
+                        .overlay {
+                            if showIntro {
+                                IntroView { withAnimation(.easeOut(duration: 0.25)) { showIntro = false } }
+                                    .transition(.opacity)
+                            }
+                        }
                 } else {
                     ActivationView()
                 }

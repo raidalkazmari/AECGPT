@@ -187,6 +187,14 @@ async function api(request, env, url) {
     await env.DB.prepare(
       "INSERT INTO licenses(id,name,device,watermark,note,status,issued_at,last_seen,last_ip,checks,version) VALUES(?,?,?,?,?,?,?,?,?,?,?)"
     ).bind(id, name, device, watermark, "", "pending", now, now, request.headers.get("cf-connecting-ip") || "", 0, version).run();
+    // إشعار المالك بوصول طلب تفعيل جديد (على جهازه المحدّد في اللوحة)
+    const notifyId = await meta(env, "notify_license");
+    if (notifyId && Push.pushConfigured(env)) {
+      await sendToLicense(env, notifyId, {
+        title: "طلب تفعيل جديد",
+        body: (name ? name : "شخص") + " يبي تفعيل حسابه. افتح اللوحة للموافقة.",
+      });
+    }
     return json({ ok: true, id, status: "pending" }, 200, cors);
   }
 
@@ -310,6 +318,7 @@ async function api(request, env, url) {
       licenses: results,
       stats: { total: results.length, active, revoked, pending },
       pushConfigured: Push.pushConfigured(env),
+      notifyLicense: await meta(env, "notify_license"),
     });
   }
 
@@ -344,6 +353,12 @@ async function api(request, env, url) {
       id: lic.id, device: lic.device, name: lic.name, watermark: lic.watermark, issuedAt: lic.issued_at,
     });
     return json({ ok: true, code });
+  }
+
+  // تحديد الجهاز الذي يصله إشعار "طلب تفعيل جديد" (جهاز المالك)
+  if (path === "/api/notify-target" && request.method === "POST") {
+    await setMeta(env, "notify_license", (body.id || "").toString());
+    return json({ ok: true, id: (body.id || "").toString() });
   }
 
   // موافقة على طلب تفعيل: تفعيل الحساب + إرسال إشعار الترحيب

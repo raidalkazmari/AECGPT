@@ -138,6 +138,16 @@ $("push-send").onclick = async () => {
   finally { $("push-send").disabled = false; }
 };
 
+// ---- تحديد جهاز استقبال إشعارات الطلبات ----
+async function setNotify(id) {
+  try {
+    const next = NOTIFY_ID === id ? "" : id;
+    await api("/notify-target", "POST", { id: next });
+    toast(next ? "بيوصلك إشعار عند كل طلب تفعيل على هذا الجهاز ✓" : "تم إلغاء إشعار الطلبات");
+    load();
+  } catch (e) { toast(e.message, "bad"); }
+}
+
 // ---- ذكّر صديقًا واحدًا بالتحديث ----
 async function remind(id) {
   try {
@@ -148,10 +158,12 @@ async function remind(id) {
 
 // ---- تحميل القائمة ----
 let LATEST_VERSION = "";
+let NOTIFY_ID = "";
 async function load() {
   try {
-    const { licenses, stats } = await api("/licenses");
+    const { licenses, stats, notifyLicense } = await api("/licenses");
     LICENSES = licenses;
+    NOTIFY_ID = notifyLicense || "";
     LATEST_VERSION = latestVersion(licenses);
     $("st-total").textContent = stats.total;
     $("st-active").textContent = stats.active;
@@ -257,6 +269,9 @@ function licCard(l) {
   }
   const remindLink = active
     ? `<span class="remind" onclick="remind('${l.id}')">ذكّره بالتحديث</span>` : "";
+  const isNotify = NOTIFY_ID === l.id;
+  const notifyLink = active
+    ? `<span class="notify ${isNotify ? "on" : ""}" onclick="setNotify('${l.id}')" title="استقبل إشعار طلبات التفعيل على هذا الجهاز">${isNotify ? "🔔 إشعار الطلبات" : "اجعله جهاز الإشعارات"}</span>` : "";
   return `<div class="lic ${active ? "" : "revoked"}">
     <div class="lic-main">
       <div class="lic-name">
@@ -269,6 +284,7 @@ function licCard(l) {
         ${activated}
         <span>آخر ظهور: ${seen}</span>
         ${remindLink}
+        ${notifyLink}
       </div>
     </div>
     <div class="lic-actions">

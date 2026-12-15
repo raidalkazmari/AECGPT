@@ -145,6 +145,9 @@ textarea.input { resize: vertical; min-height: 44px; }
 /* رابط ذكّره بالتحديث */
 .remind { color: #e0a84a; cursor: pointer; font-weight: 600; }
 .remind:hover { text-decoration: underline; }
+.notify { color: var(--muted); cursor: pointer; font-weight: 600; }
+.notify:hover { text-decoration: underline; }
+.notify.on { color: var(--teal); }
 
 /* ===== إصدار ترخيص ===== */
 .section-title { font-family: var(--font-display); font-size: 17px; font-weight: 800; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
