@@ -23,8 +23,14 @@ enum FriendsConfig {
         return s
     }
 
-    /// إصدار التطبيق المثبّت (CFBundleShortVersionString) — يُرسل للّوحة لمعرفة من يحتاج تحديث
+    /// إصدار التطبيق المثبّت مع رقم البناء (مثل 1.0.57) — يُرسل للّوحة لمعرفة من يحتاج تحديث.
+    /// رقم الإصدار ثابت، ورقم البناء يزيد مع كل رفع على TestFlight، فهو اللي يفرّق بين النسخ.
     static var appVersion: String {
-        (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? ""
+        let info = Bundle.main.infoDictionary
+        let short = (info?["CFBundleShortVersionString"] as? String) ?? ""
+        let build = (info?["CFBundleVersion"] as? String) ?? ""
+        if short.isEmpty { return build }
+        if build.isEmpty { return short }
+        return short + "." + build
     }
 }

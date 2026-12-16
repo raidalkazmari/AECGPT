@@ -1,77 +1,98 @@
 import SwiftUI
 
-/// شاشة البداية/التنبيه — تظهر أول ما يُفتح التطبيق: الشعار فوق، الاسم تحته،
-/// وتنبيه موسّط، وزر إغلاق.
+/// شاشة البداية/التنبيه (مقترح ٢): الشعار داخل المدارات وتحته AECGPT،
+/// وبطاقة التنبيه الذهبية في النص بين الاسم وزر الإغلاق.
 struct IntroView: View {
     var onClose: () -> Void
 
-    private let teal = Color(red: 0.18, green: 0.77, blue: 0.71)
-    private let gold = Color(red: 0.80, green: 0.65, blue: 0.31)
-    private let bg = Color(red: 0.027, green: 0.055, blue: 0.078)
-
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Color(red: 0.02, green: 0.035, blue: 0.051), bg],
-                           startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea()
-            RadialGradient(colors: [teal.opacity(0.16), .clear], center: .init(x: 0.5, y: 0.3),
-                           startRadius: 2, endRadius: 520)
-                .ignoresSafeArea()
+            Theme.bg.ignoresSafeArea()
+            ContourBackground().ignoresSafeArea()
 
             VStack(spacing: 0) {
-                Spacer()
-                Image("BrandLogo")
-                    .resizable().scaledToFill()
-                    .frame(width: 128, height: 128)
-                    .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
-                    .shadow(color: .black.opacity(0.45), radius: 16, y: 8)
-                Text("AECGPT")
-                    .font(.system(size: 46, weight: .heavy))
-                    .foregroundStyle(.white)
-                    .padding(.top, 18)
-
-                Spacer()
-
-                VStack(spacing: 12) {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .font(.system(size: 30))
-                        .foregroundStyle(gold)
-                    Text("تنبيه")
-                        .font(.system(size: 22, weight: .heavy))
-                        .foregroundStyle(gold)
-                    VStack(spacing: 8) {
-                        Text("سجّل دخولك هنا أول شيء عشان يشتغل التطبيق بالساعة")
-                        Text("بعدها تقدر تستخدم ChatGPT الأصلي")
-                        Text("بس لا تحذف AECGPT هو اللي يوصّل المحادثات للساعة")
-                            .foregroundStyle(.secondary)
+                VStack(spacing: 6) {
+                    OrbitView(size: 250, accent: Theme.mint) {
+                        Image("BrandLogo")
+                            .resizable().scaledToFill()
+                            .frame(width: 116, height: 116)
+                            .clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 34, style: .continuous).stroke(.white.opacity(0.12), lineWidth: 1))
+                            .shadow(color: .black.opacity(0.55), radius: 25, y: 24)
                     }
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(Color(white: 0.92))
-                    .multilineTextAlignment(.center)
-                    .minimumScaleFactor(0.7)
-                    .lineLimit(1)
+                    Text("AECGPT")
+                        .font(Theme.sans(42, .black))
+                        .tracking(3)
+                        .foregroundStyle(Theme.text)
                 }
-                .padding(.horizontal, 28)
+                .padding(.top, 16)
 
-                Button(action: onClose) {
-                    Text("إغلاق")
-                        .font(.system(size: 20, weight: .bold))
-                        .foregroundStyle(Color(red: 0.016, green: 0.133, blue: 0.122))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 16)
-                        .background(
-                            RoundedRectangle(cornerRadius: 16)
-                                .fill(LinearGradient(colors: [teal, Color(red: 0.14, green: 0.66, blue: 0.61)],
-                                                     startPoint: .topLeading, endPoint: .bottomTrailing))
-                        )
-                }
-                .padding(.horizontal, 40)
-                .padding(.top, 34)
+                Spacer(minLength: 16)
 
-                Spacer().frame(height: 40)
+                alertCard
+                    .padding(.horizontal, 16)
+
+                Spacer(minLength: 16)
+
+                Button("إغلاق", action: onClose)
+                    .buttonStyle(PrimaryButtonStyle())
+                    .padding(.horizontal, 22)
+                    .padding(.bottom, 6)
             }
         }
         .environment(\.layoutDirection, .rightToLeft)
         .preferredColorScheme(.dark)
+    }
+
+    private var alertCard: some View {
+        VStack(spacing: 0) {
+            VStack(spacing: 8) {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(Theme.gold.opacity(0.14))
+                    .frame(width: 44, height: 44)
+                    .overlay(Image(systemName: "exclamationmark.triangle")
+                        .font(.system(size: 22, weight: .semibold))
+                        .foregroundStyle(Theme.gold))
+                Text("تنبيه")
+                    .font(Theme.display(24))
+                    .foregroundStyle(Theme.gold)
+            }
+
+            Text("سجّل دخولك هنا أول شيء عشان يشتغل التطبيق بالساعة")
+                .font(Theme.sans(15.5, .bold))
+                .foregroundStyle(Theme.text)
+                .multilineTextAlignment(.center)
+                .lineSpacing(3)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 12)
+            Text("بعدها تقدر تستخدم ChatGPT الأصلي")
+                .font(Theme.sans(15.5, .bold))
+                .foregroundStyle(Theme.text)
+                .multilineTextAlignment(.center)
+                .padding(.top, 6)
+
+            Rectangle()
+                .fill(Theme.gold.opacity(0.18))
+                .frame(height: 1)
+                .padding(.top, 12)
+
+            // سطر واحد: يصغر الخط شوي لو ضاق العرض
+            Text("بس لا تحذف AECGPT هو اللي يوصّل المحادثات للساعة")
+                .font(Theme.sans(13.5, .bold))
+                .foregroundStyle(Color(hex: 0xC7AE83))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .padding(.top, 12)
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, 18)
+        .padding(.bottom, 16)
+        .frame(maxWidth: .infinity)
+        .background(
+            RoundedRectangle(cornerRadius: 26, style: .continuous)
+                .fill(LinearGradient(colors: [Theme.gold.opacity(0.12), Theme.gold.opacity(0.04)],
+                                     startPoint: .top, endPoint: .bottom))
+        )
+        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(Theme.gold.opacity(0.28), lineWidth: 1))
     }
 }

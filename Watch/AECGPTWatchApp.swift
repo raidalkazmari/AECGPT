@@ -21,14 +21,13 @@ struct ChatView: View {
     /// حجم الخط (يتغير من زر Aa ويبقى محفوظ)
     @AppStorage("chatTextSize") private var textSize: Double = 14
     private let sizes: [Double] = [12, 14, 16, 18]
-    /// ردود قديمة فتحتها كاملة
-    @State private var expanded: Set<String> = []
+    /// القراءة التلقائية (النزول التلقائي)
+    @State private var autoReading = false
 
     /// تحديث تلقائي كل 20 ثانية والتطبيق ظاهر (لو تحدّثت من جهاز ثاني)
     private let refresh = Timer.publish(every: 20, on: .main, in: .common).autoconnect()
 
     private var messages: [ChatMessage] { store.snapshot.messages }
-    private var lastReplyId: String? { messages.last(where: { !$0.isUser })?.id }
 
     private var status: String {
         if !store.isConnected { return "🔴 غير متصل" }
@@ -71,38 +70,28 @@ struct ChatView: View {
                     controls(proxy)
                         .id("top")
 
+                    // كل الردود تطلع كاملة
                     ForEach(messages) { message in
                         MessageRow(message: message,
-                                   collapsed: isCollapsed(message),
                                    imagesVersion: store.imagesVersion,
-                                   failed: store.failedImages,
-                                   onExpand: { expanded.insert(message.id) })
+                                   failed: store.failedImages)
                             .id(message.id)
                     }
 
-                    if store.typing {
-                        HStack(spacing: 6) {
-                            ProgressView().frame(width: 20, height: 20)
-                            Text("يكتب…").font(.footnote).foregroundStyle(.secondary)
-                        }
-                        .frame(maxWidth: .infinity)
-                    }
-
-                    // آخر المحادثة: رجوع سريع للأعلى
+                    // آخر المحادثة: رجوع سريع للأعلى — بنفس شكل أزرار التحكم
                     Button {
                         withAnimation { proxy.scrollTo("top", anchor: .top) }
                     } label: {
                         Label("للأعلى", systemImage: "arrow.up.to.line")
-                            .font(.footnote)
+                            .font(WatchTheme.sansBold(12))
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(TileButtonStyle())
                     .padding(.top, 4)
                 }
                 .padding(.horizontal, 2)
             }
             // محادثة ثانية: نروح لآخر سؤال فيها
             .onChange(of: store.snapshot.conversationId) { _ in
-                expanded.removeAll()
                 jumpToLastQuestion(proxy)
             }
             // رسالة جديدة في نفس المحادثة: نروح لبدايتها. غير كذا تتصفح براحتك
@@ -120,12 +109,20 @@ struct ChatView: View {
             }
             .onAppear { jumpToLastQuestion(proxy) }
         }
+        .fullScreenCover(isPresented: $autoReading) {
+            NavigationStack {
+                AutoReadView(messages: autoReadMessages,
+                             imagesVersion: store.imagesVersion,
+                             failed: store.failedImages)
+            }
+            .environment(\.chatTextSize, CGFloat(textSize))
+        }
     }
 
-    /// الردود القديمة الطويلة تظهر مختصرة، وآخر رد كامل
-    private func isCollapsed(_ message: ChatMessage) -> Bool {
-        !message.isUser && message.id != lastReplyId && !expanded.contains(message.id)
-            && (message.text.count > 350 || message.imageKeys.count > 1)
+    /// القراءة التلقائية تبدأ من آخر سؤال لين آخر المحادثة
+    private var autoReadMessages: [ChatMessage] {
+        guard let start = messages.lastIndex(where: \.isUser) else { return messages }
+        return Array(messages[start...])
     }
 
     private func jumpToLastQuestion(_ proxy: ScrollViewProxy) {
@@ -139,67 +136,81 @@ struct ChatView: View {
         withAnimation { proxy.scrollTo(last, anchor: .bottom) }
     }
 
-    /// أعلى المحادثة: صف واحد مضغوط — المحادثات، الأسئلة، تحديث، حجم الخط، لآخر الرد
+    /// أعلى المحادثة: صف واحد — المحادثات، الأسئلة، تحديث، حجم الخط، القراءة التلقائية، لآخر الرد
     private func controls(_ proxy: ScrollViewProxy) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 4) {
                 NavigationLink {
                     ConversationList()
                 } label: {
                     Image(systemName: "bubble.left.and.bubble.right")
                 }
+                .buttonStyle(TileButtonStyle(accent: true))
+                .accessibilityLabel("المحادثات")
                 NavigationLink {
                     QuestionsIndex()
                 } label: {
                     Image(systemName: "list.number")
                 }
+                .buttonStyle(TileButtonStyle())
+                .accessibilityLabel("الأسئلة")
                 Button {
                     store.requestLatest()
                 } label: {
                     Image(systemName: "arrow.clockwise")
                 }
+                .buttonStyle(TileButtonStyle())
                 Button {
                     let index = sizes.firstIndex(of: textSize) ?? 1
                     textSize = sizes[(index + 1) % sizes.count]
                 } label: {
-                    Text("Aa").font(.system(size: 14, weight: .semibold))
+                    Text("Aa").font(.system(size: 12, weight: .heavy))
                 }
+                .buttonStyle(TileButtonStyle())
+                Button {
+                    autoReading = true
+                } label: {
+                    Image(systemName: "play.fill")
+                }
+                .buttonStyle(TileButtonStyle())
+                .accessibilityLabel("قراءة تلقائية")
                 Button {
                     scrollToBottom(proxy)
                 } label: {
                     Image(systemName: "arrow.down.to.line")
                 }
+                .buttonStyle(TileButtonStyle())
             }
-            .font(.system(size: 14))
+            .font(.system(size: 13, weight: .semibold))
 
             if !store.snapshot.title.isEmpty {
                 Text(store.snapshot.title)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.secondary)
+                    .font(WatchTheme.display(12))
+                    .foregroundStyle(WatchTheme.muted)
                     .lineLimit(2)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .environment(\.layoutDirection,
                                  store.snapshot.title.prefersRightToLeft ? .rightToLeft : .leftToRight)
             }
         }
-        .buttonStyle(.bordered)
     }
 
     private var emptyState: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 10) {
             if store.isConnected {
-                ProgressView()
+                WatchOrbit(size: 105) {
+                    ProgressView().tint(WatchTheme.mint).scaleEffect(1.3)
+                }
                 Text("جاري جلب آخر محادثة…")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            } else {
-                Image(systemName: "iphone")
-                    .font(.title2)
-                    .foregroundStyle(.secondary)
-                Text("شغّل التطبيق في الجوال وسجّل دخولك")
-                    .font(.footnote)
+                    .font(WatchTheme.sansBold(13))
                     .multilineTextAlignment(.center)
-                    .foregroundStyle(.secondary)
+            } else {
+                WatchOrbit(size: 105, accent: WatchTheme.red) {
+                    WatchIconTile(systemName: "iphone", accent: WatchTheme.red)
+                }
+                Text("شغّل التطبيق في الجوال وسجّل دخولك")
+                    .font(WatchTheme.sansBold(12.5))
+                    .multilineTextAlignment(.center)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -221,20 +232,22 @@ struct LockedView: View {
     }
     private var color: Color {
         switch kind {
-        case .deleted: return .red
-        default:       return .orange
+        case .deleted: return WatchTheme.red
+        default:       return WatchTheme.amber
         }
     }
 
     var body: some View {
-        VStack(spacing: 12) {
-            Image("BrandLogo")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 72, height: 72)
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        VStack(spacing: 9) {
+            WatchOrbit(size: 120, accent: color) {
+                Image("BrandLogo")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 59, height: 59)
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            }
             Text(title)
-                .font(.custom("thmanyahsans-Bold", size: 22))
+                .font(WatchTheme.display(17))
                 .foregroundStyle(color)
                 .multilineTextAlignment(.center)
         }
@@ -247,63 +260,31 @@ struct LockedView: View {
 
 struct MessageRow: View {
     let message: ChatMessage
-    /// رد قديم يظهر مختصر
-    let collapsed: Bool
     /// يتغير عند وصول صورة جديدة، فيعاد رسم الرسالة
     let imagesVersion: Int
     let failed: [String: String]
-    let onExpand: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if collapsed {
-                if !message.text.isEmpty {
-                    MarkdownView(blocks: Self.preview(Markdown.parse(message.text)))
-                }
-                Button(action: onExpand) {
-                    Label(message.imageKeys.isEmpty ? "عرض الرد كامل" : "عرض الرد كامل · 🖼 \(message.imageKeys.count)",
-                          systemImage: "chevron.down")
-                        .font(.system(size: 12))
-                }
-                .buttonStyle(.bordered)
-            } else {
-                if !message.text.isEmpty {
-                    MarkdownView(message.text)
-                }
-                ForEach(message.imageKeys, id: \.self) { key in
-                    ChatImage(key: key, version: imagesVersion, failure: failed[key])
-                }
+            if !message.text.isEmpty {
+                MarkdownView(message.text)
+            }
+            ForEach(message.imageKeys, id: \.self) { key in
+                ChatImage(key: key, version: imagesVersion, failure: failed[key])
             }
         }
-        .padding(message.isUser ? 8 : 2)
+        .padding(message.isUser ? 9 : 2)
         .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(message.isUser ? Color.gray.opacity(0.3) : Color.clear)
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(message.isUser
+                      ? AnyShapeStyle(LinearGradient(colors: [Color(hex: 0x1F5A51), Color(hex: 0x17423C)],
+                                                     startPoint: .topLeading, endPoint: .bottomTrailing))
+                      : AnyShapeStyle(Color.clear))
         )
-    }
-
-    /// أول جزء من الرد (حوالي 280 حرف) للعرض المختصر
-    static func preview(_ blocks: [MDBlock], limit: Int = 280) -> [MDBlock] {
-        var result: [MDBlock] = []
-        var used = 0
-        for block in blocks {
-            let length: Int
-            switch block {
-            case .paragraph(let t), .heading(_, let t), .quote(let t), .math(let t): length = t.count
-            case .code(_, let t): length = t.count
-            case .list(let items): length = items.reduce(0) { $0 + $1.text.count }
-            case .table(let h, let rows): length = (h + rows.flatMap { $0 }).joined().count
-            case .rule: length = 0
-            }
-            if used > 0 && used + length > limit { break }
-            if used == 0, length > limit, case .paragraph(let t) = block {
-                result.append(.paragraph(String(t.prefix(limit)) + "…"))
-                return result
-            }
-            result.append(block)
-            used += length
-        }
-        return result
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(message.isUser ? WatchTheme.mint.opacity(0.25) : .clear, lineWidth: 0.5)
+        )
     }
 }
 
@@ -357,18 +338,25 @@ struct QuestionsIndex: View {
                     store.jumpTarget = question.id
                     dismiss()
                 } label: {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    HStack(alignment: .top, spacing: 7) {
                         Text("\(index + 1)")
-                            .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(.secondary)
+                            .font(WatchTheme.display(11))
+                            .foregroundStyle(WatchTheme.mint)
+                            .frame(width: 19, height: 19)
+                            .background(RoundedRectangle(cornerRadius: 6.5, style: .continuous).fill(WatchTheme.mint.opacity(0.16)))
                         Text(Self.summary(question))
-                            .font(.system(size: 13))
+                            .font(WatchTheme.sansBold(12))
                             .lineLimit(3)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .environment(\.layoutDirection,
                                  question.text.prefersRightToLeft ? .rightToLeft : .leftToRight)
                 }
+                .listRowBackground(
+                    RoundedRectangle(cornerRadius: 13, style: .continuous)
+                        .fill(WatchTheme.row)
+                        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(WatchTheme.rowStroke, lineWidth: 0.5))
+                )
             }
         }
         .navigationTitle("الأسئلة")
@@ -404,23 +392,34 @@ struct ConversationList: View {
                     store.open(item.id)
                     dismiss()
                 } label: {
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: 1) {
                         Text(item.title)
-                            .font(.footnote.weight(item.id == store.snapshot.conversationId ? .bold : .regular))
+                            .font(WatchTheme.sansBold(12.5))
                             .lineLimit(2)
                         if item.updated > 0 {
                             Text(Date(timeIntervalSince1970: item.updated / 1000),
                                  format: .relative(presentation: .named))
-                                .font(.system(size: 11))
-                                .foregroundStyle(.secondary)
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(isCurrent(item) ? Color(hex: 0x9BE3D1) : WatchTheme.muted)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .environment(\.layoutDirection, item.title.prefersRightToLeft ? .rightToLeft : .leftToRight)
                 }
+                .listRowBackground(
+                    RoundedRectangle(cornerRadius: 13, style: .continuous)
+                        .fill(isCurrent(item)
+                              ? AnyShapeStyle(LinearGradient(colors: [WatchTheme.mint.opacity(0.20), WatchTheme.mint.opacity(0.06)],
+                                                             startPoint: .topLeading, endPoint: .bottomTrailing))
+                              : AnyShapeStyle(WatchTheme.row))
+                        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous)
+                            .stroke(isCurrent(item) ? WatchTheme.mint.opacity(0.45) : WatchTheme.rowStroke, lineWidth: isCurrent(item) ? 0.75 : 0.5))
+                )
             }
         }
         .navigationTitle("المحادثات")
         .onAppear { store.requestList() }
     }
+
+    private func isCurrent(_ item: ConversationItem) -> Bool { item.id == store.snapshot.conversationId }
 }

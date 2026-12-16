@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// شاشات ما قبل الدخول — موحّدة الشكل: الشعار فوق، تحته اسم التطبيق،
-/// ثم أيقونة، عنوان، محتوى، وزر — كلها على نفس المستوى في كل الشاشات.
+/// شاشات ما قبل الدخول (مقترح ٢): الشعار واسم التطبيق صغار فوق، المدارات حول أيقونة الحالة،
+/// والعنوان والوصف في النص بين الأيقونة والزر بمسافتين متساويتين.
 struct ActivationView: View {
     @ObservedObject var activation = Activation.shared
     @State private var step: Step = .name
@@ -13,14 +13,16 @@ struct ActivationView: View {
 
     enum Step { case name, notifications }
 
-    private let teal = Color(red: 0.18, green: 0.77, blue: 0.71)
-    private let bg = Color(red: 0.043, green: 0.059, blue: 0.078)
+    /// قطر المدارات، والمسافة من أعلى المدارات لأسفل مربع الأيقونة
+    private let orbitSize: CGFloat = 320
+    private let tileSize: CGFloat = 96
+    private var orbitVisibleHeight: CGFloat { orbitSize / 2 + tileSize / 2 }
 
     var body: some View {
         ZStack {
-            bg.ignoresSafeArea()
+            Theme.bg.ignoresSafeArea()
+            ContourBackground().ignoresSafeArea()
             content
-                .padding(.horizontal, 26)
                 .frame(maxWidth: 460)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -50,19 +52,28 @@ struct ActivationView: View {
     // MARK: - الشاشات
 
     private var nameScreen: some View {
-        scaffold(icon: "person.crop.circle.fill", iconColor: teal, title: "الأسم") {
-            VStack(spacing: 14) {
-                TextField("", text: $name)
-                    .multilineTextAlignment(.center)
-                    .textInputAutocapitalization(.words)
-                    .focused($focused)
-                    .padding(14)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Color.white.opacity(0.06)))
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(focused ? teal : .clear, lineWidth: 1))
-                if !error.isEmpty { Text(error).font(.footnote).foregroundStyle(.red) }
+        VStack(spacing: 0) {
+            top(icon: "person", accent: Theme.mint)
+            // العنوان بنفس ارتفاع عناوين الشاشات الثانية، والحقل في النص بينه وبين الزر
+            GeometryReader { geo in
+                VStack(spacing: 0) {
+                    Spacer().frame(height: max(12, (geo.size.height - 119) / 2))
+                    Text("أدخل أسمك لطلب تفعيل حسابك.")
+                        .font(Theme.display(27))
+                        .foregroundStyle(Theme.text)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .frame(maxWidth: .infinity)
+                    Spacer(minLength: 12)
+                    VStack(spacing: 10) {
+                        nameField
+                        errorText
+                    }
+                    Spacer(minLength: 12)
+                }
+                .padding(.horizontal, 24)
             }
-        } button: {
-            primaryButton("إرسال الطلب", disabled: name.trimmingCharacters(in: .whitespaces).isEmpty) {
+            bottomButton("إرسال الطلب", disabled: name.trimmingCharacters(in: .whitespaces).isEmpty) {
                 focused = false
                 error = ""
                 step = .notifications
@@ -70,123 +81,131 @@ struct ActivationView: View {
         }
     }
 
+    private var nameField: some View {
+        TextField("", text: $name)
+            .accessibilityLabel("أدخل أسمك لطلب تفعيل حسابك.")
+            .multilineTextAlignment(.center)
+            .textInputAutocapitalization(.words)
+            .focused($focused)
+            .font(Theme.sans(19, .bold))
+            .foregroundStyle(Theme.text)
+            .tint(Theme.mint)
+            .frame(height: 60)
+            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Theme.fieldBg))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .stroke(focused ? Theme.mint : Theme.fieldStroke, lineWidth: focused ? 1.5 : 1))
+            .background(RoundedRectangle(cornerRadius: 26, style: .continuous)
+                .fill(Theme.mint.opacity(focused ? 0.10 : 0))
+                .padding(-6))
+    }
+
     private var notificationsScreen: some View {
-        scaffold(icon: "bell.badge.fill", iconColor: teal, title: "فعّل الإشعارات") {
-            VStack(spacing: 10) {
-                Text(notifDenied
-                     ? "الإشعارات مرفوضة. افتح الإعدادات وفعّلها لتكمل."
-                     : "لازم تفعّل الإشعارات عشان تستخدم التطبيق وتوصلك التنبيهات المهمة.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                if !error.isEmpty { Text(error).font(.footnote).foregroundStyle(.red) }
-            }
-        } button: {
-            primaryButton(notifDenied ? "فتح الإعدادات" : "تفعيل الإشعارات", busy: busy) {
-                if notifDenied {
-                    if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
-                } else {
-                    enableNotificationsThenSubmit()
-                }
+        statusScreen(icon: notifDenied ? "bell.slash" : "bell",
+                     accent: notifDenied ? Theme.amber : Theme.mint,
+                     title: "فعّل الإشعارات",
+                     message: notifDenied
+                        ? "لازم تفعل الإشعارات عشان يوصلك التحديث."
+                        : "لازم تفعّل الإشعارات عشان تستخدم التطبيق وتوصلك التنبيهات المهمة.",
+                     button: notifDenied ? "فتح الإعدادات" : "تفعيل الإشعارات") {
+            if notifDenied {
+                if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
+            } else {
+                enableNotificationsThenSubmit()
             }
         }
     }
 
     private var receivedScreen: some View {
-        scaffold(icon: "paperplane.fill", iconColor: teal, title: "تم استلام طلبك", pulse: true) {
-            Text("لحظات بيوصلك إشعار عند تفعيل حسابك.")
-                .font(.callout).foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-        } button: {
-            primaryButton("إغلاق") { exit(0) }
-        }
+        statusScreen(icon: "paperplane", accent: Theme.mint, title: "تم استلام طلبك",
+                     message: "لحظات بيوصلك إشعار عند تفعيل حسابك.", button: "إغلاق") { exit(0) }
     }
 
     private var suspendedScreen: some View {
-        scaffold(icon: "pause.circle.fill", iconColor: .orange, title: "حسابك موقوف مؤقتاً") {
-            EmptyView()
-        } button: {
-            primaryButton(busy ? "جاري التحقق…" : "تحقق الآن", busy: busy) {
-                busy = true
-                Task { await activation.recheck(); busy = false }
-            }
+        statusScreen(icon: "pause.circle", accent: Theme.amber, title: "حسابك موقوف مؤقتاً",
+                     message: nil, button: busy ? "جاري التحقق…" : "تحقق الآن") {
+            busy = true
+            Task { await activation.recheck(); busy = false }
         }
     }
 
     private var deletedScreen: some View {
-        scaffold(icon: "nosign", iconColor: .red, title: "تم إيقاف حسابك") {
-            EmptyView()
-        } button: {
-            primaryButton("إرسال طلب جديد") {
-                name = ""; error = ""; notifDenied = false
-                step = .name
-                activation.startNewRequest()
-            }
+        statusScreen(icon: "nosign", accent: Theme.red, title: "تم إيقاف حسابك",
+                     message: nil, button: "إرسال طلب جديد") {
+            name = ""; error = ""; notifDenied = false
+            step = .name
+            activation.startNewRequest()
         }
     }
 
     // MARK: - الهيكل الموحّد
 
-    @ViewBuilder
-    private func scaffold<C: View, B: View>(
-        icon: String, iconColor: Color, title: String, pulse: Bool = false,
-        @ViewBuilder content: () -> C, @ViewBuilder button: () -> B
-    ) -> some View {
+    /// الشعار واسم التطبيق، ثم المدارات حول أيقونة الحالة
+    private func top(icon: String, accent: Color) -> some View {
         VStack(spacing: 0) {
-            // الشعار فوق أعلى شيء، وتحته اسم التطبيق
-            VStack(spacing: 8) {
-                Image("BrandLogo")
-                    .resizable().scaledToFill()
-                    .frame(width: 74, height: 74)
-                    .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
-                    .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
-                Text("AECGPT").font(.headline.weight(.bold)).foregroundStyle(.white)
+            BrandHeader().padding(.top, 8)
+            OrbitView(size: orbitSize, accent: accent) {
+                IconTile(systemName: icon, accent: accent, size: tileSize)
             }
-            .frame(height: 150)
+            // نحسب الطول لحد أسفل مربع الأيقونة بس، والحلقات تكمل تحته
+            .frame(height: orbitVisibleHeight, alignment: .top)
+            .padding(.top, 44)
+        }
+        .zIndex(-1)
+    }
 
-            Spacer(minLength: 8)
-
-            // الأيقونة — نفس المستوى في كل الشاشات
-            PulsingIcon(name: icon, color: iconColor, pulse: pulse)
-                .frame(height: 72)
-
-            // العنوان — نفس المستوى
-            Text(title)
-                .font(.title2.weight(.bold))
-                .multilineTextAlignment(.center)
-                .frame(height: 40)
-                .padding(.top, 10)
-
-            // المحتوى — نفس المستوى
-            content()
-                .frame(maxWidth: .infinity)
-                .frame(minHeight: 96, alignment: .top)
-                .padding(.top, 10)
-
-            // الزر — نفس المستوى
-            button()
-                .padding(.top, 6)
-
-            Spacer(minLength: 20)
+    /// شاشة حالة: العنوان والوصف في النص بين الأيقونة والزر
+    private func statusScreen(icon: String, accent: Color, title: String, message: String?,
+                              button: String, action: @escaping () -> Void) -> some View {
+        VStack(spacing: 0) {
+            top(icon: icon, accent: accent)
+            Spacer(minLength: 16)
+            VStack(spacing: 12) {
+                Text(title)
+                    .font(Theme.display(38))
+                    .foregroundStyle(Theme.text)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.7)
+                if let message {
+                    Text(message)
+                        .font(Theme.sans(16.5))
+                        .foregroundStyle(Theme.muted)
+                        .multilineTextAlignment(.center)
+                        .lineSpacing(4)
+                        .frame(maxWidth: 310)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                errorText
+            }
+            .padding(.horizontal, 24)
+            Spacer(minLength: 16)
+            bottomButton(button, busy: busy, action: action)
         }
     }
 
-    private func primaryButton(_ label: String, disabled: Bool = false, busy: Bool = false,
-                               action: @escaping () -> Void) -> some View {
+    @ViewBuilder
+    private var errorText: some View {
+        if !error.isEmpty {
+            Text(error)
+                .font(Theme.sans(14))
+                .foregroundStyle(Theme.red)
+                .multilineTextAlignment(.center)
+        }
+    }
+
+    private func bottomButton(_ label: String, disabled: Bool = false, busy: Bool = false,
+                              action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 8) {
-                if busy { ProgressView().tint(.black) }
-                Text(label).font(.body.weight(.semibold))
+                if busy { ProgressView().tint(Theme.buttonText) }
+                Text(label)
             }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 14)
         }
-        .background(RoundedRectangle(cornerRadius: 14).fill(teal))
-        .foregroundStyle(.black)
+        .buttonStyle(PrimaryButtonStyle())
         .opacity(disabled || busy ? 0.5 : 1)
         .disabled(disabled || busy)
+        .padding(.horizontal, 24)
+        .padding(.bottom, 6)
     }
 
     // MARK: - منطق الإشعارات + إرسال الطلب
@@ -210,24 +229,5 @@ struct ActivationView: View {
             }
             busy = false
         }
-    }
-}
-
-/// أيقونة دائرية مع نبض اختياري (لشاشة "تم استلام طلبك")
-struct PulsingIcon: View {
-    let name: String
-    let color: Color
-    var pulse: Bool = false
-    @State private var animate = false
-
-    var body: some View {
-        Image(systemName: name)
-            .font(.system(size: 54, weight: .regular))
-            .foregroundStyle(color)
-            .scaleEffect(pulse && animate ? 1.12 : 1.0)
-            .opacity(pulse && animate ? 0.75 : 1.0)
-            .animation(pulse ? .easeInOut(duration: 1.1).repeatForever(autoreverses: true) : .default,
-                       value: animate)
-            .onAppear { if pulse { animate = true } }
     }
 }

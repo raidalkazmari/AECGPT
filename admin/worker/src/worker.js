@@ -67,14 +67,12 @@ async function sendToLicense(env, licenseId, payload) {
   return { sent: r.sent, failed: r.failed, devices: tokens.length };
 }
 
-// إشعارات الترحيب عند التفعيل — ثلاثة إشعارات متتالية، مرة واحدة فقط لكل حساب
+// إشعار الترحيب عند التفعيل — إشعار واحد، مرة واحدة فقط لكل حساب
 async function sendWelcome(env, lic) {
   if (!Push.pushConfigured(env) || !lic || lic.welcomed) return 0;
   const name = (lic.name || "").trim();
   const msgs = [
     { title: "مرحبا " + name, body: "تم تفعيل حسابك .. سجّل حسابك في ChatGPT داخل AECGPT." },
-    { title: "AECGPT", body: "تقدر تستخدم ChatGPT الأصلي وقلّب محادثاتك من ساعتك." },
-    { title: "AECGPT", body: "تنبيه : لا تحذف التطبيق AECGPT هو اللي يوصل المحادثات للساعة." },
   ];
   let sent = 0;
   for (const m of msgs) {
@@ -192,7 +190,7 @@ async function api(request, env, url) {
     if (notifyId && Push.pushConfigured(env)) {
       await sendToLicense(env, notifyId, {
         title: "طلب تفعيل جديد",
-        body: (name ? name : "شخص") + " يبي تفعيل حسابه. افتح اللوحة للموافقة.",
+        body: "يوجد طلب تفعيل من " + (name ? name : "شخص") + " بإنتظار الموافقة.",
       });
     }
     return json({ ok: true, id, status: "pending" }, 200, cors);

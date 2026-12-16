@@ -10,6 +10,7 @@ struct AECGPTApp: App {
     @Environment(\.scenePhase) private var scenePhase
     // شاشة البداية/التنبيه تظهر أول ما يُفتح التطبيق
     @State private var showIntro = true
+    @State private var wentToBackground = false
 
     init() {
         // الاتصال بالساعة يبدأ فورًا، حتى لو شغّلت الساعة التطبيق في الخلفية
@@ -34,6 +35,12 @@ struct AECGPTApp: App {
                 }
             }
             .onChange(of: scenePhase) { phase in
+                // رجع التطبيق من الخلفية = فتحة جديدة، فتظهر شاشة البداية مرة ثانية
+                if phase == .background { wentToBackground = true }
+                if phase == .active && wentToBackground {
+                    wentToBackground = false
+                    showIntro = true
+                }
                 if phase == .active {
                     Activation.shared.checkInIfDue()
                     PushManager.shared.enableIfActivated()

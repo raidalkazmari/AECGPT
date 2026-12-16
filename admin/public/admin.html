@@ -4,115 +4,132 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#0b0f14">
-<title>AECGPT · لوحة التراخيص</title>
+<meta name="theme-color" content="#07100F">
+<title>لوحة الإدارة</title>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
+<!-- خطوط كنتور زخرفية أعلى الصفحة -->
+<svg class="contour" aria-hidden="true" viewBox="0 0 1440 560" preserveAspectRatio="xMidYMin slice"><g id="contour-lines"></g></svg>
+
 <!-- شاشة الإعداد لأول مرة -->
 <div id="setup" class="gate hidden">
-  <div class="card card-pad">
-    <img class="logo-lg" src="icon.png" alt="AECGPT">
-    <h2>الإعداد لأول مرة</h2>
-    <p class="sub">اختر كلمة مرور للوحة التحكم. تُولَّد مفاتيح التوقيع تلقائيًا وتبقى في الخادم. هذه الخطوة تحدث مرة واحدة فقط.</p>
-    <div class="field">
-      <label>كلمة مرور المالك</label>
-      <input id="setup-pw" class="input" type="password" placeholder="8 أحرف على الأقل" autocomplete="new-password">
+  <div class="gate-col">
+    <div class="brand-row"><img src="icon.png" alt="شعار AECGPT"><span>AECGPT</span></div>
+    <div class="orbit-wrap"><div class="orbit" data-icon="gear"></div></div>
+    <div class="flex"></div>
+    <h1 class="display">الإعداد لأول مرة</h1>
+    <div class="flex"></div>
+    <div class="gate-form">
+      <div class="field center">
+        <label for="setup-pw">كلمة مرور المالك</label>
+        <input id="setup-pw" class="input center" type="password" placeholder="8 أحرف على الأقل" autocomplete="new-password">
+      </div>
+      <div class="field center">
+        <label for="setup-pw2">تأكيد كلمة المرور</label>
+        <input id="setup-pw2" class="input center" type="password" placeholder="أعد كتابتها" autocomplete="new-password">
+      </div>
+      <button id="setup-btn" class="btn btn-primary btn-lg">تهيئة اللوحة</button>
+      <div id="setup-err" class="error"></div>
     </div>
-    <div class="field">
-      <label>تأكيد كلمة المرور</label>
-      <input id="setup-pw2" class="input" type="password" placeholder="أعد كتابتها" autocomplete="new-password">
-    </div>
-    <button id="setup-btn" class="btn btn-primary" style="width:100%">تهيئة اللوحة</button>
-    <div id="setup-err" class="error"></div>
   </div>
 </div>
 
 <!-- بعد الإعداد: المفتاح العام -->
 <div id="pubkey-screen" class="gate hidden">
-  <div class="card card-pad">
-    <img class="logo-lg" src="icon.png" alt="AECGPT">
-    <h2>تم الإعداد بنجاح</h2>
-    <p class="sub">انسخ المفتاح العام أدناه وأرسله لي لأضعه في التطبيق. (علني وآمن، لا يمكن تزوير أكواد منه.)</p>
-    <div class="result">
-      <div class="label">المفتاح العام</div>
-      <div class="code-box">
-        <div id="pubkey-val" class="val mono"></div>
-        <button class="btn btn-sm" onclick="copyText(document.getElementById('pubkey-val').textContent,'نُسخ المفتاح')">نسخ</button>
+  <div class="gate-col">
+    <div class="brand-row"><img src="icon.png" alt="شعار AECGPT"><span>AECGPT</span></div>
+    <div class="orbit-wrap"><div class="orbit" data-icon="check"></div></div>
+    <div class="flex"></div>
+    <h1 class="display">تم الإعداد بنجاح</h1>
+    <div class="flex"></div>
+    <div class="gate-form">
+      <div class="keybox">
+        <div class="keybox-head">
+          <span class="keybox-label"><svg class="ico" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l2 2"/></svg>المفتاح العام</span>
+          <button class="btn-copy" onclick="copyText(document.getElementById('pubkey-val').textContent,'نُسخ المفتاح')"><svg class="ico" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>نسخ</button>
+        </div>
+        <code id="pubkey-val" class="key-val"></code>
       </div>
+      <button class="btn btn-primary btn-lg" onclick="showApp()">الدخول للوحة</button>
     </div>
-    <button class="btn btn-primary" style="width:100%;margin-top:16px" onclick="showApp()">الدخول للوحة</button>
   </div>
 </div>
 
 <!-- تسجيل الدخول -->
 <div id="login" class="gate hidden">
-  <div class="card card-pad">
-    <img class="logo-lg" src="icon.png" alt="AECGPT">
-    <div class="field">
-      <input id="login-pw" class="input" type="password" placeholder="كلمة المرور" autocomplete="current-password">
+  <div class="gate-col">
+    <div class="flex" style="flex-grow:1.2"></div>
+    <div class="orbit-wrap login"><div class="orbit big" data-logo="1"></div></div>
+    <div class="gate-sub">لوحة الإدارة</div>
+    <div class="gate-form" style="margin-top:40px">
+      <input id="login-pw" class="input" type="password" placeholder="كلمة المرور" autocomplete="current-password" aria-label="كلمة المرور">
+      <input id="login-2fa" class="input center mono hidden" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="" maxlength="6" aria-label="رمز التحقق">
+      <button id="login-btn" class="btn btn-primary btn-lg">دخول</button>
+      <div id="login-err" class="error"></div>
     </div>
-    <div class="field hidden" id="login-2fa-field">
-      <input id="login-2fa" class="input mono" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="" maxlength="6" style="text-align:center">
-    </div>
-    <button id="login-btn" class="btn btn-primary" style="width:100%">دخول</button>
-    <div id="login-err" class="error"></div>
+    <div class="flex"></div>
   </div>
 </div>
 
 <!-- اللوحة الرئيسية -->
 <div id="app" class="wrap hidden">
-  <div class="topbar">
-    <div></div>
+  <header class="topbar">
     <div class="brand">
-      <img class="logo" src="icon.png" alt="AECGPT">
+      <img src="icon.png" alt="شعار AECGPT">
+      <div><div class="brand-name">AECGPT</div><div class="brand-sub">لوحة الإدارة</div></div>
     </div>
-    <div class="top-actions">
-      <button class="btn btn-sm btn-ghost" onclick="openSecurity()">الأمان</button>
-      <button class="btn btn-sm btn-ghost" onclick="showPubkey()">المفتاح العام</button>
-      <button class="btn btn-sm btn-ghost" onclick="logout()">خروج</button>
-    </div>
-  </div>
+    <nav class="top-actions">
+      <button class="btn-top" onclick="openSecurity()"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z"/><path d="M9 12l2 2 4-4"/></svg>الأمان</button>
+      <button class="btn-top" onclick="showPubkey()"><svg class="ico" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l2 2"/></svg>المفتاح العام</button>
+      <button class="btn-top muted" onclick="logout()"><svg class="ico" viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M9 8l-4 4 4 4M5 12h10"/></svg>خروج</button>
+    </nav>
+  </header>
 
-  <div class="stats">
-    <div class="stat"><div class="n" id="st-total">0</div><div class="l">إجمالي</div></div>
-    <div class="stat active"><div class="n" id="st-active">0</div><div class="l">فعّال</div></div>
-    <div class="stat revoked"><div class="n" id="st-revoked">0</div><div class="l">موقوف</div></div>
-    <div class="stat pending"><div class="n" id="st-pending">0</div><div class="l">طلبات</div></div>
-  </div>
+  <div class="overview">
+    <!-- الإحصائيات -->
+    <section class="card stats-card">
+      <div class="ring-box">
+        <svg id="ring" class="ring" viewBox="0 0 128 128" role="img" aria-label="توزيع الحسابات"></svg>
+        <div class="ring-center"><span id="st-total" class="ring-n">0</span><span class="ring-l">إجمالي</span></div>
+      </div>
+      <div class="stat-list">
+        <div class="stat-row"><span class="stat-l"><i class="dot mint"></i>فعّال</span><span id="st-active" class="stat-n mint">0</span></div>
+        <div class="stat-row"><span class="stat-l"><i class="dot gold"></i>طلبات</span><span id="st-pending" class="stat-n gold">0</span></div>
+        <div class="stat-row"><span class="stat-l"><i class="dot red"></i>موقوف</span><span id="st-revoked" class="stat-n red">0</span></div>
+      </div>
+    </section>
 
-  <!-- طلبات التفعيل -->
-  <div id="requests-card" class="card card-pad hidden" style="margin-bottom:22px">
-    <div class="section-title"><span class="dot"></span> طلبات التفعيل <span id="req-count" class="badge wm"></span></div>
-    <div id="requests" class="licenses" style="margin-top:4px"></div>
-  </div>
+    <!-- طلبات التفعيل -->
+    <section id="requests-card" class="card requests-card hidden">
+      <h2 class="sec-title"><i class="dot gold"></i>طلبات التفعيل<span id="req-count" class="count"></span></h2>
+      <div id="requests" class="req-list"></div>
+    </section>
 
-  <!-- إشعار للجميع (APNs) -->
-  <div class="card card-pad" style="margin-bottom:22px">
-    <div class="section-title"><span class="dot"></span> إرسال إشعار للجميع</div>
-    <div id="push-status" class="label" style="margin-bottom:12px"></div>
-    <div class="field" style="margin:0">
-      <label>العنوان</label>
-      <div class="fixed-title">AECGPT</div>
-    </div>
-    <div class="field" style="margin:12px 0 0">
-      <label>النص</label>
-      <textarea id="push-body" class="input" rows="2" placeholder="يرجى تحديث التطبيق من TestFlight" style="resize:vertical"></textarea>
-    </div>
-    <button id="push-send" class="btn btn-primary" style="margin-top:14px">إرسال للجميع</button>
+    <!-- إشعار للجميع (APNs) -->
+    <section class="card push-card">
+      <h2 class="sec-title"><i class="dot mint"></i>إرسال إشعار للجميع</h2>
+      <div id="push-status" class="push-status"></div>
+      <div class="field">
+        <label>العنوان</label>
+        <div class="input fixed-title">AECGPT</div>
+      </div>
+      <div class="field">
+        <label for="push-body">النص</label>
+        <textarea id="push-body" class="input" rows="3" placeholder="يرجى تحديث التطبيق من TestFlight"></textarea>
+      </div>
+      <button id="push-send" class="btn btn-primary"><svg class="ico" viewBox="0 0 24 24"><path d="M21 3 10.5 13.5"/><path d="M21 3 14.5 21l-4-7.5L3 9.5z"/></svg>إرسال للجميع</button>
+    </section>
   </div>
 
   <!-- التراخيص -->
   <div class="toolbar">
     <div class="search">
-      <input id="q" class="input" placeholder="بحث بالاسم أو رقم الجهاز…">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4-4"/></svg>
+      <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg>
+      <input id="q" placeholder="بحث بالاسم أو رقم الجهاز…" aria-label="بحث">
     </div>
     <div class="chips">
       <button class="chip on" data-f="all">الكل</button>

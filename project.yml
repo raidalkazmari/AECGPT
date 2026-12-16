@@ -44,6 +44,12 @@ targets:
         NSPhotoLibraryAddUsageDescription: "لحفظ الصور التي ينشئها ChatGPT في الصور."
         NSLocationWhenInUseUsageDescription: "إذا طلب ChatGPT موقعك للإجابة عن سؤال."
         ITSAppUsesNonExemptEncryption: false
+        # خطوط ثمانية لشاشات التطبيق (iOS/Fonts)
+        UIAppFonts:
+          - ThmanyahSans-Regular.otf
+          - ThmanyahSans-Bold.otf
+          - ThmanyahSans-Black.otf
+          - ThmanyahSerifDisplay-Black.otf
     entitlements:
       path: iOS/AECGPT.entitlements
       properties:
@@ -78,6 +84,9 @@ targets:
         WKCompanionAppBundleIdentifier: com.aecgpt.friends
         UIAppFonts:
           - ThmanyahSans-Bold.ttf
+          - ThmanyahSans-Regular.otf
+          - ThmanyahSans-Black.otf
+          - ThmanyahSerifDisplay-Black.otf
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.aecgpt.friends.watchkitapp

@@ -5,6 +5,64 @@ let LICENSES = [];
 let FILTER = "all";
 let QUERY = "";
 
+// ---- الرسومات: أيقونات، المدارات، خطوط الكنتور، حلقة الإحصائيات ----
+const ICONS = {
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  shield: '<path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z"/><path d="M9 12l2 2 4-4"/>',
+  trash: '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  bell: '<path d="M6 9.5a6 6 0 0 1 12 0v3.8l1.6 2.7H4.4L6 13.3z"/><path d="M10 19a2.2 2.2 0 0 0 4 0"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.4 3.6-5.2 6.5-5.2s5.5 1.8 6.5 5.2"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 15c1.6.8 2.6 2.4 3 5"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  people: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 4v5"/>',
+};
+const icon = (name, cls = "") => `<svg class="ico ${cls}" viewBox="0 0 24 24">${ICONS[name] || ""}</svg>`;
+const tile = (name, kind = "", size = "") => `<div class="tile ${kind} ${size}">${icon(name)}</div>`;
+
+function orbitRings(size) {
+  const c = size / 2, r1 = c - 2, r2 = c * 0.74, r3 = c * 0.5;
+  return `<svg class="rings" viewBox="0 0 ${size} ${size}" aria-hidden="true">
+    <circle cx="${c}" cy="${c}" r="${r1}" fill="none" stroke="rgba(95,224,192,.10)" stroke-dasharray="2 6"/>
+    <circle cx="${c}" cy="${c}" r="${r2}" fill="none" stroke="rgba(95,224,192,.16)"/>
+    <circle cx="${c}" cy="${c}" r="${r3}" fill="rgba(95,224,192,.05)" stroke="rgba(95,224,192,.24)"/>
+    <circle cx="${c + r2 * 0.71}" cy="${c - r2 * 0.71}" r="5" fill="#5FE0C0"/>
+    <circle cx="6" cy="${c + 18}" r="3" fill="rgba(95,224,192,.6)"/>
+    <circle cx="${c - r3 * 0.6}" cy="${c + r3 * 0.8}" r="2.5" fill="#E2B76E"/>
+  </svg>`;
+}
+function drawArt() {
+  document.querySelectorAll(".orbit").forEach((o) => {
+    const size = o.classList.contains("big") ? 260 : 220;
+    const center = o.dataset.logo ? `<img class="orbit-logo" src="icon.png" alt="شعار AECGPT">` : tile(o.dataset.icon);
+    o.innerHTML = orbitRings(size) + `<div class="center">${center}</div>`;
+  });
+  let lines = "";
+  for (let i = 0; i < 18; i++) {
+    const a = (0.04 + 0.01 * (i % 4)).toFixed(3);
+    lines += `<path d="M${-80 + i * 26} -20 C ${260 + i * 22} ${170 + i * 16}, ${760 + i * 12} ${80 + i * 20}, 1520 ${260 + i * 18}" stroke="rgba(95,224,192,${a})"/>`;
+  }
+  $("contour-lines").innerHTML = lines;
+}
+drawArt();
+
+// حلقة الإحصائيات: فعّال / طلبات / موقوف من الإجمالي
+function drawRing(stats) {
+  const total = stats.total || 0, r = 52, C = 2 * Math.PI * r;
+  const parts = [[stats.active || 0, "#5FE0C0"], [stats.pending || 0, "#E2B76E"], [stats.revoked || 0, "#FF8A8F"]];
+  let off = 0, arcs = "";
+  if (total > 0) {
+    for (const [n, col] of parts) {
+      if (!n) continue;
+      const len = Math.max(0.5, C * n / total - (n === total ? 0 : 4));
+      arcs += `<circle cx="64" cy="64" r="${r}" fill="none" stroke="${col}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${len.toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}" transform="rotate(-90 64 64)"/>`;
+      off += C * n / total;
+    }
+  }
+  $("ring").innerHTML = `<circle cx="64" cy="64" r="${r}" fill="none" stroke="#14241F" stroke-width="12"/>` + arcs;
+}
+const initial = (name) => (name || "").trim().charAt(0) || "؟";
+
 // ---- نداء API ----
 async function api(path, method = "GET", body) {
   const res = await fetch("/api" + path, {
@@ -98,7 +156,7 @@ async function doLogin() {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       if (data.need2fa) {
-        $("login-2fa-field").classList.remove("hidden");
+        $("login-2fa").classList.remove("hidden");
         $("login-2fa").focus();
       }
       $("login-err").textContent = data.error || "خطأ في الدخول";
@@ -106,7 +164,7 @@ async function doLogin() {
     }
     TOKEN = data.token; localStorage.setItem("aecgpt_token", TOKEN);
     $("login-pw").value = ""; $("login-2fa").value = "";
-    $("login-2fa-field").classList.add("hidden");
+    $("login-2fa").classList.add("hidden");
     showApp();
   } catch (e) { $("login-err").textContent = "تعذّر الوصول للخادم"; }
 }
@@ -118,10 +176,10 @@ async function loadPushInfo() {
     const el = $("push-status");
     if (!r.configured) {
       el.textContent = "⚠️ إعدادات APNs غير مكتملة في الخادم (المفتاح والمعرّفات). الإرسال لن يعمل حتى تُضاف.";
-      el.style.color = "#e0a84e";
+      el.classList.add("warn");
     } else {
-      el.textContent = "الأجهزة المسجّلة للإشعارات: " + r.devices;
-      el.style.color = "";
+      el.innerHTML = icon("users") + "الأجهزة المسجّلة للإشعارات: <b>" + Number(r.devices || 0) + "</b>";
+      el.classList.remove("warn");
     }
   } catch {}
 }
@@ -169,6 +227,7 @@ async function load() {
     $("st-active").textContent = stats.active;
     $("st-revoked").textContent = stats.revoked;
     $("st-pending").textContent = stats.pending || 0;
+    drawRing(stats);
     renderRequests();
     render();
   } catch (e) { toast(e.message, "bad"); }
@@ -216,18 +275,21 @@ function renderRequests() {
 }
 function reqCard(l) {
   const when = l.issued_at ? relTime(l.issued_at) : "";
-  return `<div class="lic">
-    <div class="lic-main">
-      <div class="lic-name">${esc(l.name) || "بدون اسم"}</div>
-      <div class="lic-meta">
-        <span class="dev" onclick="copyText('${l.device}','نُسخ رقم الجهاز')" title="نسخ">${l.device}</span>
-        ${l.version ? `<span class="badge ver">v${esc(l.version)}</span>` : ""}
-        <span>طلب ${when}</span>
+  return `<div class="req">
+    <div class="lic-head">
+      <div class="avatar gold">${esc(initial(l.name))}</div>
+      <div class="lic-id">
+        <div class="lic-name">${esc(l.name) || "بدون اسم"}</div>
+        <div class="lic-meta">
+          <span class="dev" onclick="copyText('${l.device}','نُسخ رقم الجهاز')" title="نسخ">${l.device}</span>
+          ${l.version ? `<span class="badge ver">v${esc(l.version)}</span>` : ""}
+          <span>طلب ${when}</span>
+        </div>
       </div>
     </div>
-    <div class="lic-actions">
-      <button class="btn btn-sm btn-primary" onclick="approve('${l.id}')">تفعيل</button>
-      <button class="btn btn-sm btn-ghost btn-danger" onclick="reject('${l.id}')">رفض</button>
+    <div class="actions two">
+      <button class="btn btn-primary" onclick="approve('${l.id}')">${icon("check")}تفعيل</button>
+      <button class="btn btn-outline-red" onclick="reject('${l.id}')">رفض</button>
     </div>
   </div>`;
 }
@@ -245,7 +307,7 @@ function render() {
   }
   if (!items.length) {
     box.innerHTML = `<div class="empty">
-      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 4v5"/></svg>
+      ${icon("people")}
       <div>${LICENSES.length ? "لا نتائج مطابقة" : "لا أصدقاء بعد، تظهر طلبات التفعيل هنا"}</div>
     </div>`;
     return;
@@ -257,42 +319,45 @@ function licCard(l) {
   const active = l.status === "active";
   const seen = l.last_seen ? relTime(l.last_seen) : "—";
   const activated = l.activated_at
-    ? `<span class="act">تفعّل: ${fmtDate(l.activated_at)}</span><span class="act">مفعّل منذ: ${duration(l.activated_at)}</span>`
-    : `<span class="pending">لم يُفعّل بعد</span>`;
-  // الإصدار: أخضر إن كان الأحدث، برتقالي "قديم" إن كان أقدم
+    ? `<span class="full">تفعّل: ${fmtDate(l.activated_at)}</span><span>مفعّل منذ: ${duration(l.activated_at)}</span>`
+    : `<span class="full pending">لم يُفعّل بعد</span>`;
+  // الإصدار: عادي إن كان الأحدث، برتقالي "قديم" إن كان أقدم
   let verBadge = "";
   if (l.version) {
     const old = LATEST_VERSION && cmpVer(l.version, LATEST_VERSION) < 0;
     verBadge = old
-      ? `<span class="badge old">v${esc(l.version)} قديم</span>`
+      ? `<span class="badge old"><bdi>v${esc(l.version)}</bdi> قديم</span>`
       : `<span class="badge ver">v${esc(l.version)}</span>`;
   }
   const remindLink = active
-    ? `<span class="remind" onclick="remind('${l.id}')">ذكّره بالتحديث</span>` : "";
+    ? `<button class="pill remind" onclick="remind('${l.id}')">ذكّره بالتحديث</button>` : "";
   const isNotify = NOTIFY_ID === l.id;
   const notifyLink = active
-    ? `<span class="notify ${isNotify ? "on" : ""}" onclick="setNotify('${l.id}')" title="استقبل إشعار طلبات التفعيل على هذا الجهاز">${isNotify ? "🔔 إشعار الطلبات" : "اجعله جهاز الإشعارات"}</span>` : "";
+    ? `<button class="pill notify ${isNotify ? "on" : ""}" onclick="setNotify('${l.id}')" title="استقبل إشعار طلبات التفعيل على هذا الجهاز">${isNotify ? icon("bell") + "إشعار الطلبات" : "اجعله جهاز الإشعارات"}</button>` : "";
+  const links = remindLink || notifyLink ? `<div class="links">${remindLink}${notifyLink}</div>` : "";
   return `<div class="lic ${active ? "" : "revoked"}">
-    <div class="lic-main">
-      <div class="lic-name">
-        ${esc(l.name) || "بدون اسم"}
-        <span class="badge ${active ? "active" : "revoked"}">${active ? "فعّال" : "موقوف"}</span>
-        ${verBadge}
-      </div>
-      <div class="lic-meta">
-        <span class="dev" onclick="copyText('${l.device}','نُسخ رقم الجهاز')" title="نسخ">${l.device}</span>
-        ${activated}
-        <span>آخر ظهور: ${seen}</span>
-        ${remindLink}
-        ${notifyLink}
+    <div class="lic-head">
+      <div class="avatar ${active ? "" : "red"}">${esc(initial(l.name))}</div>
+      <div class="lic-id">
+        <div class="lic-name">
+          ${esc(l.name) || "بدون اسم"}
+          <span class="badge ${active ? "active" : "revoked"}">${active ? "فعّال" : "موقوف"}</span>
+          ${verBadge}
+        </div>
+        <div class="lic-meta"><span class="dev" onclick="copyText('${l.device}','نُسخ رقم الجهاز')" title="نسخ">${l.device}</span></div>
       </div>
     </div>
-    <div class="lic-actions">
+    <div class="info-box">
+      ${activated}
+      <span>آخر ظهور: ${seen}</span>
+    </div>
+    ${links}
+    <div class="actions">
       ${active
-        ? `<button class="btn btn-sm btn-danger" onclick="setStatus('${l.id}','revoke')">إيقاف</button>`
-        : `<button class="btn btn-sm" onclick="setStatus('${l.id}','enable')">تفعيل</button>`}
-      <button class="btn btn-sm btn-ghost" onclick="editLic('${l.id}')">تعديل</button>
-      <button class="btn btn-sm btn-ghost btn-danger" onclick="del('${l.id}')">حذف</button>
+        ? `<button class="btn btn-danger-soft" onclick="setStatus('${l.id}','revoke')">إيقاف</button>`
+        : `<button class="btn btn-mint-soft" onclick="setStatus('${l.id}','enable')">تفعيل</button>`}
+      <button class="btn btn-soft" onclick="editLic('${l.id}')">تعديل</button>
+      <button class="btn btn-outline-red" onclick="del('${l.id}')">حذف</button>
     </div>
   </div>`;
 }
@@ -308,7 +373,7 @@ async function approve(id) {
 function reject(id) {
   const l = LICENSES.find((x) => x.id === id);
   confirmModal(`رفض طلب "${esc(l && l.name) || (l && l.device)}"؟`,
-    "يُحذف الطلب، ويقدر الصديق يرسل طلبًا جديدًا من نفس الجهاز.",
+    "يُحذف الطلب، ويقدر الصديق يرسل طلبًا جديدًا من نفس الجهاز.", "x",
     async () => { try { await api("/reject", "POST", { id }); toast("رُفض الطلب"); load(); } catch (e) { toast(e.message, "bad"); } });
 }
 
@@ -319,18 +384,17 @@ async function setStatus(id, action) {
 }
 function del(id) {
   const l = LICENSES.find((x) => x.id === id);
-  confirmModal(`حذف "${esc(l && l.name) || l.device}"؟`,
-    "يُحذف الحساب، ويقدر الصديق يرسل طلبًا جديدًا من نفس الجهاز.",
+  confirmModal(`حذف "${esc(l && l.name) || l.device}"؟`, "", "trash",
     async () => { try { await api("/license", "DELETE", { id }); toast("حُذف الحساب"); load(); } catch (e) { toast(e.message, "bad"); } });
 }
 function editLic(id) {
   const l = LICENSES.find((x) => x.id === id);
   modal(`<h3>تعديل الاسم</h3>
-    <div class="field"><label>الاسم</label><input id="m-name" class="input" value="${esc(l.name) || ""}"></div>
+    <div class="field center"><label for="m-name">الاسم</label><input id="m-name" class="input center" value="${esc(l.name) || ""}"></div>
     <div class="modal-actions">
-      <button class="btn btn-ghost" onclick="closeModal()">إلغاء</button>
       <button class="btn btn-primary" id="m-save">حفظ</button>
-    </div>`);
+      <button class="btn btn-soft" onclick="closeModal()">إلغاء</button>
+    </div>`, "تعديل الاسم");
   $("m-save").onclick = async () => {
     try { await api("/rename", "POST", { id, name: $("m-name").value }); toast("حُفظ"); closeModal(); load(); }
     catch (e) { toast(e.message, "bad"); }
@@ -338,18 +402,21 @@ function editLic(id) {
 }
 
 // ---- نافذة منبثقة ----
-function modal(html) {
-  $("modal-root").innerHTML = `<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="card card-pad modal">${html}</div></div>`;
+function modal(html, label = "") {
+  $("modal-root").innerHTML = `<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(label)}">${html}</div></div>`;
+  const first = $("modal-root").querySelector("input");
+  if (first) setTimeout(() => first.focus(), 50);
 }
 function closeModal() { $("modal-root").innerHTML = ""; }
-function confirmModal(title, body, onYes) {
-  modal(`<h3>${title}</h3><p style="color:var(--muted);font-size:14px;line-height:1.6">${body}</p>
+function confirmModal(title, body, iconName, onYes) {
+  modal(`<div class="modal-head">${tile(iconName, "red", "sm")}<h3>${title}</h3>${body ? `<p>${body}</p>` : ""}</div>
     <div class="modal-actions">
-      <button class="btn btn-ghost" onclick="closeModal()">إلغاء</button>
       <button class="btn btn-danger" id="m-yes">تأكيد</button>
-    </div>`);
+      <button class="btn btn-soft" onclick="closeModal()">إلغاء</button>
+    </div>`, title);
   $("m-yes").onclick = () => { closeModal(); onYes(); };
 }
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
 
 // ---- أدوات ----
 function esc(s) { return (s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
@@ -385,14 +452,15 @@ async function openSecurity() {
   let st;
   try { st = await api("/2fa/status"); } catch (e) { return toast(e.message, "bad"); }
   if (st.enabled) {
-    modal(`<h3>التحقق بخطوتين</h3>
-      <p style="color:var(--muted);font-size:14px;line-height:1.7">الحالة: <b style="color:var(--teal,#2ec4b6)">مُفعّل ✓</b><br>لتعطيله أدخل الرمز الحالي من تطبيق المصادقة.</p>
-      <div class="field"><input id="tf-code" class="input mono" inputmode="numeric" maxlength="6" placeholder="٦ أرقام" style="text-align:center"></div>
+    modal(`<div class="modal-head">${tile("shield", "", "sm")}<h3>التحقق بخطوتين</h3>
+        <div class="state">الحالة: <b>مُفعّل ✓</b></div>
+        <p>لتعطيله أدخل الرمز الحالي من تطبيق المصادقة.</p></div>
+      <input id="tf-code" class="input center mono" inputmode="numeric" maxlength="6" placeholder="٦ أرقام" aria-label="الرمز">
       <div class="modal-actions">
-        <button class="btn btn-ghost" onclick="closeModal()">إلغاء</button>
-        <button class="btn btn-danger" id="tf-disable">تعطيل</button>
+        <button class="btn btn-danger-soft" id="tf-disable">تعطيل</button>
+        <button class="btn btn-soft" onclick="closeModal()">إلغاء</button>
       </div>
-      <div id="tf-err" class="error"></div>`);
+      <div id="tf-err" class="error"></div>`, "التحقق بخطوتين");
     $("tf-disable").onclick = async () => {
       $("tf-err").textContent = "";
       try { await api("/2fa/disable", "POST", { code: $("tf-code").value.trim() }); closeModal(); toast("أُلغي التحقق بخطوتين"); }
@@ -403,19 +471,21 @@ async function openSecurity() {
   let setup;
   try { setup = await api("/2fa/setup", "POST"); } catch (e) { return toast(e.message, "bad"); }
   const img = qrDataURL(setup.otpauth);
-  modal(`<h3>تفعيل التحقق بخطوتين</h3>
-    <p style="color:var(--muted);font-size:14px;line-height:1.7">افتح تطبيق مصادقة (Google Authenticator / Microsoft Authenticator)، امسح الرمز، ثم أدخل الرقم الظاهر.</p>
-    ${img ? `<img src="${img}" alt="QR" style="width:188px;height:188px;display:block;margin:12px auto;border-radius:12px;background:#fff;padding:10px">` : ""}
-    <div class="result"><div class="label">أو أدخل المفتاح يدوياً</div>
-      <div class="code-box"><div class="val mono" style="font-size:13px">${setup.secret}</div>
-      <button class="btn btn-sm" onclick="copyText('${setup.secret}','نُسخ المفتاح')">نسخ</button></div></div>
-    <div class="field" style="margin-top:14px"><label>الرمز من التطبيق</label>
-      <input id="tf-code" class="input mono" inputmode="numeric" maxlength="6" placeholder="٦ أرقام" style="text-align:center"></div>
-    <div class="modal-actions">
-      <button class="btn btn-ghost" onclick="closeModal()">إلغاء</button>
-      <button class="btn btn-primary" id="tf-enable">تأكيد التفعيل</button>
+  modal(`<div class="modal-head">${tile("shield", "", "sm")}<h3>تفعيل التحقق بخطوتين</h3>
+      <p>افتح تطبيق مصادقة (Google Authenticator / Microsoft Authenticator)، امسح الرمز، ثم أدخل الرقم الظاهر.</p></div>
+    ${img ? `<img class="qr" src="${img}" alt="رمز QR">` : ""}
+    <div class="keybox">
+      <div class="keybox-head"><span class="keybox-label">أو أدخل المفتاح يدوياً</span>
+        <button class="btn-copy" onclick="copyText('${setup.secret}','نُسخ المفتاح')">${icon("copy")}نسخ</button></div>
+      <code class="key-val">${setup.secret}</code>
     </div>
-    <div id="tf-err" class="error"></div>`);
+    <div class="field center"><label for="tf-code">الرمز من التطبيق</label>
+      <input id="tf-code" class="input center mono" inputmode="numeric" maxlength="6" placeholder="٦ أرقام"></div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" id="tf-enable">تأكيد التفعيل</button>
+      <button class="btn btn-soft" onclick="closeModal()">إلغاء</button>
+    </div>
+    <div id="tf-err" class="error"></div>`, "تفعيل التحقق بخطوتين");
   $("tf-enable").onclick = async () => {
     $("tf-err").textContent = "";
     try { await api("/2fa/enable", "POST", { code: $("tf-code").value.trim() }); closeModal(); toast("تم تفعيل التحقق بخطوتين ✓"); }
@@ -424,6 +494,6 @@ async function openSecurity() {
 }
 
 window.copyText = copyText; window.showApp = showApp; window.showPubkey = showPubkey;
-window.logout = logout; window.setStatus = setStatus; window.resend = resend;
+window.logout = logout; window.setStatus = setStatus;
 window.del = del; window.editLic = editLic; window.closeModal = closeModal;
 window.openSecurity = openSecurity;
