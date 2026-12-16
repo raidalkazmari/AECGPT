@@ -29,10 +29,11 @@ struct ChatView: View {
 
     private var messages: [ChatMessage] { store.snapshot.messages }
 
-    private var status: String {
-        if !store.isConnected { return "🔴 غير متصل" }
-        if store.typing { return "🟢 يكتب…" }
-        return "🟢 متصل"
+    /// حالة الاتصال: شارة في الوسط فوق (متصل / يكتب… / غير متصل)
+    private var statusText: String {
+        if !store.isConnected { return "غير متصل" }
+        if store.typing { return "يكتب…" }
+        return "متصل"
     }
 
     var body: some View {
@@ -48,8 +49,19 @@ struct ChatView: View {
                             conversation
                         }
                     }
-                    // حالة الاتصال بخط صغير مكان العنوان، فلا تأخذ مساحة من المحادثة
-                    .navigationTitle(status)
+                    // الشارة ثابتة فوق في الوسط، والمحادثة تنزل تحتها
+                    .safeAreaInset(edge: .top, spacing: 4) {
+                        StatusPill(text: statusText, connected: store.isConnected)
+                            .frame(maxWidth: .infinity)
+                            .padding(.bottom, 2)
+                            .background(
+                                LinearGradient(colors: [.black, .black, .black.opacity(0)],
+                                               startPoint: .top, endPoint: .bottom)
+                                    .padding(.bottom, -8)
+                                    .ignoresSafeArea(edges: .top)
+                            )
+                    }
+                    .navigationTitle("")
                     .navigationBarTitleDisplayMode(.inline)
                 }
             }
@@ -215,6 +227,29 @@ struct ChatView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear { store.requestLatest() }
+    }
+}
+
+// MARK: - شارة الحالة
+
+struct StatusPill: View {
+    let text: String
+    let connected: Bool
+
+    private var dot: Color { connected ? Color(hex: 0x35C48A) : Color(hex: 0xFF6B74) }
+    private var label: Color { connected ? Color(hex: 0x7FE6B6) : Color(hex: 0xFF9AA1) }
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Circle().fill(dot).frame(width: 6, height: 6)
+            Text(text)
+                .font(WatchTheme.sansBold(11.5))
+                .foregroundStyle(label)
+        }
+        .padding(.horizontal, 10)
+        .frame(height: 21)
+        .background(Capsule().fill(dot.opacity(0.16)))
+        .accessibilityElement(children: .combine)
     }
 }
 
