@@ -328,6 +328,9 @@ struct ChatImage: View {
     let key: String
     let version: Int
     let failure: String?
+    @Environment(\.allowZoom) private var allowZoom
+    /// الصورة مفتوحة بشاشة كاملة
+    @State private var zoomed = false
 
     var body: some View {
         if let image = WatchImages.image(key) {
@@ -336,6 +339,20 @@ struct ChatImage: View {
                 .scaledToFit()
                 .frame(maxWidth: .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .contentShape(Rectangle())
+                .onTapGesture { if allowZoom { zoomed = true } }
+                .fullScreenCover(isPresented: $zoomed) {
+                    NavigationStack {
+                        GeometryReader { geo in
+                            ZoomViewer {
+                                Image(uiImage: image)
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(width: geo.size.width, height: geo.size.height)
+                            }
+                        }
+                    }
+                }
         } else if let failure {
             Label("تعذّر عرض الصورة (\(failure))", systemImage: "exclamationmark.triangle")
                 .font(.system(size: 11))

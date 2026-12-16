@@ -44,6 +44,8 @@ struct AutoReadView: View {
                         MessageRow(message: message, imagesVersion: imagesVersion, failed: failed)
                     }
                 }
+                // الضغطة هنا توقف وتكمل، فما تفتح الصور والكود
+                .environment(\.allowZoom, false)
                 .padding(.horizontal, 2)
                 // مسافة بعد آخر الرد، عشان آخر سطر يوصل لنص الشاشة قبل ما يوقف
                 .padding(.bottom, geo.size.height * 0.4)
