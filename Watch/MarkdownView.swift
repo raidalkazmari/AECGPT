@@ -141,42 +141,78 @@ private struct BlockView: View {
     }
 }
 
-/// جدول: كل صف يصير بطاقة تنقراها من فوق لتحت (بدون لف يمين ويسار).
-/// عنوان البطاقة = أول خانة، وتحته باقي الخانات مع اسم عمودها.
+/// جدول حقيقي مثل ChatGPT: صف العناوين فوق، خطوط بين الخانات، والنص يلتف داخل الخانة.
+/// الأعمدة متساوية وتدخل في عرض الساعة، والضغطة تفتحه بشاشة كاملة مع تكبير.
 private struct TableView: View {
     let header: [String]
     let rows: [[String]]
     @Environment(\.chatTextSize) private var size
+    @Environment(\.allowZoom) private var allowZoom
+    @State private var zoomed = false
+
+    private var rtl: Bool { (header + rows.flatMap { $0 }).joined(separator: " ").prefersRightToLeft }
 
     var body: some View {
-        let rtl = (header + rows.flatMap { $0 }).joined(separator: " ").prefersRightToLeft
-        VStack(alignment: .leading, spacing: 6) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                VStack(alignment: .leading, spacing: 3) {
-                    if let first = row.first, !first.trimmingCharacters(in: .whitespaces).isEmpty {
-                        Inline(first)
-                            .font(.system(size: size, weight: .bold))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    ForEach(Array(row.enumerated().dropFirst()), id: \.offset) { index, cell in
-                        Inline(Self.line(label: index < header.count ? header[index] : "", value: cell))
-                            .font(.system(size: size - 1))
-                            .frame(maxWidth: .infinity, alignment: .leading)
+        TableGrid(header: header, rows: rows, size: size - 2)
+            .environment(\.layoutDirection, rtl ? .rightToLeft : .leftToRight)
+            .contentShape(Rectangle())
+            .onTapGesture { if allowZoom { zoomed = true } }
+            .fullScreenCover(isPresented: $zoomed) {
+                NavigationStack {
+                    ZoomViewer {
+                        // بالشاشة الكاملة: كل عمود أعرض، فالكلام يطلع أوضح
+                        TableGrid(header: header, rows: rows, size: size - 1)
+                            .frame(width: CGFloat(max(header.count, rows.map(\.count).max() ?? 1)) * 110)
+                            .padding(6)
+                            .environment(\.layoutDirection, rtl ? .rightToLeft : .leftToRight)
                     }
                 }
-                .padding(8)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.white.opacity(0.06)))
-                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.white.opacity(0.12), lineWidth: 0.5))
+            }
+    }
+}
+
+private struct TableGrid: View {
+    let header: [String]
+    let rows: [[String]]
+    let size: CGFloat
+
+    private var columns: Int { max(header.count, rows.map(\.count).max() ?? 0) }
+    private let line = Color.white.opacity(0.16)
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if header.contains(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty }) {
+                row(header, head: true)
+            }
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, r in
+                row(r, head: false)
             }
         }
-        .environment(\.layoutDirection, rtl ? .rightToLeft : .leftToRight)
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(line, lineWidth: 0.5))
     }
 
-    /// "العمود: القيمة"، أو القيمة لحالها لو العمود ما له اسم
-    static func line(label: String, value: String) -> String {
-        let name = label.trimmingCharacters(in: .whitespaces)
-        return name.isEmpty ? value : "**\(name):** \(value)"
+    private func row(_ cells: [String], head: Bool) -> some View {
+        HStack(spacing: 0) {
+            ForEach(0..<columns, id: \.self) { i in
+                let text = i < cells.count ? cells[i] : ""
+                Inline(text)
+                    .font(.system(size: size, weight: head || i == 0 ? .bold : .regular))
+                    .foregroundStyle(head || i == 0 ? Color.white : Color.white.opacity(0.82))
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 4)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .background(head ? WatchTheme.tile : Color.clear)
+                    .overlay(alignment: .leading) {
+                        if i > 0 { Rectangle().fill(line).frame(width: 0.5) }
+                    }
+            }
+        }
+        // كل خانات الصف بنفس الارتفاع
+        .fixedSize(horizontal: false, vertical: true)
+        .overlay(alignment: .top) {
+            if !head { Rectangle().fill(line).frame(height: 0.5) }
+        }
     }
 }
 

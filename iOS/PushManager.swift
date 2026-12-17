@@ -69,6 +69,20 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 
     func application(_ application: UIApplication,
                      didFailToRegisterForRemoteNotificationsWithError error: Error) {}
+
+    /// إشعار صامت من اللوحة: تغيّرت حالة الحساب (إيقاف/حذف/تفعيل)، نفحص الحالة الآن
+    func application(_ application: UIApplication,
+                     didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+                     fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
+        guard userInfo["aecgpt"] as? String == "recheck" else {
+            completionHandler(.noData)
+            return
+        }
+        Task { @MainActor in
+            await Activation.shared.recheck()
+            completionHandler(.newData)
+        }
+    }
 }
 
 /// نعرض الإشعار حتى والتطبيق مفتوح.

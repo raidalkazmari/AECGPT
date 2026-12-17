@@ -44,6 +44,9 @@ targets:
         NSPhotoLibraryAddUsageDescription: "لحفظ الصور التي ينشئها ChatGPT في الصور."
         NSLocationWhenInUseUsageDescription: "إذا طلب ChatGPT موقعك للإجابة عن سؤال."
         ITSAppUsesNonExemptEncryption: false
+        # إشعار صامت من اللوحة (إيقاف/حذف/تفعيل) يخلي التطبيق يتحدّث فورًا
+        UIBackgroundModes:
+          - remote-notification
         # خطوط ثمانية لشاشات التطبيق (iOS/Fonts)
         UIAppFonts:
           - ThmanyahSans-Regular.otf

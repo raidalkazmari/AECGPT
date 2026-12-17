@@ -26,7 +26,9 @@ export default {
     try {
       if (path.startsWith("/api/")) return await api(request, env, url);
     } catch (e) {
-      return json({ error: "server", detail: String(e && e.message || e) }, 500, cors);
+      // التفاصيل التقنية تنكتب في سجل Cloudflare فقط، وما تطلع للزائر
+      console.error(e && e.stack || e);
+      return json({ error: "خطأ في الخادم" }, 500, cors);
     }
 
     // لوحة التحكم على /admin (الصفحة الرئيسية / صارت صفحة التعريف)
@@ -66,6 +68,51 @@ async function sendToLicense(env, licenseId, payload) {
   }
   return { sent: r.sent, failed: r.failed, devices: tokens.length };
 }
+
+// توكنات أجهزة صديق واحد (نجمعها قبل الحذف لأننا نحتاج رقم جهازه)
+async function tokensFor(env, licenseId) {
+  const id = (licenseId || "").toString();
+  const lic = await env.DB.prepare("SELECT device FROM licenses WHERE id=?").bind(id).first();
+  const device = (lic && lic.device) || "";
+  const { results } = await env.DB.prepare(
+    "SELECT DISTINCT token FROM push_tokens WHERE license_id=? OR (device<>'' AND device=?)"
+  ).bind(id, device).all();
+  return results.map((r) => r.token);
+}
+
+// إشعار صامت: التطبيق يفحص حالته فورًا (إيقاف/تفعيل/حذف/رفض)
+async function silentRecheck(env, tokens) {
+  if (!tokens.length || !Push.pushConfigured(env)) return;
+  try {
+    const r = await Push.sendSilent(tokens, env);
+    for (const t of r.gone) await env.DB.prepare("DELETE FROM push_tokens WHERE token=?").bind(t).run();
+  } catch (e) { console.error("silent push", e); }
+}
+
+// ---- سجل العمليات ----
+async function audit(env, action, name) {
+  await env.DB.prepare("INSERT INTO audit_log(ts,action,name) VALUES(?,?,?)")
+    .bind(Date.now(), action, (name || "").toString().slice(0, 40)).run();
+}
+async function licName(env, id) {
+  const r = await env.DB.prepare("SELECT name FROM licenses WHERE id=?").bind((id || "").toString()).first();
+  return r ? r.name : "";
+}
+
+// ---- حدود المحاولات (حسب الشبكة) ----
+const ipOf = (request) => request.headers.get("cf-connecting-ip") || "";
+async function countEvents(env, key, windowMs) {
+  const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM rate_events WHERE key=? AND ts>?")
+    .bind(key, Date.now() - windowMs).first();
+  return (row && row.n) || 0;
+}
+async function addEvent(env, key) {
+  await env.DB.prepare("INSERT INTO rate_events(key,ts) VALUES(?,?)").bind(key, Date.now()).run();
+  // تنظيف القديم (أقدم من يوم)
+  await env.DB.prepare("DELETE FROM rate_events WHERE ts<?").bind(Date.now() - 86400000).run();
+}
+const LOGIN_MAX = 5, LOGIN_WINDOW = 15 * 60 * 1000;
+const REQUEST_MAX = 3, REQUEST_WINDOW = 60 * 60 * 1000;
 
 // إشعار الترحيب عند التفعيل — إشعار واحد، مرة واحدة فقط لكل حساب
 async function sendWelcome(env, lic) {
@@ -115,6 +162,12 @@ async function ensureSchema(env) {
   await env.DB.prepare(
     "CREATE TABLE IF NOT EXISTS push_tokens (token TEXT PRIMARY KEY, license_id TEXT, device TEXT, updated_at INTEGER)"
   ).run();
+  // سجل العمليات + أحداث حدود المحاولات
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER, action TEXT, name TEXT)"
+  ).run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS rate_events (key TEXT, ts INTEGER)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS rate_events_key ON rate_events(key, ts)").run();
   schemaReady = true;
 }
 
@@ -152,15 +205,23 @@ async function api(request, env, url) {
 
   // تسجيل دخول المالك
   if (path === "/api/login" && request.method === "POST") {
+    // ٥ محاولات غلط من نفس الشبكة = قفل ربع ساعة
+    const failKey = "login:" + ipOf(request);
+    if ((await countEvents(env, failKey, LOGIN_WINDOW)) >= LOGIN_MAX)
+      return json({ error: "محاولات كثيرة، جرّب بعد ربع ساعة", locked: true }, 429);
     const salt = await meta(env, "pw_salt"), hash = await meta(env, "pw_hash");
-    if (!salt || !(await L.verifyPassword(body.password || "", salt, hash)))
+    if (!salt || !(await L.verifyPassword(body.password || "", salt, hash))) {
+      await addEvent(env, failKey);
       return json({ error: "كلمة المرور غير صحيحة" }, 401);
+    }
     // التحقق بخطوتين (إن كان مفعّلاً)
     if ((await meta(env, "totp_enabled")) === "1") {
       const code = (body.code || "").toString().trim();
       if (!code) return json({ error: "أدخل رمز التحقق من تطبيق المصادقة", need2fa: true }, 401);
-      if (!(await L.verifyTotp(await meta(env, "totp_secret"), code)))
+      if (!(await L.verifyTotp(await meta(env, "totp_secret"), code))) {
+        await addEvent(env, failKey);
         return json({ error: "رمز التحقق غير صحيح", need2fa: true }, 401);
+      }
     }
     return json({ token: await L.makeSession(await meta(env, "session_secret")) });
   }
@@ -179,6 +240,11 @@ async function api(request, env, url) {
         .bind(name, version, existing.id).run();
       return json({ ok: true, id: existing.id, status: existing.status }, 200, cors);
     }
+    // ٣ طلبات جديدة بالساعة من نفس الشبكة كحد أقصى
+    const reqKey = "request:" + ipOf(request);
+    if ((await countEvents(env, reqKey, REQUEST_WINDOW)) >= REQUEST_MAX)
+      return json({ error: "طلبات كثيرة، جرّب بعد ساعة" }, 429, cors);
+    await addEvent(env, reqKey);
     const id = L.randomId(9);
     const wmRow = await env.DB.prepare("SELECT COUNT(*) AS n FROM licenses").first();
     const watermark = (wmRow.n || 0) + 1;
@@ -263,6 +329,7 @@ async function api(request, env, url) {
     await setMeta(env, "totp_secret", pending);
     await setMeta(env, "totp_enabled", "1");
     await setMeta(env, "totp_pending", "");
+    await audit(env, "2fa_on", "");
     return json({ ok: true });
   }
   // ---- إشعارات APNs (خارج التطبيق) ----
@@ -301,6 +368,7 @@ async function api(request, env, url) {
       return json({ error: "الرمز غير صحيح" }, 400);
     await setMeta(env, "totp_enabled", "0");
     await setMeta(env, "totp_secret", "");
+    await audit(env, "2fa_off", "");
     return json({ ok: true });
   }
 
@@ -317,7 +385,33 @@ async function api(request, env, url) {
       stats: { total: results.length, active, revoked, pending },
       pushConfigured: Push.pushConfigured(env),
       notifyLicense: await meta(env, "notify_license"),
+      log: (await env.DB.prepare("SELECT ts,action,name FROM audit_log ORDER BY id DESC LIMIT 6").all()).results,
     });
+  }
+
+  // سجل العمليات كامل (آخر ٢٠٠)
+  if (path === "/api/log" && request.method === "GET") {
+    const { results } = await env.DB.prepare("SELECT ts,action,name FROM audit_log ORDER BY id DESC LIMIT 200").all();
+    return json({ log: results });
+  }
+
+  // تغيير كلمة المرور: يطلّع كل الأجهزة (سر جلسات جديد) ويرجع جلسة جديدة لهذا الجهاز
+  if (path === "/api/password" && request.method === "POST") {
+    const salt = await meta(env, "pw_salt"), hash = await meta(env, "pw_hash");
+    if (!(await L.verifyPassword((body.current || "").toString(), salt, hash)))
+      return json({ error: "كلمة المرور الحالية غير صحيحة" }, 400);
+    if ((await meta(env, "totp_enabled")) === "1" &&
+        !(await L.verifyTotp(await meta(env, "totp_secret"), (body.code || "").toString().trim())))
+      return json({ error: "رمز التحقق غير صحيح" }, 400);
+    const next = (body.next || "").toString();
+    if (next.length < 8) return json({ error: "كلمة المرور قصيرة (8 أحرف على الأقل)" }, 400);
+    const pw = await L.hashPassword(next);
+    await setMeta(env, "pw_salt", pw.salt);
+    await setMeta(env, "pw_hash", pw.hash);
+    const secret = L.randomId(32);
+    await setMeta(env, "session_secret", secret);
+    await audit(env, "password", "");
+    return json({ ok: true, token: await L.makeSession(secret) });
   }
 
   // إصدار ترخيص جديد
@@ -368,26 +462,38 @@ async function api(request, env, url) {
       .bind(now, lic.id).run();
     // إشعار الترحيب (إن وُجد توكن الآن)، وإلا يُرسل تلقائيًا أول ما يسجّل الجهاز توكنه
     const pushed = await sendWelcome(env, { id: lic.id, name: lic.name, welcomed: 0 });
+    await audit(env, "approve", lic.name);
+    await silentRecheck(env, await tokensFor(env, lic.id));
     return json({ ok: true, pushed });
   }
 
   // رفض طلب تفعيل: حذف السجل (يقدر يرسل طلب جديد من نفس الجهاز)
   if (path === "/api/reject" && request.method === "POST") {
+    const name = await licName(env, body.id), tokens = await tokensFor(env, body.id);
     await env.DB.prepare("DELETE FROM licenses WHERE id=?").bind(body.id || "").run();
+    await audit(env, "reject", name);
+    await silentRecheck(env, tokens);
     return json({ ok: true });
   }
 
   // إيقاف / تفعيل / حذف
   if (path === "/api/revoke" && request.method === "POST") {
     await env.DB.prepare("UPDATE licenses SET status='revoked' WHERE id=?").bind(body.id).run();
+    await audit(env, "revoke", await licName(env, body.id));
+    await silentRecheck(env, await tokensFor(env, body.id));
     return json({ ok: true });
   }
   if (path === "/api/enable" && request.method === "POST") {
     await env.DB.prepare("UPDATE licenses SET status='active' WHERE id=?").bind(body.id).run();
+    await audit(env, "enable", await licName(env, body.id));
+    await silentRecheck(env, await tokensFor(env, body.id));
     return json({ ok: true });
   }
   if (path === "/api/license" && request.method === "DELETE") {
+    const name = await licName(env, body.id), tokens = await tokensFor(env, body.id);
     await env.DB.prepare("DELETE FROM licenses WHERE id=?").bind(body.id).run();
+    await audit(env, "delete", name);
+    await silentRecheck(env, tokens);
     return json({ ok: true });
   }
   if (path === "/api/rename" && request.method === "POST") {

@@ -49,14 +49,15 @@ export function pushConfigured(env) {
 
 // ---- إرسال إشعار لجهاز واحد ----
 // يُرجع: { ok } أو { ok:false, status, reason, gone } (gone = التوكن لم يعد صالحًا فنحذفه)
-async function sendOne(token, deviceToken, body, env) {
+async function sendOne(token, deviceToken, body, env, silent = false) {
   const res = await fetch(`${APNS_HOST}/3/device/${deviceToken}`, {
     method: "POST",
     headers: {
       authorization: "bearer " + token,
       "apns-topic": env.APNS_TOPIC,
-      "apns-push-type": "alert",
-      "apns-priority": "10",
+      // الصامت: background بأولوية 5 (شرط Apple)، والعادي: alert بأولوية 10
+      "apns-push-type": silent ? "background" : "alert",
+      "apns-priority": silent ? "5" : "10",
       "content-type": "application/json",
     },
     body: JSON.stringify(body),
@@ -81,6 +82,26 @@ export async function sendToAll(deviceTokens, { title, body: text }, env) {
     const batch = deviceTokens.slice(i, i + 20);
     const results = await Promise.all(
       batch.map((dt) => sendOne(providerToken, dt, payload, env).catch(() => ({ ok: false })))
+    );
+    results.forEach((r, j) => {
+      if (r.ok) sent++;
+      else { failed++; if (r.gone) gone.push(batch[j]); }
+    });
+  }
+  return { sent, failed, gone };
+}
+
+// ---- إشعار صامت (بدون صوت ولا نص): يوقظ التطبيق ليفحص حالة الحساب ----
+export async function sendSilent(deviceTokens, env) {
+  if (!deviceTokens.length) return { sent: 0, failed: 0, gone: [] };
+  const providerToken = await makeProviderToken(env);
+  const payload = { aps: { "content-available": 1 }, aecgpt: "recheck" };
+  let sent = 0, failed = 0;
+  const gone = [];
+  for (let i = 0; i < deviceTokens.length; i += 20) {
+    const batch = deviceTokens.slice(i, i + 20);
+    const results = await Promise.all(
+      batch.map((dt) => sendOne(providerToken, dt, payload, env, true).catch(() => ({ ok: false })))
     );
     results.forEach((r, j) => {
       if (r.ok) sent++;

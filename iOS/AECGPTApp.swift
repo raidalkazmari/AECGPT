@@ -8,9 +8,11 @@ struct AECGPTApp: App {
     // يُنشأ بعد أن يجهز iOS التطبيق، وليس في أول لحظة من التشغيل
     @StateObject private var bridge = PhoneBridge()
     @Environment(\.scenePhase) private var scenePhase
-    // شاشة البداية/التنبيه تظهر أول ما يُفتح التطبيق
-    @State private var showIntro = true
+    // شاشة البداية/التنبيه: تظهر عند كل فتح للتطبيق لين يسجّل دخوله في ChatGPT
+    @State private var showIntro = false
     @State private var wentToBackground = false
+    /// فحص حالة الحساب كل دقيقة والتطبيق مفتوح (إيقاف/حذف من اللوحة يوصل بسرعة)
+    private let statusTimer = Timer.publish(every: 60, on: .main, in: .common).autoconnect()
 
     init() {
         // الاتصال بالساعة يبدأ فورًا، حتى لو شغّلت الساعة التطبيق في الخلفية
@@ -34,12 +36,16 @@ struct AECGPTApp: App {
                     ActivationView()
                 }
             }
+            .task { await evaluateIntro() }
+            .onReceive(statusTimer) { _ in
+                if scenePhase == .active { Activation.shared.checkInIfDue() }
+            }
             .onChange(of: scenePhase) { phase in
-                // رجع التطبيق من الخلفية = فتحة جديدة، فتظهر شاشة البداية مرة ثانية
+                // رجع التطبيق من الخلفية = فتحة جديدة، فتظهر شاشة البداية إذا ما سجّل دخوله
                 if phase == .background { wentToBackground = true }
                 if phase == .active && wentToBackground {
                     wentToBackground = false
-                    showIntro = true
+                    Task { await evaluateIntro() }
                 }
                 if phase == .active {
                     Activation.shared.checkInIfDue()
@@ -47,6 +53,26 @@ struct AECGPTApp: App {
                     bridge.ensureLoadedIfActive()
                 }
             }
+        }
+    }
+}
+
+extension AECGPTApp {
+    /// تظهر شاشة البداية فقط إذا ما فيه تسجيل دخول في ChatGPT داخل التطبيق
+    @MainActor
+    func evaluateIntro() async {
+        let loggedIn = await Self.chatGPTLoggedIn()
+        withAnimation(.easeOut(duration: 0.25)) { showIntro = !loggedIn }
+    }
+
+    /// كوكي جلسة ChatGPT موجودة = مسجّل دخول
+    @MainActor
+    static func chatGPTLoggedIn() async -> Bool {
+        let cookies = await WKWebsiteDataStore.default().httpCookieStore.allCookies()
+        return cookies.contains {
+            $0.domain.hasSuffix("chatgpt.com")
+                && $0.name.hasPrefix("__Secure-next-auth.session-token")
+                && ($0.expiresDate ?? .distantFuture) > Date()
         }
     }
 }

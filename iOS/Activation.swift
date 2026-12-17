@@ -118,7 +118,8 @@ final class Activation: ObservableObject {
     func checkInIfDue() {
         guard FriendsConfig.activationRequired, stage != .onboarding else { return }
         // غير المفعّل (انتظار/موقوف) يُفحص بسرعة ليتحدّث أول ما يوافق صاحب التطبيق
-        let interval: TimeInterval = stage == .active ? 3600 : 5
+        // المفعّل يُفحص كل دقيقة (والإشعار الصامت يحدّثه فورًا)
+        let interval: TimeInterval = stage == .active ? 55 : 5
         guard Date().timeIntervalSince(lastCheck) > interval else { return }
         Task { await checkIn(force: false) }
     }

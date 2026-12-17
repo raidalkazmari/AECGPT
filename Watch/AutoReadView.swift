@@ -3,7 +3,8 @@ import SwiftUI
 /// القراءة التلقائية: النص ينزل لحاله بسرعة ثابتة.
 /// - السرعة بالتاج (تنحفظ آخر سرعة)، وتطلع لحظة على الشاشة مثل ×1.5
 /// - ضغطة على الشاشة توقف، وضغطة ثانية تكمل
-/// - تنزل يدك (الشاشة تتعتّم): يوقف. ترفعها: يرجع سطرين ويعد ٣، ٢، ١ ويكمل
+/// - تنزل يدك (الشاشة تتعتّم): يكمل ينزل
+/// - تطفى الشاشة: يوقف، ولما ترفع يدك يكمل من نفس المكان بالضبط
 /// - يوقف لحاله في آخر الرد
 /// - بدون أي هزة
 struct AutoReadView: View {
@@ -12,7 +13,6 @@ struct AutoReadView: View {
     let failed: [String: String]
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.isLuminanceReduced) private var dimmed
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.chatTextSize) private var textSize
     @AppStorage("autoReadSpeed") private var speed: Double = 1.0
@@ -22,18 +22,16 @@ struct AutoReadView: View {
     @State private var viewport: CGFloat = 0
     @State private var running = true
     @State private var finished = false
-    @State private var countdown: Int?
-    @State private var resumeAfterWake = false
     @State private var showSpeed = false
-    @State private var countdownTask: Task<Void, Never>?
+    /// وقت آخر خطوة: الحركة تنحسب من الوقت الفعلي، فتكمل حتى لو الساعة بطّأت التحديث والشاشة خافتة
+    @State private var lastTick: Date?
     @State private var speedTask: Task<Void, Never>?
 
     private static let fps: Double = 30
     private let tick = Timer.publish(every: 1.0 / AutoReadView.fps, on: .main, in: .common).autoconnect()
 
-    /// الشاشة معتّمة أو التطبيق مو قدامك
-    private var asleep: Bool { dimmed || scenePhase != .active }
-    private var lineHeight: CGFloat { textSize * 1.5 }
+    /// الشاشة طافية (التطبيق في الخلفية)
+    private var asleep: Bool { scenePhase == .background }
     private var maxOffset: CGFloat { max(0, contentHeight - viewport) }
 
     var body: some View {
@@ -56,7 +54,6 @@ struct AutoReadView: View {
                 .offset(y: -offset)
                 .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
                 .clipped()
-                .opacity(asleep ? 0.45 : 1)
 
                 overlays
                     .frame(width: geo.size.width, height: geo.size.height)
@@ -72,11 +69,8 @@ struct AutoReadView: View {
                               sensitivity: .low, isContinuous: false, isHapticFeedbackEnabled: false)
         .onChange(of: speed) { _ in flashSpeed() }
         .onReceive(tick) { _ in step() }
-        .onChange(of: asleep) { sleepChanged($0) }
-        .onDisappear {
-            countdownTask?.cancel()
-            speedTask?.cancel()
-        }
+        .onChange(of: asleep) { _ in lastTick = nil }
+        .onDisappear { speedTask?.cancel() }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("إغلاق") { dismiss() }
@@ -89,14 +83,7 @@ struct AutoReadView: View {
     @ViewBuilder
     private var overlays: some View {
         ZStack {
-            if let countdown {
-                Text("\(countdown)")
-                    .font(WatchTheme.display(40))
-                    .foregroundStyle(WatchTheme.mint)
-                    .frame(width: 72, height: 72)
-                    .background(Circle().fill(Color.black.opacity(0.75)))
-                    .overlay(Circle().stroke(WatchTheme.mint.opacity(0.4), lineWidth: 1))
-            } else if asleep || (!running && !finished) {
+            if !running && !finished {
                 Image(systemName: "pause.fill")
                     .font(.system(size: 18, weight: .bold))
                     .foregroundStyle(.white)
@@ -138,9 +125,13 @@ struct AutoReadView: View {
     }
 
     private func step() {
-        guard running, !finished, countdown == nil, !asleep, contentHeight > 0 else { return }
+        let now = Date()
+        defer { lastTick = now }
+        guard running, !finished, !asleep, contentHeight > 0, let last = lastTick else { return }
+        // أقصى خطوة ١.٥ ثانية: بعد ما تطفى الشاشة يكمل من نفس المكان بدون قفزة
+        let elapsed = min(1.5, now.timeIntervalSince(last))
         let pointsPerSecond = 16 * CGFloat(speed) * (textSize / 14)
-        offset = min(maxOffset, offset + pointsPerSecond / CGFloat(Self.fps))
+        offset = min(maxOffset, offset + pointsPerSecond * CGFloat(elapsed))
         if offset >= maxOffset {
             finished = true
             running = false
@@ -149,42 +140,7 @@ struct AutoReadView: View {
 
     private func tapped() {
         guard !finished else { return }
-        if countdown != nil {
-            countdownTask?.cancel()
-            countdown = nil
-            running = false
-            return
-        }
         running.toggle()
-    }
-
-    private func sleepChanged(_ isAsleep: Bool) {
-        if isAsleep {
-            countdownTask?.cancel()
-            countdown = nil
-            if running && !finished {
-                resumeAfterWake = true
-                running = false
-            }
-        } else if resumeAfterWake {
-            resumeAfterWake = false
-            // نرجع سطرين عشان تتذكر وين كنت
-            offset = max(0, offset - lineHeight * 2)
-            startCountdown()
-        }
-    }
-
-    private func startCountdown() {
-        countdownTask?.cancel()
-        countdownTask = Task { @MainActor in
-            for n in [3, 2, 1] {
-                countdown = n
-                try? await Task.sleep(nanoseconds: 1_000_000_000)
-                if Task.isCancelled { return }
-            }
-            countdown = nil
-            running = true
-        }
     }
 
     private func restart() {

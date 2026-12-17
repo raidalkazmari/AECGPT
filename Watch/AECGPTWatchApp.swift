@@ -49,18 +49,6 @@ struct ChatView: View {
                             conversation
                         }
                     }
-                    // الشارة ثابتة فوق في الوسط، والمحادثة تنزل تحتها
-                    .safeAreaInset(edge: .top, spacing: 4) {
-                        StatusPill(text: statusText, connected: store.isConnected)
-                            .frame(maxWidth: .infinity)
-                            .padding(.bottom, 2)
-                            .background(
-                                LinearGradient(colors: [.black, .black, .black.opacity(0)],
-                                               startPoint: .top, endPoint: .bottom)
-                                    .padding(.bottom, -8)
-                                    .ignoresSafeArea(edges: .top)
-                            )
-                    }
                     .navigationTitle("")
                     .navigationBarTitleDisplayMode(.inline)
                 }
@@ -90,14 +78,27 @@ struct ChatView: View {
                             .id(message.id)
                     }
 
-                    // آخر المحادثة: رجوع سريع للأعلى — بنفس شكل أزرار التحكم
-                    Button {
-                        withAnimation { proxy.scrollTo("top", anchor: .top) }
-                    } label: {
-                        Label("للأعلى", systemImage: "arrow.up.to.line")
-                            .font(WatchTheme.sansBold(12))
+                    // آخر المحادثة: للأعلى يمين، وإغلاق التطبيق يسار — نفس أزرار التحكم ومحاذية لها
+                    HStack(spacing: 4) {
+                        Button {
+                            withAnimation { proxy.scrollTo("top", anchor: .top) }
+                        } label: {
+                            Image(systemName: "arrow.up.to.line")
+                        }
+                        .buttonStyle(TileButtonStyle())
+                        .accessibilityLabel("للأعلى")
+                        ForEach(0..<4, id: \.self) { _ in
+                            Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+                        }
+                        Button {
+                            exit(0)
+                        } label: {
+                            Image(systemName: "xmark")
+                        }
+                        .buttonStyle(TileButtonStyle())
+                        .accessibilityLabel("إغلاق التطبيق")
                     }
-                    .buttonStyle(TileButtonStyle())
+                    .font(.system(size: 13, weight: .semibold))
                     .padding(.top, 4)
                 }
                 .padding(.horizontal, 2)
@@ -131,11 +132,8 @@ struct ChatView: View {
         }
     }
 
-    /// القراءة التلقائية تبدأ من آخر سؤال لين آخر المحادثة
-    private var autoReadMessages: [ChatMessage] {
-        guard let start = messages.lastIndex(where: \.isUser) else { return messages }
-        return Array(messages[start...])
-    }
+    /// القراءة التلقائية تبدأ من أول المحادثة
+    private var autoReadMessages: [ChatMessage] { messages }
 
     private func jumpToLastQuestion(_ proxy: ScrollViewProxy) {
         guard let target = messages.last(where: \.isUser)?.id ?? messages.last?.id else { return }
@@ -151,6 +149,9 @@ struct ChatView: View {
     /// أعلى المحادثة: صف واحد — المحادثات، الأسئلة، تحديث، حجم الخط، القراءة التلقائية، لآخر الرد
     private func controls(_ proxy: ScrollViewProxy) -> some View {
         VStack(alignment: .leading, spacing: 8) {
+            // الحالة داخل المحتوى: تنزل مع الصفحة، فما تركب على الأزرار وقت التمرير
+            StatusPill(text: statusText, connected: store.isConnected)
+                .frame(maxWidth: .infinity)
             HStack(spacing: 4) {
                 NavigationLink {
                     ConversationList()
@@ -209,6 +210,8 @@ struct ChatView: View {
 
     private var emptyState: some View {
         VStack(spacing: 10) {
+            StatusPill(text: statusText, connected: store.isConnected)
+            Spacer(minLength: 0)
             if store.isConnected {
                 WatchOrbit(size: 105) {
                     ProgressView().tint(WatchTheme.mint).scaleEffect(1.3)
@@ -224,6 +227,7 @@ struct ChatView: View {
                     .font(WatchTheme.sansBold(12.5))
                     .multilineTextAlignment(.center)
             }
+            Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear { store.requestLatest() }

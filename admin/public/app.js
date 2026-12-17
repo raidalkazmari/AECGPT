@@ -16,6 +16,10 @@ const ICONS = {
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.4 3.6-5.2 6.5-5.2s5.5 1.8 6.5 5.2"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 15c1.6.8 2.6 2.4 3 5"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
   people: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 4v5"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
+  pause: '<path d="M9 6v12M15 6v12"/>',
+  play: '<path d="M8 5.5v13l10.5-6.5z"/>',
+  chev: '<path d="M15 6l-6 6 6 6"/>',
 };
 const icon = (name, cls = "") => `<svg class="ico ${cls}" viewBox="0 0 24 24">${ICONS[name] || ""}</svg>`;
 const tile = (name, kind = "", size = "") => `<div class="tile ${kind} ${size}">${icon(name)}</div>`;
@@ -75,7 +79,7 @@ async function api(path, method = "GET", body) {
   });
   if (res.status === 401 && TOKEN) { logout(); throw new Error("انتهت الجلسة"); }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error([data.error, data.detail].filter(Boolean).join(" · ") || "خطأ في الخادم");
+  if (!res.ok) throw new Error(data.error || "خطأ في الخادم");
   return data;
 }
 
@@ -219,7 +223,7 @@ let LATEST_VERSION = "";
 let NOTIFY_ID = "";
 async function load() {
   try {
-    const { licenses, stats, notifyLicense } = await api("/licenses");
+    const { licenses, stats, notifyLicense, log } = await api("/licenses");
     LICENSES = licenses;
     NOTIFY_ID = notifyLicense || "";
     LATEST_VERSION = latestVersion(licenses);
@@ -230,6 +234,7 @@ async function load() {
     drawRing(stats);
     renderRequests();
     render();
+    renderLog(log || []);
   } catch (e) { toast(e.message, "bad"); }
 }
 
@@ -448,7 +453,94 @@ function qrDataURL(text) {
   try { const qr = qrcode(0, "M"); qr.addData(text); qr.make(); return qr.createDataURL(5, 8); }
   catch { return ""; }
 }
+// ---- قائمة الأمان: التحقق بخطوتين + تغيير كلمة المرور ----
 async function openSecurity() {
+  let st;
+  try { st = await api("/2fa/status"); } catch (e) { return toast(e.message, "bad"); }
+  TWOFA_ON = !!st.enabled;
+  const opt = (id, name, title, sub) => `<button class="sec-opt" id="${id}">
+      <div class="tile xs">${icon(name)}</div>
+      <div class="sec-opt-text"><div class="sec-opt-title">${title}</div><div class="sec-opt-sub">${sub}</div></div>
+      ${icon("chev", "chev")}</button>`;
+  modal(`<div class="modal-head">${tile("shield", "", "sm")}<h3>الأمان</h3></div>
+    <div class="sec-opts">
+      ${opt("so-2fa", "shield", "التحقق بخطوتين", st.enabled ? "مُفعّل ✓" : "غير مُفعّل")}
+      ${opt("so-pw", "lock", "تغيير كلمة المرور", "يسجّل خروج كل الأجهزة")}
+    </div>
+    <div class="modal-actions one"><button class="btn btn-soft" onclick="closeModal()">إغلاق</button></div>`, "الأمان");
+  $("so-2fa").onclick = open2FA;
+  $("so-pw").onclick = openPassword;
+}
+let TWOFA_ON = false;
+
+function openPassword() {
+  modal(`<div class="modal-head">${tile("lock", "", "sm")}<h3>تغيير كلمة المرور</h3></div>
+    <div class="field center"><label for="pw-cur">كلمة المرور الحالية</label><input id="pw-cur" class="input center" type="password" autocomplete="current-password"></div>
+    <div class="field center"><label for="pw-new">كلمة المرور الجديدة</label><input id="pw-new" class="input center" type="password" autocomplete="new-password"></div>
+    <div class="field center"><label for="pw-new2">تأكيد كلمة المرور</label><input id="pw-new2" class="input center" type="password" autocomplete="new-password"></div>
+    ${TWOFA_ON ? `<div class="field center"><label for="pw-code">رمز التحقق</label><input id="pw-code" class="input center mono" inputmode="numeric" maxlength="6" placeholder="٦ أرقام"></div>` : ""}
+    <div class="modal-actions">
+      <button class="btn btn-primary" id="pw-save">حفظ</button>
+      <button class="btn btn-soft" onclick="closeModal()">إلغاء</button>
+    </div>
+    <div id="pw-err" class="error"></div>`, "تغيير كلمة المرور");
+  $("pw-save").onclick = async () => {
+    $("pw-err").textContent = "";
+    const next = $("pw-new").value;
+    if (next.length < 8) return ($("pw-err").textContent = "كلمة المرور قصيرة (8 أحرف على الأقل)");
+    if (next !== $("pw-new2").value) return ($("pw-err").textContent = "كلمتا المرور غير متطابقتين");
+    try {
+      const r = await api("/password", "POST", {
+        current: $("pw-cur").value, next, code: TWOFA_ON ? $("pw-code").value.trim() : "",
+      });
+      TOKEN = r.token; localStorage.setItem("aecgpt_token", TOKEN);
+      closeModal(); toast("تم تغيير كلمة المرور، وخرجت كل الأجهزة الثانية");
+      load();
+    } catch (e) { $("pw-err").textContent = e.message; }
+  };
+}
+
+// ---- سجل العمليات ----
+const LOG_KIND = {
+  approve: ["check", "", (n) => "فعّلت " + n],
+  enable: ["play", "", (n) => "أعدت تفعيل " + n],
+  revoke: ["pause", "gold", (n) => "أوقفت " + n],
+  reject: ["x", "red", (n) => "رفضت طلب " + n],
+  delete: ["trash", "red", (n) => "حذفت " + n],
+  password: ["lock", "", () => "غيّرت كلمة المرور"],
+  "2fa_on": ["shield", "", () => "فعّلت التحقق بخطوتين"],
+  "2fa_off": ["shield", "gold", () => "عطّلت التحقق بخطوتين"],
+};
+function logWhen(ms) {
+  const d = new Date(ms), now = new Date();
+  const time = d.toLocaleTimeString("ar-SA-u-nu-latn", { hour: "numeric", minute: "2-digit" });
+  if (d.toDateString() === now.toDateString()) return time;
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  if (d.toDateString() === y.toDateString()) return "أمس";
+  return d.toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "long" });
+}
+function logRows(list) {
+  if (!list.length) return `<div class="log-empty">ما فيه عمليات للحين</div>`;
+  return list.map((e) => {
+    const k = LOG_KIND[e.action] || ["check", "", () => e.action];
+    const name = (e.name || "").trim() || "بدون اسم";
+    return `<div class="log-row"><div class="log-ico ${k[1]}">${icon(k[0])}</div>
+      <div class="log-text">${esc(k[2](name))}</div><div class="log-when">${logWhen(e.ts)}</div></div>`;
+  }).join("");
+}
+function renderLog(list) {
+  $("log-card").classList.remove("hidden");
+  $("log-list").innerHTML = logRows(list);
+}
+async function openLog() {
+  let r;
+  try { r = await api("/log"); } catch (e) { return toast(e.message, "bad"); }
+  modal(`<div class="modal-head"><h3>سجل العمليات</h3></div>
+    <div class="log-list">${logRows(r.log || [])}</div>
+    <div class="modal-actions one"><button class="btn btn-soft" onclick="closeModal()">إغلاق</button></div>`, "سجل العمليات");
+}
+
+async function open2FA() {
   let st;
   try { st = await api("/2fa/status"); } catch (e) { return toast(e.message, "bad"); }
   if (st.enabled) {
@@ -496,4 +588,4 @@ async function openSecurity() {
 window.copyText = copyText; window.showApp = showApp; window.showPubkey = showPubkey;
 window.logout = logout; window.setStatus = setStatus;
 window.del = del; window.editLic = editLic; window.closeModal = closeModal;
-window.openSecurity = openSecurity;
+window.openSecurity = openSecurity; window.openLog = openLog;
