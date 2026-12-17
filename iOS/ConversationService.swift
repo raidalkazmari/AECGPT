@@ -162,7 +162,7 @@ final class ConversationService {
         // قفل قبل التفعيل: لا قراءة من الحساب ولا إرسال للساعة
         guard Activation.shared.isActivated else { WatchLink.shared.sendGate(kind: WatchLink.gateKind()); return }
         var task: UIBackgroundTaskIdentifier = .invalid
-        task = UIApplication.shared.beginBackgroundTask(withName: "AECGPT.conversation") {
+        task = UIApplication.shared.beginBackgroundTask(withName: "AboFahad.conversation") {
             UIApplication.shared.endBackgroundTask(task)
             task = .invalid
         }

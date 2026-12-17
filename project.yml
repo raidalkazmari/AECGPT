@@ -1,5 +1,5 @@
 # ملف إعداد المشروع. GitHub يحوّله تلقائيًا إلى مشروع Xcode (عبر XcodeGen).
-name: AECGPT
+name: AboFahad
 
 options:
   bundleIdPrefix: com.aecgpt
@@ -16,7 +16,7 @@ settings:
     ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 
 targets:
-  AECGPT:
+  AboFahad:
     type: application
     platform: iOS
     sources:
@@ -29,7 +29,7 @@ targets:
     info:
       path: iOS/Info.plist
       properties:
-        CFBundleDisplayName: AECGPT
+        CFBundleDisplayName: AboFahad
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
@@ -54,7 +54,7 @@ targets:
           - ThmanyahSans-Black.otf
           - ThmanyahSerifDisplay-Black.otf
     entitlements:
-      path: iOS/AECGPT.entitlements
+      path: iOS/AboFahad.entitlements
       properties:
         aps-environment: production
     settings:
@@ -63,7 +63,7 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
     dependencies:
       # تطبيق الساعة مدمج داخل تطبيق الجوال، فيُثبَّت معه تلقائيًا
-      - target: AECGPTWatch
+      - target: AboFahadWatch
         embed: true
         codeSign: false
         copy:
@@ -71,7 +71,7 @@ targets:
           subpath: $(CONTENTS_FOLDER_PATH)/Watch
     scheme: {}
 
-  AECGPTWatch:
+  AboFahadWatch:
     type: application
     platform: watchOS
     sources:
@@ -80,7 +80,7 @@ targets:
     info:
       path: Watch/Info.plist
       properties:
-        CFBundleDisplayName: AECGPT
+        CFBundleDisplayName: AboFahad
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         WKApplication: true

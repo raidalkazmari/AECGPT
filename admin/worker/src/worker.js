@@ -1,4 +1,4 @@
-// AECGPT — خادم التراخيص (Cloudflare Worker + D1)
+// AboFahad — خادم التراخيص (Cloudflare Worker + D1)
 // يخدم لوحة التحكم (ملفات public) و واجهة API على /api/*
 import * as L from "./license.js";
 import * as Push from "./push.js";
@@ -132,7 +132,7 @@ async function announceUpdate(env, ownerId, version) {
   for (const l of targets) tokens = tokens.concat(await tokensFor(env, l.id));
   tokens = [...new Set(tokens)];
   if (tokens.length) {
-    const r = await Push.sendToAll(tokens, { title: "AECGPT", body: "يرجى تحديث التطبيق من TestFlight" }, env);
+    const r = await Push.sendToAll(tokens, { title: "AboFahad", body: "يرجى تحديث التطبيق من TestFlight" }, env);
     await dropTokens(env, r.gone);
   }
   await audit(env, "update", version);
@@ -168,7 +168,7 @@ async function sendWelcome(env, lic) {
   if (!Push.pushConfigured(env) || !lic || lic.welcomed) return 0;
   const name = (lic.name || "").trim();
   const msgs = [
-    { title: "مرحبا " + name, body: "تم تفعيل حسابك .. سجّل حسابك في ChatGPT داخل AECGPT." },
+    { title: "مرحبا " + name, body: "تم تفعيل حسابك .. سجّل حسابك في ChatGPT داخل AboFahad." },
   ];
   let sent = 0;
   for (const m of msgs) {
@@ -372,8 +372,8 @@ async function api(request, env, url) {
   if (path === "/api/2fa/setup" && request.method === "POST") {
     const secret = L.totpSecret();
     await setMeta(env, "totp_pending", secret);
-    const label = encodeURIComponent("AECGPT:AboFahad");
-    const otpauth = `otpauth://totp/${label}?secret=${secret}&issuer=AECGPT&algorithm=SHA1&digits=6&period=30`;
+    const label = encodeURIComponent("AboFahad:Admin");
+    const otpauth = `otpauth://totp/${label}?secret=${secret}&issuer=AboFahad&algorithm=SHA1&digits=6&period=30`;
     return json({ secret, otpauth });
   }
   if (path === "/api/2fa/enable" && request.method === "POST") {
@@ -394,7 +394,7 @@ async function api(request, env, url) {
     const row = await env.DB.prepare(`SELECT COUNT(*) AS n FROM push_tokens AS t WHERE ${LINKED_ACTIVE}`).first();
     return json({ devices: (row && row.n) || 0, configured: Push.pushConfigured(env) });
   }
-  // إشعار للجميع — العنوان ثابت AECGPT دائمًا (نتجاهل أي عنوان من الواجهة)
+  // إشعار للجميع — العنوان ثابت AboFahad دائمًا (نتجاهل أي عنوان من الواجهة)
   if (path === "/api/push/send" && request.method === "POST") {
     if (!Push.pushConfigured(env))
       return json({ error: "إعدادات APNs ناقصة في الخادم (المفتاح/المعرّفات)" }, 400);
@@ -404,19 +404,19 @@ async function api(request, env, url) {
     const { results } = await env.DB.prepare(`SELECT token FROM push_tokens AS t WHERE ${LINKED_ACTIVE}`).all();
     const tokens = results.map((r) => r.token);
     if (!tokens.length) return json({ ok: true, sent: 0, failed: 0, devices: 0 });
-    const r = await Push.sendToAll(tokens, { title: "AECGPT", body: text }, env);
+    const r = await Push.sendToAll(tokens, { title: "AboFahad", body: text }, env);
     for (const t of r.gone) {
       await env.DB.prepare("DELETE FROM push_tokens WHERE token=?").bind(t).run();
     }
     return json({ ok: true, sent: r.sent, failed: r.failed, removed: r.gone.length });
   }
 
-  // إشعار لصديق واحد (ذكّره بالتحديث) — العنوان ثابت AECGPT
+  // إشعار لصديق واحد (ذكّره بالتحديث) — العنوان ثابت AboFahad
   if (path === "/api/push/one" && request.method === "POST") {
     if (!Push.pushConfigured(env))
       return json({ error: "إعدادات APNs ناقصة في الخادم (المفتاح/المعرّفات)" }, 400);
     const text = (body.body || "").toString().trim() || "يرجى تحديث التطبيق من TestFlight";
-    const r = await sendToLicense(env, body.id, { title: "AECGPT", body: text });
+    const r = await sendToLicense(env, body.id, { title: "AboFahad", body: text });
     return json({ ok: true, sent: r.sent, failed: r.failed, devices: r.devices });
   }
 

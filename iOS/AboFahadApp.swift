@@ -2,7 +2,7 @@ import SwiftUI
 import WebKit
 
 @main
-struct AECGPTApp: App {
+struct AboFahadApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var activation = Activation.shared
     // يُنشأ بعد أن يجهز iOS التطبيق، وليس في أول لحظة من التشغيل
@@ -57,7 +57,7 @@ struct AECGPTApp: App {
     }
 }
 
-extension AECGPTApp {
+extension AboFahadApp {
     /// تظهر شاشة البداية فقط إذا ما فيه تسجيل دخول في ChatGPT داخل التطبيق
     @MainActor
     func evaluateIntro() async {

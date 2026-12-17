@@ -1,6 +1,8 @@
-// لوحة تحكم AECGPT — واجهة المالك
+// لوحة تحكم AboFahad — واجهة المالك
 const $ = (id) => document.getElementById(id);
-let TOKEN = localStorage.getItem("aecgpt_token") || "";
+// مفتاح الجلسة (ننقل القديم aecgpt_token مرة وحدة)
+let TOKEN = localStorage.getItem("abofahad_token") || localStorage.getItem("aecgpt_token") || "";
+try { if (TOKEN) localStorage.setItem("abofahad_token", TOKEN); localStorage.removeItem("aecgpt_token"); } catch (e) {}
 let LICENSES = [];
 let FILTER = "all";
 let QUERY = "";
@@ -38,7 +40,7 @@ function orbitRings(size) {
 function drawArt() {
   document.querySelectorAll(".orbit").forEach((o) => {
     const size = o.classList.contains("big") ? 260 : 220;
-    const center = o.dataset.logo ? `<img class="orbit-logo" src="icon.png" alt="شعار AECGPT">` : tile(o.dataset.icon);
+    const center = o.dataset.logo ? `<img class="orbit-logo" src="icon.png" alt="شعار AboFahad">` : tile(o.dataset.icon);
     o.innerHTML = orbitRings(size) + `<div class="center">${center}</div>`;
   });
   let lines = "";
@@ -110,7 +112,7 @@ async function showPubkey() {
   } catch { toast("تعذّر جلب المفتاح", "bad"); }
 }
 function logout() {
-  TOKEN = ""; localStorage.removeItem("aecgpt_token");
+  TOKEN = ""; localStorage.removeItem("abofahad_token");
   show("login");
 }
 
@@ -137,7 +139,7 @@ $("setup-btn").onclick = async () => {
     const r = await api("/setup", "POST", { password: pw });
     $("pubkey-val").textContent = r.publicKey;
     const login = await api("/login", "POST", { password: pw });
-    TOKEN = login.token; localStorage.setItem("aecgpt_token", TOKEN);
+    TOKEN = login.token; localStorage.setItem("abofahad_token", TOKEN);
     show("pubkey-screen");
   } catch (e) { $("setup-err").textContent = e.message; }
 };
@@ -166,14 +168,14 @@ async function doLogin() {
       $("login-err").textContent = data.error || "خطأ في الدخول";
       return;
     }
-    TOKEN = data.token; localStorage.setItem("aecgpt_token", TOKEN);
+    TOKEN = data.token; localStorage.setItem("abofahad_token", TOKEN);
     $("login-pw").value = ""; $("login-2fa").value = "";
     $("login-2fa").classList.add("hidden");
     showApp();
   } catch (e) { $("login-err").textContent = "تعذّر الوصول للخادم"; }
 }
 
-// ---- إشعار للجميع (APNs) — العنوان ثابت AECGPT ----
+// ---- إشعار للجميع (APNs) — العنوان ثابت AboFahad ----
 async function loadPushInfo() {
   try {
     const r = await api("/push/count");
@@ -493,7 +495,7 @@ function openPassword() {
       const r = await api("/password", "POST", {
         current: $("pw-cur").value, next, code: TWOFA_ON ? $("pw-code").value.trim() : "",
       });
-      TOKEN = r.token; localStorage.setItem("aecgpt_token", TOKEN);
+      TOKEN = r.token; localStorage.setItem("abofahad_token", TOKEN);
       closeModal(); toast("تم تغيير كلمة المرور، وخرجت كل الأجهزة الثانية");
       load();
     } catch (e) { $("pw-err").textContent = e.message; }

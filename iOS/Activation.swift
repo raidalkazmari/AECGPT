@@ -2,8 +2,8 @@ import UIKit
 import CryptoKit
 
 extension Notification.Name {
-    static let aecgptActivated = Notification.Name("aecgptActivated")
-    static let aecgptDeactivated = Notification.Name("aecgptDeactivated")
+    static let abofahadActivated = Notification.Name("abofahadActivated")
+    static let abofahadDeactivated = Notification.Name("abofahadDeactivated")
 }
 
 /// تفعيل نسخة الأصدقاء — بنظام الموافقة (بدون أكواد):
@@ -32,6 +32,7 @@ final class Activation: ObservableObject {
     /// التطبيق مفتوح فقط عند التفعيل
     var isActivated: Bool { stage == .active }
 
+    // ⚠️ أسماء داخلية قديمة (من اسم التطبيق السابق) — لا تغيّرها: عليها تفعيل الأجهزة الحالية
     private let stageKey = "aecgpt.stage"
     private let idKey = "aecgpt.license.id"
     private let nameKey = "aecgpt.friend.name"
@@ -160,10 +161,10 @@ final class Activation: ObservableObject {
         stage = new
         UserDefaults.standard.set(new.rawValue, forKey: stageKey)
         if new == .active {
-            NotificationCenter.default.post(name: .aecgptActivated, object: nil)
+            NotificationCenter.default.post(name: .abofahadActivated, object: nil)
         } else if was == .active || was == .onboarding || new == .suspended || new == .deleted {
             // أبلغ الجسر بنوع القفل ليعرضه على الساعة بشكل صحيح
-            NotificationCenter.default.post(name: .aecgptDeactivated, object: nil,
+            NotificationCenter.default.post(name: .abofahadDeactivated, object: nil,
                                             userInfo: ["kind": new.rawValue])
         }
     }

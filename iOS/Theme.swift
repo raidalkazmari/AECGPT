@@ -130,10 +130,11 @@ struct BrandHeader: View {
                 .frame(width: 34, height: 34)
                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(.white.opacity(0.10), lineWidth: 1))
-            Text("AECGPT")
-                .font(Theme.sans(16, .black))
-                .tracking(2)
-                .foregroundStyle(Color(hex: 0xDCE8E4))
+            Image("Wordmark")
+                .resizable().scaledToFit()
+                .frame(height: 13)
+                .opacity(0.9)
+                .accessibilityLabel("AboFahad")
         }
     }
 }

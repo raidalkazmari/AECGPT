@@ -28,7 +28,7 @@ final class PhoneBridge: NSObject, ObservableObject {
                                                   injectionTime: .atDocumentEnd,
                                                   forMainFrameOnly: true))
         }
-        controller.add(handler, name: "aecgpt")
+        controller.add(handler, name: "abofahad")
 
         let config = WKWebViewConfiguration()
         config.userContentController = controller
@@ -55,9 +55,9 @@ final class PhoneBridge: NSObject, ObservableObject {
         NotificationCenter.default.addObserver(self, selector: #selector(willEnterForeground),
                                                name: UIApplication.willEnterForegroundNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onActivated),
-                                               name: .aecgptActivated, object: nil)
+                                               name: .abofahadActivated, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onDeactivated),
-                                               name: .aecgptDeactivated, object: nil)
+                                               name: .abofahadDeactivated, object: nil)
 
         // لا نحمّل ChatGPT ولا نفتح تسجيل الدخول قبل التفعيل
         if Activation.shared.isActivated { loadStart() }
@@ -225,7 +225,7 @@ final class PhoneBridge: NSObject, ObservableObject {
     @objc private func didEnterBackground() {
         WatchLink.shared.resend()
         guard backgroundTask == .invalid else { return }
-        backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "AECGPT.sync") { [weak self] in
+        backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "AboFahad.sync") { [weak self] in
             Task { @MainActor in self?.endBackgroundTask() }
         }
     }

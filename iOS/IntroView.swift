@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// شاشة البداية/التنبيه (مقترح ٢): الشعار داخل المدارات وتحته AECGPT،
+/// شاشة البداية/التنبيه (مقترح ٢): الشعار داخل المدارات وتحته AboFahad،
 /// وبطاقة التنبيه الذهبية في النص بين الاسم وزر الإغلاق.
 struct IntroView: View {
     var onClose: () -> Void
@@ -20,10 +20,11 @@ struct IntroView: View {
                             .overlay(RoundedRectangle(cornerRadius: 34, style: .continuous).stroke(.white.opacity(0.12), lineWidth: 1))
                             .shadow(color: .black.opacity(0.55), radius: 25, y: 24)
                     }
-                    Text("AECGPT")
-                        .font(Theme.sans(42, .black))
-                        .tracking(3)
-                        .foregroundStyle(Theme.text)
+                    Image("Wordmark")
+                        .resizable().scaledToFit()
+                        .frame(height: 30)
+                        .accessibilityLabel("AboFahad")
+                        .padding(.top, 8)
                 }
                 .padding(.top, 16)
 
@@ -77,7 +78,7 @@ struct IntroView: View {
                 .padding(.top, 12)
 
             // سطر واحد: يصغر الخط شوي لو ضاق العرض
-            Text("لا تحذف AECGPT فهو الذي ينقل المحادثات إلى الساعة")
+            Text("لا تحذف AboFahad فهو الذي ينقل المحادثات إلى الساعة")
                 .font(Theme.sans(13.5, .bold))
                 .foregroundStyle(Color(hex: 0xC7AE83))
                 .lineLimit(1)
