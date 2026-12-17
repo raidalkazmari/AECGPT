@@ -510,6 +510,7 @@ const LOG_KIND = {
   password: ["lock", "", () => "غيّرت كلمة المرور"],
   "2fa_on": ["shield", "", () => "فعّلت التحقق بخطوتين"],
   "2fa_off": ["shield", "gold", () => "عطّلت التحقق بخطوتين"],
+  update: ["bell", "", (v) => "أُرسل تنبيه التحديث v" + v],
 };
 function logWhen(ms) {
   const d = new Date(ms), now = new Date();

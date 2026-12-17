@@ -104,6 +104,40 @@ async function dropTokens(env, tokens) {
   for (const t of tokens) await env.DB.prepare("DELETE FROM push_tokens WHERE token=?").bind(t).run();
 }
 
+// مقارنة إصدارين مثل 1.0.12 و 1.0.9 (الفاضي = أقدم شي)
+function cmpVersion(a, b) {
+  const pa = (a || "").split(".").map((n) => parseInt(n, 10) || 0);
+  const pb = (b || "").split(".").map((n) => parseInt(n, 10) || 0);
+  if (!a) return b ? -1 : 0;
+  if (!b) return 1;
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] || 0) - (pb[i] || 0);
+    if (d) return d < 0 ? -1 : 1;
+  }
+  return 0;
+}
+
+// جهاز المالك تحدّث لإصدار جديد → تنبيه التحديث للمفعّلين اللي إصدارهم أقدم (مرة وحدة لكل إصدار)
+async function announceUpdate(env, ownerId, version) {
+  if (!version) return;
+  const last = await meta(env, "announced_version");
+  if (last && cmpVersion(version, last) <= 0) return;
+  await setMeta(env, "announced_version", version);
+  // أول مرة بعد التشغيل: نسجّل الإصدار الحالي بس، بدون إرسال
+  if (!last || !Push.pushConfigured(env)) return;
+  const { results } = await env.DB.prepare("SELECT id,version FROM licenses WHERE status='active' AND id<>?")
+    .bind(ownerId).all();
+  const targets = results.filter((l) => cmpVersion(l.version, version) < 0);
+  let tokens = [];
+  for (const l of targets) tokens = tokens.concat(await tokensFor(env, l.id));
+  tokens = [...new Set(tokens)];
+  if (tokens.length) {
+    const r = await Push.sendToAll(tokens, { title: "AECGPT", body: "يرجى تحديث التطبيق من TestFlight" }, env);
+    await dropTokens(env, r.gone);
+  }
+  await audit(env, "update", version);
+}
+
 // ---- سجل العمليات ----
 async function audit(env, action, name) {
   await env.DB.prepare("INSERT INTO audit_log(ts,action,name) VALUES(?,?,?)")
@@ -291,6 +325,10 @@ async function api(request, env, url) {
       await env.DB.prepare(
         "UPDATE licenses SET last_seen=?, last_ip=?, checks=checks+1, version=COALESCE(NULLIF(?,''),version), activated_at=COALESCE(activated_at, ?) WHERE id=?"
       ).bind(now, request.headers.get("cf-connecting-ip") || "", version, actAt, lic.id).run();
+    }
+    // جهاز المالك (جهاز الإشعارات) على إصدار جديد؟ نرسل تنبيه التحديث للباقين
+    if (lic && lic.status === "active" && version && lic.id === (await meta(env, "notify_license"))) {
+      try { await announceUpdate(env, lic.id, version); } catch (e) { console.error("announce", e); }
     }
     // الحالة: active (مفعّل) / pending (بانتظار الموافقة) / revoked (موقوف مؤقتاً) / none (محذوف/مرفوض)
     const status = lic ? lic.status : "none";
