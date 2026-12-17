@@ -89,6 +89,21 @@ async function silentRecheck(env, tokens) {
   } catch (e) { console.error("silent push", e); }
 }
 
+// توكن مربوط بحساب موجود (بالمعرّف أو برقم الجهاز)
+const LINKED = "EXISTS (SELECT 1 FROM licenses l WHERE l.id=t.license_id OR (t.device<>'' AND l.device=t.device))";
+const LINKED_ACTIVE = "EXISTS (SELECT 1 FROM licenses l WHERE l.status='active' AND (l.id=t.license_id OR (t.device<>'' AND l.device=t.device)))";
+
+// تنظيف التوكنات: اللي ما لها حساب، والقديمة لنفس الجهاز (نخلي الأحدث فقط)
+async function cleanTokens(env) {
+  await env.DB.prepare(`DELETE FROM push_tokens AS t WHERE NOT ${LINKED}`).run();
+  await env.DB.prepare(
+    "DELETE FROM push_tokens WHERE device<>'' AND updated_at < (SELECT MAX(p.updated_at) FROM push_tokens p WHERE p.device=push_tokens.device)"
+  ).run();
+}
+async function dropTokens(env, tokens) {
+  for (const t of tokens) await env.DB.prepare("DELETE FROM push_tokens WHERE token=?").bind(t).run();
+}
+
 // ---- سجل العمليات ----
 async function audit(env, action, name) {
   await env.DB.prepare("INSERT INTO audit_log(ts,action,name) VALUES(?,?,?)")
@@ -298,6 +313,8 @@ async function api(request, env, url) {
       "INSERT INTO push_tokens(token,license_id,device,updated_at) VALUES(?,?,?,?) " +
       "ON CONFLICT(token) DO UPDATE SET license_id=excluded.license_id, device=excluded.device, updated_at=excluded.updated_at"
     ).bind(token, rid, rdev, Date.now()).run();
+    // جهاز واحد = توكن واحد: نحذف توكناته القديمة (بعد إعادة التثبيت يجي توكن جديد)
+    if (rdev) await env.DB.prepare("DELETE FROM push_tokens WHERE device=? AND token<>?").bind(rdev, token).run();
     // لو كان الحساب مفعّلًا ولم يصله الترحيب (التوكن تأخّر عن الموافقة) — أرسله الآن
     const lic = await env.DB.prepare("SELECT id,name,status,welcomed FROM licenses WHERE id=? OR (device<>'' AND device=?)")
       .bind(rid, rdev).first();
@@ -334,7 +351,9 @@ async function api(request, env, url) {
   }
   // ---- إشعارات APNs (خارج التطبيق) ----
   if (path === "/api/push/count" && request.method === "GET") {
-    const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM push_tokens").first();
+    await cleanTokens(env);
+    // الأجهزة = أجهزة الحسابات المفعّلة فقط
+    const row = await env.DB.prepare(`SELECT COUNT(*) AS n FROM push_tokens AS t WHERE ${LINKED_ACTIVE}`).first();
     return json({ devices: (row && row.n) || 0, configured: Push.pushConfigured(env) });
   }
   // إشعار للجميع — العنوان ثابت AECGPT دائمًا (نتجاهل أي عنوان من الواجهة)
@@ -343,7 +362,8 @@ async function api(request, env, url) {
       return json({ error: "إعدادات APNs ناقصة في الخادم (المفتاح/المعرّفات)" }, 400);
     const text = (body.body || "").toString().trim();
     if (!text) return json({ error: "اكتب نص الإشعار" }, 400);
-    const { results } = await env.DB.prepare("SELECT token FROM push_tokens").all();
+    // للجميع = الحسابات المفعّلة فقط (المحذوف والموقوف ما يوصله)
+    const { results } = await env.DB.prepare(`SELECT token FROM push_tokens AS t WHERE ${LINKED_ACTIVE}`).all();
     const tokens = results.map((r) => r.token);
     if (!tokens.length) return json({ ok: true, sent: 0, failed: 0, devices: 0 });
     const r = await Push.sendToAll(tokens, { title: "AECGPT", body: text }, env);
@@ -473,6 +493,7 @@ async function api(request, env, url) {
     await env.DB.prepare("DELETE FROM licenses WHERE id=?").bind(body.id || "").run();
     await audit(env, "reject", name);
     await silentRecheck(env, tokens);
+    await dropTokens(env, tokens);
     return json({ ok: true });
   }
 
@@ -494,6 +515,7 @@ async function api(request, env, url) {
     await env.DB.prepare("DELETE FROM licenses WHERE id=?").bind(body.id).run();
     await audit(env, "delete", name);
     await silentRecheck(env, tokens);
+    await dropTokens(env, tokens);
     return json({ ok: true });
   }
   if (path === "/api/rename" && request.method === "POST") {
