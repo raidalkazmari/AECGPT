@@ -73,7 +73,7 @@ final class WatchLink: NSObject {
         let snap = ChatSnapshot(
             title: "غير مفعّل",
             messages: [ChatMessage(id: "gate", role: "assistant",
-                                   text: "افتح تطبيق AboFahad في جوالك.")],
+                                   text: "افتح تطبيق AboFahad في جوالك")],
             streaming: false, stamp: Date().timeIntervalSince1970, conversationId: conversationId)
         latest = snap
         if let data = snap.packed() { UserDefaults.standard.set(data, forKey: savedKey) }

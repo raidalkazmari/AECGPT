@@ -514,7 +514,7 @@
         ${opt("update", "rocket", "التحديث", (s.minVersion ? "أقل إصدار " + s.minVersion : "بدون إجبار") + (s.whatsNew && s.whatsNew.text ? " · ما الجديد " + s.whatsNew.version : ""))}
         ${opt("groups", "group", "المجموعات", (X.groups || []).length + " مجموعة")}
         ${opt("rules", "rule", "القواعد التلقائية", "")}
-        ${opt("face", "face", "الدخول بـ Face ID", X.passkeys ? "مسجّل ✓" : "غير مسجّل")}
+        ${opt("face", "face", "الدخول بـ " + window.BIO, X.passkeys ? "مسجّل ✓" : "غير مسجّل")}
         ${opt("sec", "shield", "الأمان", "")}
         ${opt("backup", "box", "النسخة الاحتياطية", "")}
         ${opt("key", "key", "المفتاح العام", "")}
@@ -554,7 +554,7 @@
   function openAuto() {
     const st = X.settings || {};
     modal(`<div class="modal-head">${tile("check", "", "sm")}<h3>التفعيل التلقائي</h3></div>
-      <label class="switch-row"><span>كل جوال جديد يثبّت التطبيق يتفعّل تلقائياً</span><input type="checkbox" id="a-on" ${st.autoActivate === false ? "" : "checked"}><i></i></label>
+      <label class="switch-row"><span>كل جوال مربوط بدعوة وافقت عليها يتفعّل تلقائياً</span><input type="checkbox" id="a-on" ${st.autoActivate === false ? "" : "checked"}><i></i></label>
       <div class="field center"><label>المدة</label>${durationPicker(st.autoDays || 0)}</div>
       <div class="modal-actions"><button class="btn btn-primary" id="a-save">حفظ</button>${back}</div>`, "التفعيل التلقائي");
     const days = bindSeg("dur");
@@ -700,7 +700,7 @@
   async function openFace() {
     let list = [];
     try { list = (await api("/passkey/status")).passkeys || []; } catch {}
-    modal(`<div class="modal-head">${tile("face", "", "sm")}<h3>الدخول بـ Face ID</h3></div>
+    modal(`<div class="modal-head">${tile("face", "", "sm")}<h3>الدخول بـ ${window.BIO}</h3></div>
       <div class="sec-opts">${list.map((p) => `<div class="rule-row"><div class="rule-text"><b>${esc(p.name)}</b> · ${fmtDate(p.created_at)}</div><button class="pill" data-pk="${p.id}">${icon("trash")}</button></div>`).join("")}</div>
       ${hasPasskey() ? `<button class="btn btn-primary" id="f-add">${icon("face")}تسجيل هذا الجهاز</button>` : ``}
       <div class="modal-actions one">${back}</div>`, "Face ID");
@@ -725,7 +725,7 @@
       await api("/passkey/register/verify", "POST", {
         name, clientDataJSON: b64u(cred.response.clientDataJSON), attestationObject: b64u(cred.response.attestationObject),
       });
-      toast("تم تسجيل Face ID ✓"); openFace();
+      toast("تم تسجيل " + window.BIO + " ✓"); openFace();
     } catch (e) { toast(e.name === "NotAllowedError" ? "أُلغي" : e.message, "bad"); }
   }
   // تأكيد قبل الأشياء الخطيرة (يناديه api() تلقائياً)

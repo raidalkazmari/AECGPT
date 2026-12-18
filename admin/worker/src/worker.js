@@ -34,10 +34,10 @@ export default {
 
     // لوحة التحكم على /admin (الصفحة الرئيسية / صارت صفحة التعريف)
     if (env.ASSETS && (path === "/admin" || path === "/admin/"))
-      return env.ASSETS.fetch(new Request(new URL("/admin.html", url), request));
+      return secure(await env.ASSETS.fetch(new Request(new URL("/admin.html", url), request)), true);
 
     // كل شيء آخر: ملفات الموقع
-    if (env.ASSETS) return env.ASSETS.fetch(request);
+    if (env.ASSETS) return secure(await env.ASSETS.fetch(request), path.startsWith("/admin"));
     return new Response("Not found", { status: 404 });
   },
 
@@ -49,6 +49,20 @@ export default {
     })());
   },
 };
+
+// حمايات المتصفح: ما تنفتح الصفحات داخل مواقع ثانية، واللوحة ما تنحفظ في الذاكرة المؤقتة
+function secure(res, admin) {
+  const r = new Response(res.body, res);
+  const h = r.headers;
+  h.set("x-frame-options", "DENY");
+  h.set("content-security-policy", "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'");
+  h.set("x-content-type-options", "nosniff");
+  h.set("referrer-policy", "strict-origin-when-cross-origin");
+  h.set("strict-transport-security", "max-age=31536000; includeSubDomains");
+  h.set("permissions-policy", "camera=(), microphone=(), geolocation=(), payment=()");
+  if (admin) { h.set("cache-control", "no-store"); h.set("x-robots-tag", "noindex, nofollow"); }
+  return r;
+}
 
 // أدوات الخادم اللي تحتاجها الميزات الإضافية
 function helpers() {
@@ -336,7 +350,9 @@ async function api(request, env, url) {
         : { title: "طلب تفعيل جديد", body: `يوجد طلب تفعيل من ${who} بانتظار الموافقة` });
     }
     const finalName = (await env.DB.prepare("SELECT name FROM licenses WHERE id=?").bind(id).first() || {}).name || name;
-    return json({ ok: true, id, status: m && m.activated ? "active" : "pending", code, name: finalName }, 200, cors);
+    // ما نرجّع الاسم هنا: التطبيق ياخذه من /api/check بعد التفعيل
+    void finalName;
+    return json({ ok: true, id, status: m && m.activated ? "active" : "pending", code }, 200, cors);
   }
 
   // فحص من التطبيق: ما حالة الحساب الآن؟ (مفتاح الإيقاف + التفعيل التلقائي بعد الموافقة)
@@ -345,8 +361,8 @@ async function api(request, env, url) {
     const version = (body.version || "").toString().trim().slice(0, 20);
     // نبحث بالجهاز (الهوية الثابتة) ونقبل المعرّف للتوافق مع النسخ القديمة
     const lic = device
-      ? await env.DB.prepare("SELECT id,status FROM licenses WHERE device=? AND deleted_at IS NULL").bind(device).first()
-      : await env.DB.prepare("SELECT id,status FROM licenses WHERE id=? AND deleted_at IS NULL").bind(body.id || "").first();
+      ? await env.DB.prepare("SELECT id,status,name FROM licenses WHERE device=? AND deleted_at IS NULL").bind(device).first()
+      : await env.DB.prepare("SELECT id,status,name FROM licenses WHERE id=? AND deleted_at IS NULL").bind(body.id || "").first();
     if (lic) {
       const now = Date.now();
       const actAt = lic.status === "active" ? now : null; // التفعيل الحقيقي = أول مرة يصير فيها active
@@ -368,6 +384,7 @@ async function api(request, env, url) {
       valid: status === "active",
       revoked: status === "revoked",
       id: lic ? lic.id : "",
+      name: lic && lic.status === "active" ? (lic.name || "") : "",
       ...extra,
     }, 200, cors);
   }
@@ -472,6 +489,7 @@ async function api(request, env, url) {
     const tokens = results.map((r) => r.token);
     if (!tokens.length) return json({ ok: true, sent: 0, failed: 0, devices: 0 });
     const r = await F.deliver(env, meta, tokens, { title: "AboFahad", body: text });
+    await audit(env, "push_all", String(r.sent || 0));
     return json({ ok: true, sent: r.sent, failed: r.failed, queued: r.queued });
   }
 
@@ -481,6 +499,7 @@ async function api(request, env, url) {
       return json({ error: "إعدادات APNs ناقصة في الخادم (المفتاح/المعرّفات)" }, 400);
     const text = (body.body || "").toString().trim() || "يرجى تحديث التطبيق من TestFlight";
     const r = await sendToLicense(env, body.id, { title: "AboFahad", body: text });
+    await audit(env, "push_one", await licName(env, body.id));
     return json({ ok: true, sent: r.sent, failed: r.failed, devices: r.devices });
   }
 
@@ -535,6 +554,15 @@ async function api(request, env, url) {
     await env.DB.prepare("DELETE FROM audit_log").run();
     await audit(env, "log_clear", String(n));
     return json({ ok: true, cleared: n });
+  }
+
+  // خروج من كل الأجهزة: سر جلسات جديد، ويرجع جلسة لهذا الجهاز
+  if (path === "/api/logout-all" && request.method === "POST") {
+    if (!(await F.requireConfirm(env, helpers(), request))) return json({ error: "تأكيد Face ID مطلوب", needConfirm: true }, 403);
+    const secret = L.randomId(32);
+    await setMeta(env, "session_secret", secret);
+    await audit(env, "logout_all", "");
+    return json({ ok: true, token: await L.makeSession(secret) });
   }
 
   // تغيير كلمة المرور: يطلّع كل الأجهزة (سر جلسات جديد) ويرجع جلسة جديدة لهذا الجهاز

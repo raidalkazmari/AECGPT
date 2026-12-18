@@ -246,7 +246,7 @@ html[lang=ar] nav[data-l=ar],html[lang=en] nav[data-l=en]{flex-direction:column}
       <section class="sec" id="s8"><div class="sh"><span class="n">٨</span><h2>شروط الاستخدام</h2></div>
         <ul class="list">
           <li>باستخدامك التطبيق فإنك توافق على هذه الشروط</li>
-          <li>التطبيق تجريبي وقد تتغيّر مزاياه أو تتوقف</li>
+          <li>التطبيق تجريبي وغير رسمي وقد يتوقف في أي وقت</li>
           <li>لصاحب التطبيق إيقاف أي حساب أو إلغاؤه</li>
           <li>AboFahad مستقل ولا يتبع OpenAI ولا Apple</li>
           <li>استخدامك لـ ChatGPT يخضع لشروط OpenAI</li>
@@ -347,7 +347,7 @@ html[lang=ar] nav[data-l=ar],html[lang=en] nav[data-l=en]{flex-direction:column}
       <section class="sec" id="e8"><div class="sh"><span class="n">8</span><h2>Terms of use</h2></div>
         <ul class="list">
           <li>By using the app you agree to these terms</li>
-          <li>The app is a beta and features may change</li>
+          <li>An unofficial beta that may stop anytime</li>
           <li>The owner may suspend or cancel any account</li>
           <li>Not affiliated with OpenAI or Apple</li>
           <li>ChatGPT use is subject to OpenAI's terms</li>
@@ -369,7 +369,7 @@ html[lang=ar] nav[data-l=ar],html[lang=en] nav[data-l=en]{flex-direction:column}
 <script>
 {
   const root = document.documentElement, $ = (id) => document.getElementById(id);
-  let LANG = "ar"; try { LANG = localStorage.getItem("abofahad_lang") === "en" ? "en" : "ar"; } catch {}
+  let LANG = "ar"; try { const sv = localStorage.getItem("abofahad_lang"); LANG = sv ? (sv === "en" ? "en" : "ar") : (/^en/i.test(navigator.language || "") ? "en" : "ar"); } catch {}
   const TITLE = { ar: "الخصوصية والشروط · AboFahad", en: "Privacy & Terms · AboFahad" };
   function applyLang() {
     root.lang = LANG; root.dir = LANG === "en" ? "ltr" : "rtl";

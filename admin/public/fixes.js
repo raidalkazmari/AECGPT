@@ -2,6 +2,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const IDLE = 30 * 60 * 1000;
+  if ($("bio-lbl")) $("bio-lbl").textContent = "الدخول بـ " + window.BIO;
 
   // ---------------------------------------------------------------- خانات رمز التحقق
   const otpIn = $("login-2fa"), otpRow = $("otp-row");

@@ -90,8 +90,8 @@ final class Activation: ObservableObject {
         case network, server
         var errorDescription: String? {
             switch self {
-            case .network: return "تعذّر الاتصال. تأكد من الإنترنت وحاول مجددًا."
-            case .server: return "تعذّر إرسال الطلب. حاول بعد لحظات."
+            case .network: return "تعذّر الاتصال بالإنترنت"
+            case .server: return "تعذّر إرسال الطلب"
             }
         }
     }
@@ -173,6 +173,11 @@ final class Activation: ObservableObject {
         }
         RemoteControl.shared.handle(j)
         setUserCode(j)
+        // الاسم يجي من التحقق بعد التفعيل فقط
+        if let name = j["name"] as? String, !name.isEmpty, name != friendName {
+            friendName = name
+            UserDefaults.standard.set(name, forKey: nameKey)
+        }
         switch (j["status"] as? String) ?? "" {
         case "active":  apply(status: .active)
         case "pending": apply(status: .pending)

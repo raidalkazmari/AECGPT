@@ -66,14 +66,24 @@
 
   async function loadFullLog() {
     try {
-      const r = await api("/log"), n = (r.log || []).length;
-      $("log-full").innerHTML = logRows(r.log || []) || `<div class="dsm log-empty">السجل فارغ</div>`;
+      const r = await api("/log"); LOG_ALL = r.log || [];
+      const list = LOG_ALL.filter((e) => LOG_F === "all" || logCat(e.action) === LOG_F), n = list.length;
+      $("log-full").innerHTML = logRows(list) || `<div class="dsm log-empty">${LOG_ALL.length ? "ما فيه عمليات هنا" : "السجل فارغ"}</div>`;
       if ($("log-count")) $("log-count").textContent = n ? (n >= 200 ? "آخر 200 عملية" : n === 1 ? "عملية واحدة" : n + " عملية") : "";
-      if ($("log-clear")) $("log-clear").disabled = !n;
+      if ($("log-clear")) $("log-clear").disabled = !LOG_ALL.length;
     }
     catch (e) { toast(e.message, "bad"); }
   }
   window.loadFullLog = loadFullLog;
+  let LOG_ALL = [], LOG_F = "all";
+  const logCat = (a) => /^push/.test(a) ? "push"
+    : /^(tf_|build|invite_|update)/.test(a) ? "tf"
+    : /^(password|passkey|logout_all|log_clear|settings|backup|restore)/.test(a) ? "sec" : "users";
+  document.querySelectorAll("#log-f .chip").forEach((c) => c.onclick = () => {
+    LOG_F = c.dataset.lf;
+    document.querySelectorAll("#log-f .chip").forEach((x) => x.classList.toggle("on", x === c));
+    loadFullLog();
+  });
 
   // التنبيهات الذكية: كل تنبيه يوديك لمكانه
   window.alertClick = (kind) => {

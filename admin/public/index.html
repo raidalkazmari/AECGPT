@@ -278,6 +278,7 @@ const GO = '<svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>'
 
 const FAQ_EN = [
   ["What is AboFahad?", "An app that lets you use ChatGPT on your iPhone and shows your conversations on your Apple Watch, kept in sync between both devices."],
+  ["Is the app free?", "Yes. The app is completely free and works with your ChatGPT account whether it is free or paid."],
   ["Is it safe for my account?", "You sign in to your own account directly, and we never store your password."],
   ["How do I get updates?", "Updates arrive automatically through TestFlight, with a notification as soon as a new version of AboFahad is released."],
   ["Which devices are supported?", "iPhone with iOS 16 or later and Apple Watch with watchOS 9 or later."],
@@ -286,13 +287,14 @@ const FAQ_EN = [
 ];
 const FAQ_AR = [
   ["ما هو تطبيق AboFahad؟", "تطبيق يتيح لك استخدام ChatGPT من جوالك ويعرض محادثاتك تلقائياً على Apple Watch مع مزامنتها بين الجهازين."],
+  ["هل التطبيق مجاني؟", "نعم التطبيق مجاني بالكامل ويعمل بحسابك في ChatGPT سواء كان مجانياً أو مدفوعاً."],
   ["هل استخدامه آمن على حسابي؟", "تسجّل الدخول إلى حسابك مباشرة ولا نحتفظ بكلمة المرور."],
   ["كيف تصلني التحديثات؟", "تصلك التحديثات تلقائياً عبر TestFlight مع إشعار فوري عند صدور إصدار جديد لتطبيق AboFahad"],
   ["ما الأجهزة المدعومة؟", "iPhone بنظام iOS 16 أو أحدث وApple Watch بنظام watchOS 9 أو أحدث."],
   ["لماذا لا تظهر المحادثات على الساعة؟", "تأكد من تسجيل دخولك إلى ChatGPT داخل تطبيق AboFahad ومن ثم تثبيت التطبيق على الساعة من تطبيق Watch"],
   ["ماذا يحدث إذا حذفت التطبيق؟", "تتوقف المحادثات عن الوصول إلى الساعة ويمكنك إعادة تثبيته من TestFlight ويبقى حسابك مفعّلاً"],
 ];
-let LANG = "ar"; try { LANG = localStorage.getItem("abofahad_lang") === "en" ? "en" : "ar"; } catch {}
+let LANG = "ar"; try { const sv = localStorage.getItem("abofahad_lang"); LANG = sv ? (sv === "en" ? "en" : "ar") : (/^en/i.test(navigator.language || "") ? "en" : "ar"); } catch {}
 let FAQ = FAQ_AR;
 const EN = {
   pill: "Available on TestFlight", h1: "Ask on iPhone. <b>Answer on Watch.</b>", iphone: "iPhone",
