@@ -526,6 +526,8 @@ export async function tfRemove(env, email) {
     throw new Error(msg);
   }
   await env.DB.prepare("DELETE FROM tf_invites WHERE email=?").bind(email).run();
+  // الدعوة انحذفت من Apple: ما تطلع في الربط ولا ينربط فيها جوال جديد
+  await env.DB.prepare("UPDATE invite_requests SET status='removed' WHERE email=? AND status='approved'").bind(email).run();
   return { removed: true };
 }
 // القائمة من Apple مباشرة + السجل المحلي: تطلع الدعوات اللي ما نعرفها (مثل اللي انلغت محلياً وبقت عند Apple)
@@ -1177,7 +1179,9 @@ export async function inviteRequest(env, h, request, body) {
 export async function unlinkedInvites(env) {
   const { results: a } = await env.DB.prepare(
     "SELECT i.email, i.name, i.first, i.last, i.decided_at AS ts, 'site' AS src FROM invite_requests i " +
-    "WHERE i.status='approved' AND (i.license_id IS NULL OR i.license_id='') AND NOT EXISTS (SELECT 1 FROM licenses l WHERE l.email=i.email AND l.deleted_at IS NULL)"
+    "WHERE i.status='approved' AND (i.license_id IS NULL OR i.license_id='') AND NOT EXISTS (SELECT 1 FROM licenses l WHERE l.email=i.email AND l.deleted_at IS NULL) " +
+    // لازم تكون دعوته لسه موجودة في TestFlight (لو انحذف من Apple ما يعتبر)
+    "AND EXISTS (SELECT 1 FROM tf_invites t WHERE t.email=i.email)"
   ).all();
   const { results: b } = await env.DB.prepare(
     "SELECT t.email, TRIM(COALESCE(t.first,'') || ' ' || COALESCE(t.last,'')) AS name, t.first, t.last, t.updated_at AS ts, 'tf' AS src FROM tf_invites t " +
@@ -1243,7 +1247,11 @@ export async function ownerInvites(env, h, request, url, body) {
   const path = url.pathname, M = request.method;
   if (path === "/api/invites/unlinked" && M === "GET") return json({ invites: await unlinkedInvites(env) });
   if (path === "/api/invites/all" && M === "GET") {
-    const { results: a } = await env.DB.prepare("SELECT email,name,license_id FROM invite_requests WHERE status='approved'").all();
+    // الدعوات الموجودة فعلاً: في TestFlight، أو مربوطة بمستخدم ما انحذف
+    const { results: a } = await env.DB.prepare(
+      "SELECT i.email,i.name,i.license_id FROM invite_requests i WHERE i.status='approved' AND (" +
+      "EXISTS (SELECT 1 FROM tf_invites t WHERE t.email=i.email) OR EXISTS (SELECT 1 FROM licenses l WHERE l.id=i.license_id AND l.deleted_at IS NULL))"
+    ).all();
     const { results: b } = await env.DB.prepare("SELECT email, TRIM(COALESCE(first,'') || ' ' || COALESCE(last,'')) AS name, license_id FROM tf_invites").all();
     const seen = new Set(), out = [];
     for (const r of [...a, ...b]) { if (!r.email || seen.has(r.email)) continue; seen.add(r.email); out.push(r); }
