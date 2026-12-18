@@ -7,10 +7,13 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#07100F">
 <title>لوحة الإدارة</title>
-<link rel="icon" type="image/png" href="favicon.png">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="polish.css">
 </head>
 <body>
 
@@ -102,7 +105,7 @@
     </nav>
     <div class="side-foot">
       <button type="button" class="sf sq" id="theme-btn" onclick="toggleTheme()" aria-label="المظهر"></button>
-      <button type="button" class="sf" onclick="openSettings()"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg><span>الإعدادات</span></button>
+      <button type="button" class="sf" id="sf-settings" onclick="openSettings()"><svg class="ico" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><span>الإعدادات</span></button>
       <button type="button" class="sf sq" onclick="logout()" aria-label="خروج"><svg class="ico" viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M9 8l-4 4 4 4M5 12h10"/></svg></button>
     </div>
   </aside>
@@ -113,7 +116,7 @@
       <h1 id="page-title">الرئيسية</h1>
       <span class="grow"></span>
       <button type="button" class="ai-btn" onclick="openAssistant()"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg><span>المساعد</span></button>
-      <button type="button" class="sf sq mob" onclick="openSettings()" aria-label="الإعدادات"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg></button>
+      <button type="button" class="sf sq mob" onclick="openSettings()" aria-label="الإعدادات"><svg class="ico" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
     </header>
 
     <!-- الرئيسية -->
@@ -132,8 +135,7 @@
         <section class="card attn" id="attn-card">
           <h2 class="sec-title">تحتاج انتباهك</h2>
           <div id="alerts" class="alist hidden"></div>
-          <div class="calm" id="calm">كل شي تمام ✓</div>
-        </section>
+                  </section>
       </div>
       <section id="invites-card" class="card list-card hidden">
         <h2 class="sec-title">طلبات الدعوة من الموقع<span id="inv-count" class="count"></span></h2>
@@ -198,14 +200,27 @@
     </section>
 
     <!-- السجل -->
+    <section class="view" id="v-settings">
+      <div class="setgrid">
+        <section class="card set-list" id="set-list"></section>
+        <section class="card set-pane" id="set-pane"></section>
+      </div>
+    </section>
+
+    <section class="view" id="v-user">
+      <div id="u-head" class="u-head"></div>
+      <div class="ugrid">
+        <div id="u-main" class="u-main"></div>
+        <section class="card u-pane" id="u-pane"></section>
+      </div>
+    </section>
+
     <section class="view" id="v-log">
       <section class="card"><div id="log-full" class="log-list"></div></section>
     </section>
   </main>
 </div>
 
-<div class="dscrim" id="dscrim"></div>
-<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="تفاصيل المستخدم"></aside>
 
 <div id="modal-root"></div>
 <div id="toasts" class="toasts"></div>
@@ -214,5 +229,6 @@
 <script src="app.js"></script>
 <script src="extras.js"></script>
 <script src="shell.js"></script>
+<script src="polish.js"></script>
 </body>
 </html>

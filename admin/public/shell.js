@@ -28,22 +28,38 @@
   paintTheme();
 
   // ---------------------------------------------------------------- الأقسام
-  const TITLES = { home: "", users: "المستخدمين", push: "الإشعارات", tf: "TestFlight", log: "السجل" };
+  const TITLES = { home: "", users: "المستخدمين", push: "الإشعارات", tf: "TestFlight", log: "السجل", settings: "الإعدادات", user: "" };
   function greeting() {
     const h = new Date().getHours();
     const name = ((window.getExtras && window.getExtras().settings) || {}).ownerName;
     return (h < 12 ? "صباح الخير" : "مساء الخير") + (name ? " يا " + name : "");
   }
-  window.refreshTitle = () => { if ((location.hash || "#home") === "#home" || !TITLES.hasOwnProperty((location.hash || "").slice(1))) $("page-title").textContent = greeting(); };
+  const parseHash = () => { const [k, arg] = (location.hash || "#home").slice(1).split("/"); return TITLES.hasOwnProperty(k) ? [k, arg ? decodeURIComponent(arg) : ""] : ["home", ""]; };
+  window.refreshTitle = () => { if (parseHash()[0] === "home") $("page-title").textContent = greeting(); };
   function route() {
-    let k = (location.hash || "#home").slice(1);
-    if (!TITLES.hasOwnProperty(k)) k = "home";
+    const [k, arg] = parseHash();
     document.querySelectorAll(".view").forEach((v) => v.classList.toggle("on", v.id === "v-" + k));
-    document.querySelectorAll("#side-nav a").forEach((a) => a.classList.toggle("on", a.dataset.k === k));
-    $("page-title").textContent = TITLES[k] || greeting();
+    const navK = k === "user" ? "users" : k;
+    document.querySelectorAll("#side-nav a").forEach((a) => a.classList.toggle("on", a.dataset.k === navK));
+    const sf = $("sf-settings"); if (sf) sf.classList.toggle("on", k === "settings");
+    $("page-title").textContent = TITLES[k] || (k === "home" ? greeting() : "");
+    $("modal-root").innerHTML = "";
+    // النوافذ داخل الصفحة: الإعدادات وصفحة المستخدم
+    window.__pageHost = k === "settings" ? "set-pane" : k === "user" ? "u-pane" : null;
+    if (k !== "user") { $("u-pane").innerHTML = ""; $("u-pane").classList.remove("on"); }
     if (k === "log") loadFullLog();
+    if (k === "settings" && window.renderSettings) window.renderSettings(arg);
+    if (k === "user") { $("u-pane").innerHTML = ""; $("u-pane").classList.remove("on"); renderUserPage(arg); }
     window.scrollTo({ top: 0 });
   }
+  window.__pageOpened = (host) => {
+    if (host.id === "set-pane") $("v-settings").classList.add("detail");
+    if (!matchMedia("(min-width: 1001px)").matches) setTimeout(() => host.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
+  };
+  window.__pageClose = (host) => {
+    if (host.id === "u-pane") { host.innerHTML = ""; host.classList.remove("on"); return; }
+    if (host.id === "set-pane" && window.renderSettings) window.renderSettings("");
+  };
   window.addEventListener("hashchange", route);
   route();
   window.goTo = (k) => { if (location.hash === "#" + k) route(); else location.hash = k; };
@@ -91,38 +107,40 @@
     </button>`;
   };
 
-  // ---------------------------------------------------------------- لوحة تفاصيل المستخدم
-  function closeUser() { $("drawer").classList.remove("on"); $("dscrim").classList.remove("on"); }
-  window.closeUser = closeUser;
-  $("dscrim").onclick = closeUser;
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeUser(); });
-  // أي زر داخل اللوحة الجانبية يقفلها قبل ما يفتح نافذته
-  const run = (js) => `closeUser();${js}`;
-  window.openUser = (id) => {
-    const l = (window.getLicenses() || []).find((x) => x.id === id);
-    if (!l) return;
+  // ---------------------------------------------------------------- صفحة المستخدم
+  window.openUser = (id) => goTo("user/" + encodeURIComponent(id));
+  window.closeUser = () => goTo("users");
+  function renderUserPage(id) {
+    const all = window.getLicenses() || [];
+    const l = all.find((x) => x.id === id);
+    if (!l) { if (all.length) goTo("users"); return; }
     const active = l.status === "active";
     const i = l.info || {}, h = l.health || {};
     const exp = l.expires_at ? (l.expires_at <= Date.now() ? "انتهت المدة" : `باقي ${Math.ceil((l.expires_at - Date.now()) / DAY)} يوم`) : (l.expired ? "انتهت المدة" : "دائم");
     const watch = i.watch ? esc(i.watch) : (h.watchPaired === false ? "ما عنده ساعة مربوطة" : "—");
-    const btn = (ic, t, js, cls) => `<button type="button" class="act ${cls || ""}" onclick="${run(js)}">${icon(ic)}${t}</button>`;
+    const btn = (ic, t, js, cls) => `<button type="button" class="act ${cls || ""}" onclick="${js}">${icon(ic)}<span>${t}</span></button>`;
     const isNotify = window.getNotifyId() === id;
-    $("drawer").innerHTML = `
-      <div class="dh"><div class="avatar ${active ? "" : "red"}">${esc(first(l.name))}</div>
-        <div><h3>${esc(l.name) || "بدون اسم"}</h3>${l.code ? `<span class="ucode">${esc(l.code)}</span> ` : ""}<span class="badge ${active ? "active" : "revoked"}">${active ? "فعّال" : "موقوف"}</span></div>
-        <button type="button" class="x" onclick="closeUser()" aria-label="إغلاق">${icon("x")}</button></div>
+    $("page-title").textContent = l.name || "بدون اسم";
+    $("u-head").innerHTML = `
+      <button type="button" class="u-back" onclick="goTo('users')">${icon("chev")}<span>المستخدمين</span></button>
+      <div class="u-id"><div class="avatar ${active ? "" : "red"}">${esc(first(l.name))}</div>
+        <div class="u-tags">${l.code ? `<span class="ucode">${esc(l.code)}</span>` : ""}<span class="badge ${active ? "active" : "revoked"}">${active ? "فعّال" : "موقوف"}</span>
+        ${isOnline(l) ? `<span class="badge active">متصل الحين</span>` : ""}</div></div>`;
+    $("u-main").innerHTML = `
       ${window.cardIssues ? window.cardIssues(l) : ""}
+      <section class="card u-card"><h2 class="sec-title">المعلومات</h2>
       <div class="kv">
         <div><small>المدة</small><b>${exp}</b></div>
         <div><small>المجموعة</small><b>${esc((window.groupName && window.groupName(l)) || "—")}</b></div>
-        <div><small>الإصدار</small><b>${l.version ? "v" + esc(l.version) : "—"}</b></div>
+        <div><small>الإصدار</small><b>${l.version ? "<bdi>v" + esc(l.version) + "</bdi>" : "—"}</b></div>
         <div><small>آخر ظهور</small><b>${l.last_seen ? relTime(l.last_seen) : "—"}</b></div>
         <div class="w"><small>الجوال</small><b>${i.model ? esc(i.model) + (i.ios ? " · iOS " + esc(i.ios) : "") : "—"}</b></div>
         <div class="w"><small>الساعة</small><b>${watch}</b></div>
         ${l.email ? `<div class="w"><small>البريد الإلكتروني</small><b dir="ltr">${esc(l.email)}</b></div>` : ""}
         <div class="w"><small>تفعّل</small><b>${l.activated_at ? fmtDate(l.activated_at) : "—"}</b></div>
-        <div class="w"><small>رقم الجهاز</small><b dir="ltr" style="cursor:pointer" onclick="copyText('${l.device}','نُسخ رقم الجهاز')">${esc(l.device)}</b></div>
-      </div>
+        <div class="w"><small>رقم الجهاز</small><b dir="ltr" class="copy" onclick="copyText('${l.device}','نُسخ رقم الجهاز')">${esc(l.device)}</b></div>
+      </div></section>
+      <section class="card u-card"><h2 class="sec-title">الإجراءات</h2>
       <div class="dsec">تواصل</div>
       <div class="acts">
         ${btn("send", "رسالة", `openMessage('${id}')`)}
@@ -133,18 +151,17 @@
       <div class="acts">
         ${btn("clock", "المدة", `openExpiry('${id}')`)}
         ${btn("group", "المجموعة", `openGroupPick('${id}')`)}
-        ${btn("pen", "تعديل", `editLic('${id}')`)}
+        ${btn("pen", "تعديل الاسم", `editLic('${id}')`)}
         ${btn("swap", "نقل لجوال جديد", `editLic('${id}')`)}
+        ${btn("tool", "الدعم عن بعد", `openSupport('${id}')`)}
       </div>
-      <div class="dsec">الدعم عن بعد</div>
-      <div class="acts">${btn("tool", "الدعم", `openSupport('${id}')`)}</div>
       <div class="dsec">خطر</div>
       <div class="acts">
         ${active ? btn("pause", "إيقاف", `setStatus('${id}','revoke')`, "gold") : btn("play", "تفعيل", `setStatus('${id}','enable')`)}
         ${btn("trash", "حذف", `del('${id}')`, "red")}
-      </div>`;
-    $("drawer").classList.add("on"); $("dscrim").classList.add("on");
-  };
+      </div></section>`;
+  }
+  window.renderUserPage = renderUserPage;
 
   // ---------------------------------------------------------------- طلبات التفعيل (مع علامة الدعوة من الموقع)
   window.reqCard = (l) => {
@@ -213,6 +230,8 @@
     loadInvites();
     navCount("users", (window.getLicenses() || []).filter((l) => l.status === "pending").length);
     paintTheme();
+    const [k, arg] = parseHash();
+    if (k === "user") renderUserPage(arg);
   };
 
   // معاينة الإشعار

@@ -440,12 +440,27 @@ function editLic(id) {
 }
 
 // ---- نافذة منبثقة ----
+// في صفحة الإعدادات وصفحة المستخدم: النوافذ تنعرض داخل الصفحة نفسها بدل ما تنبثق
+function pageHost() { const id = window.__pageHost; return id ? $(id) : null; }
 function modal(html, label = "") {
+  const host = pageHost();
+  if (host) {
+    host.innerHTML = `<div class="pane" aria-label="${esc(label)}">${html}</div>`;
+    host.classList.add("on");
+    if (window.__pageOpened) window.__pageOpened(host);
+    const first = host.querySelector("input:not([type=checkbox]):not([type=file])");
+    if (first && matchMedia("(min-width: 901px)").matches) setTimeout(() => first.focus({ preventScroll: true }), 50);
+    return;
+  }
   $("modal-root").innerHTML = `<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(label)}">${html}</div></div>`;
   const first = $("modal-root").querySelector("input");
   if (first) setTimeout(() => first.focus(), 50);
 }
-function closeModal() { $("modal-root").innerHTML = ""; }
+function closeModal() {
+  $("modal-root").innerHTML = "";
+  const host = pageHost();
+  if (host && window.__pageClose) window.__pageClose(host);
+}
 function confirmModal(title, body, iconName, onYes) {
   modal(`<div class="modal-head">${tile(iconName, "red", "sm")}<h3>${title}</h3>${body ? `<p>${body}</p>` : ""}</div>
     <div class="modal-actions">
