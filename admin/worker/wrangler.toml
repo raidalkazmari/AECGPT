@@ -12,4 +12,4 @@ binding = "ASSETS"
 [[d1_databases]]
 binding = "DB"
 database_name = "abofahad-licenses"
-database_id = "PUT-NEW-DATABASE-ID-HERE"   # من أمر: wrangler d1 create abofahad-licenses
+database_id = "540fcc3b-41d3-4508-982d-42eca7943fa0"

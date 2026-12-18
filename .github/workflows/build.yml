@@ -1,11 +1,8 @@
 name: Build AboFahad
 
+# يدوي فقط: المشروع خاص، ودقائق Mac في GitHub تنحسب. البناء الفعلي في Codemagic.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths-ignore:
-      - "admin/**"
 
 jobs:
   test:
