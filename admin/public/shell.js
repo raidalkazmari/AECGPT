@@ -31,8 +31,10 @@
   const TITLES = { home: "", users: "المستخدمين", push: "الإشعارات", tf: "TestFlight", log: "السجل" };
   function greeting() {
     const h = new Date().getHours();
-    return h < 12 ? "صباح الخير" : "مساء الخير";
+    const name = ((window.getExtras && window.getExtras().settings) || {}).ownerName;
+    return (h < 12 ? "صباح الخير" : "مساء الخير") + (name ? " يا " + name : "");
   }
+  window.refreshTitle = () => { if ((location.hash || "#home") === "#home" || !TITLES.hasOwnProperty((location.hash || "").slice(1))) $("page-title").textContent = greeting(); };
   function route() {
     let k = (location.hash || "#home").slice(1);
     if (!TITLES.hasOwnProperty(k)) k = "home";
@@ -183,8 +185,30 @@
 
   // بعد كل تحميل: الدعوات + عدّاد الطلبات على القائمة
   const origExtras = window.loadExtras;
+  const WD = ["أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"];
+  function renderWeek() {
+    const w = (window.getExtras && window.getExtras().week) || null;
+    if (!w) return;
+    const max = Math.max(1, ...w.days.map((d) => d.n));
+    $("wk").innerHTML = w.days.map((d, i) => `<div><i class="${d.n ? "" : "zero"}" style="height:${d.n ? Math.max(8, d.n / max * 56) : 4}px;animation-delay:${i * 60}ms" title="${d.n}"></i><small>${WD[d.wd]}</small></div>`).join("");
+    const act = (window.getLicenses() || []).filter((l) => l.status === "active").length;
+    $("wk-n").textContent = `${w.unique} من ${act}`;
+  }
+  // الأرقام تعدّ من الصفر أول مرة
+  let counted = false;
+  function countUp() {
+    if (counted) return; counted = true;
+    document.querySelectorAll(".bstat b").forEach((el) => {
+      const to = parseInt(el.textContent, 10) || 0; let st = null;
+      const step = (ts) => { st ??= ts; const p = Math.min(1, (ts - st) / 900); el.textContent = Math.round(to * (1 - (1 - p) ** 3)); if (p < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    });
+  }
   window.loadExtras = async () => {
+    countUp();
     if (origExtras) await origExtras();
+    renderWeek();
+    window.refreshTitle();
     loadInvites();
     navCount("users", (window.getLicenses() || []).filter((l) => l.status === "pending").length);
     paintTheme();

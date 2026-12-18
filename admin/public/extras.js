@@ -55,6 +55,7 @@
   applyTheme(currentTheme());
 
   // ---------------------------------------------------------------- التحميل
+  window.getExtras = () => X;
   window.loadExtras = async function () {
     try { X = await api("/extras"); } catch { return; }
     renderAlerts();
@@ -352,19 +353,19 @@
     tf.classList.remove("hidden");
     if (!s.configured) {
       $("tf-body").innerHTML = `<div class="setup-note">${icon("lock")}<div>يحتاج مفتاح App Store Connect في الخادم</div></div>`;
+      $("tf-list-card").classList.add("hidden");
     } else {
       TF = s;
       const pct = s.seats == null ? 0 : Math.min(100, s.seats);
       const list = (s.invites || []);
+      $("tf-list-card").classList.remove("hidden");
       $("tf-body").innerHTML = `
         ${s.error ? `<div class="setup-note bad">${icon("alert")}<div>${esc(s.error)}</div></div>` : ""}
-        <div class="meter"><div class="meter-top"><span>المقاعد</span><b><bdi>${s.seats == null ? "—" : s.seats} / 100</bdi></b></div><div class="meter-bar"><i style="width:${pct}%"></i></div>
-          ${s.members != null ? `<div class="seat-split"><span>في الفريق <b>${s.members}</b></span><span>دعوات معلّقة <b>${s.pending}</b></span></div>` : ""}</div>
-        <div class="tf-list">${list.slice(0, 4).map(tfRow).join("") || `<div class="log-empty">ما فيه دعوات للحين</div>`}</div>
-        <div class="modal-actions">
-          <button class="btn btn-primary btn-sm" onclick="openInvite()">${icon("plus")}دعوة صديق</button>
-          <button class="btn btn-soft btn-sm" onclick="openTF()">إدارة المختبرين</button>
-        </div>`;
+        <div class="seatbig"><b>${s.seats == null ? "—" : s.seats}</b><span>من 100</span></div>
+        <div class="seatbar"><i style="width:${pct}%"></i></div>
+        ${s.members != null ? `<div class="seatchips"><span class="badge active">في الفريق ${s.members}</span><span class="badge old">دعوات معلّقة ${s.pending}</span></div>` : ""}
+        <button class="btn btn-primary" onclick="openInvite()">${icon("plus")}دعوة صديق</button>`;
+      $("tf-list").innerHTML = list.map(tfRow).join("") || `<div class="log-empty">ما فيه مختبرين للحين</div>`;
     }
     // Codemagic
     let b = { configured: false };
@@ -496,6 +497,7 @@
         ${opt("so-rules", "rule", "القواعد التلقائية", "")}
         ${opt("so-backup", "box", "النسخة الاحتياطية", "")}
         ${opt("so-face", "face", "الدخول بـ Face ID", X.passkeys ? "مسجّل ✓" : "غير مسجّل")}
+        ${opt("so-name", "users", "اسمك", s.ownerName || "")}
         ${opt("so-auto", "check", "التفعيل التلقائي", s.autoActivate === false ? "مقفل" : "مفعّل · " + (s.autoDays ? s.autoDays + " يوم" : "دائم"))}
         ${opt("so-sec", "shield", "الأمان", "")}
         ${opt("so-key", "key", "المفتاح العام", "")}
@@ -504,6 +506,15 @@
     $("so-quiet").onclick = openQuiet; $("so-update").onclick = openUpdate; $("so-groups").onclick = openGroups;
     $("so-rules").onclick = openRules; $("so-backup").onclick = openBackup; $("so-face").onclick = openFace;
     $("so-auto").onclick = openAuto;
+    $("so-name").onclick = () => {
+      modal(`<div class="modal-head">${tile("users", "", "sm")}<h3>اسمك</h3></div>
+        <div class="field center"><input id="o-name" class="input center" value="${esc((X.settings || {}).ownerName || "")}" placeholder="رائد"></div>
+        <div class="modal-actions"><button class="btn btn-primary" id="o-save">حفظ</button>${back}</div>`, "اسمك");
+      $("o-save").onclick = async () => {
+        try { await api("/settings", "POST", { ownerName: $("o-name").value }); X = await api("/extras"); toast("حُفظ ✓"); if (window.refreshTitle) refreshTitle(); openSettings(); }
+        catch (e) { toast(e.message, "bad"); }
+      };
+    };
     $("so-sec").onclick = () => { closeModal(); openSecurity(); };
     $("so-key").onclick = () => { closeModal(); showPubkey(); };
     if (focus === "quiet") openQuiet();
