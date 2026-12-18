@@ -21,6 +21,8 @@ final class WatchStore: NSObject, ObservableObject {
     @Published private(set) var failedImages: [String: String] = [:]
     /// سؤال اخترته من الفهرس: الشاشة تنتقل له
     @Published var jumpTarget: String?
+    /// مزايا مجموعتك من اللوحة (القراءة التلقائية مسموحة؟)
+    @Published private(set) var autoReadAllowed = UserDefaults.standard.object(forKey: "abofahad.feature.autoRead") as? Bool ?? true
 
     /// بوابة القفل: الساعة تعرض الشعار + حالة الحساب فقط (أي معرّف يبدأ بـ __gate)
     var isLocked: Bool { (snapshot.conversationId ?? "").hasPrefix("__gate") }
@@ -110,6 +112,11 @@ final class WatchStore: NSObject, ObservableObject {
     }
 
     fileprivate func setTyping(_ value: Bool) { typing = value }
+    fileprivate func applyFeatures(_ f: [String: Any]) {
+        let allowed = f["autoRead"] as? Bool ?? true
+        autoReadAllowed = allowed
+        UserDefaults.standard.set(allowed, forKey: "abofahad.feature.autoRead")
+    }
     fileprivate func setConnected(_ value: Bool) { isConnected = value }
     fileprivate func imageArrived() { imagesVersion += 1 }
     fileprivate func imageFailed(_ key: String, reason: String) { failedImages[key] = reason }
@@ -161,6 +168,10 @@ extension WatchStore: WCSessionDelegate {
             Task { @MainActor in self.setTyping(typing) }
             return
         }
+        if let features = message["features"] as? [String: Any] {
+            Task { @MainActor in self.applyFeatures(features) }
+            return
+        }
         if let list = message["list"] as? Data {
             Task { @MainActor in self.applyList(list) }
             return
@@ -178,6 +189,10 @@ extension WatchStore: WCSessionDelegate {
         if let key = userInfo["imgFailed"] as? String {
             let reason = userInfo["reason"] as? String ?? ""
             Task { @MainActor in self.imageFailed(key, reason: reason) }
+            return
+        }
+        if let features = userInfo["features"] as? [String: Any] {
+            Task { @MainActor in self.applyFeatures(features) }
             return
         }
         guard let list = userInfo["list"] as? Data else { return }

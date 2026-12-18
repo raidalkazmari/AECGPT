@@ -86,6 +86,22 @@ final class WatchLink: NSObject {
         session.sendMessage(["typing": typing], replyHandler: nil, errorHandler: nil)
     }
 
+    /// مزايا المجموعة من اللوحة (مثل القراءة التلقائية) — تنحفظ وتوصل حتى لو الساعة نايمة
+    func sendFeatures(_ features: [String: Any]) {
+        guard let session = readySession() else { return }
+        let clean = features.filter { $0.value is Bool }
+        if session.isReachable { session.sendMessage(["features": clean], replyHandler: nil, errorHandler: nil) }
+        session.transferUserInfo(["features": clean])
+    }
+
+    /// للّوحة: حالة الساعة (مربوطة؟ التطبيق مثبّت عليها؟)
+    var watchState: (paired: Bool, installed: Bool)? {
+        guard WCSession.isSupported() else { return nil }
+        let s = WCSession.default
+        guard s.activationState == .activated else { return nil }
+        return (s.isPaired, s.isWatchAppInstalled)
+    }
+
     func sendList(_ items: [ConversationItem]) {
         guard let session = readySession(), let data = try? JSONEncoder().encode(items) else { return }
         if session.isReachable {

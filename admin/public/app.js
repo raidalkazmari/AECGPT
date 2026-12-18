@@ -68,28 +68,44 @@ function drawRing(stats) {
 const initial = (name) => (name || "").trim().charAt(0) || "؟";
 
 // ---- نداء API ----
-async function api(path, method = "GET", body) {
+let CONFIRM = ""; // تأكيد Face ID قبل الأشياء الخطيرة
+async function api(path, method = "GET", body, retried) {
   const res = await fetch("/api" + path, {
     method,
     headers: {
       "content-type": "application/json",
       ...(TOKEN ? { authorization: "Bearer " + TOKEN } : {}),
+      ...(CONFIRM ? { "x-confirm": CONFIRM } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,
   });
   if (res.status === 401 && TOKEN) { logout(); throw new Error("انتهت الجلسة"); }
   const data = await res.json().catch(() => ({}));
+  // الخادم يبي Face ID: نطلبه ونعيد المحاولة مرة وحدة
+  if (res.status === 403 && data.needConfirm && !retried && window.faceConfirm) {
+    CONFIRM = await window.faceConfirm();
+    try { return await api(path, method, body, true); } finally { CONFIRM = ""; }
+  }
   if (!res.ok) throw new Error(data.error || "خطأ في الخادم");
   return data;
 }
 
 // ---- إشعارات ----
-function toast(msg, kind = "good") {
+function toast(msg, kind = "good", action, ms = 2600) {
   const t = document.createElement("div");
-  t.className = "toast " + kind;
-  t.textContent = msg;
+  t.className = "toast " + kind + (action ? " has-action" : "");
+  const span = document.createElement("span");
+  span.textContent = msg;
+  t.appendChild(span);
+  if (action) {
+    const b = document.createElement("button");
+    b.className = "toast-btn";
+    b.textContent = action.label;
+    b.onclick = () => { t.remove(); action.run(); };
+    t.appendChild(b);
+  }
   $("toasts").appendChild(t);
-  setTimeout(() => t.remove(), 2600);
+  setTimeout(() => t.remove(), ms);
 }
 async function copyText(text, msg) {
   try { await navigator.clipboard.writeText(text); toast(msg || "تم النسخ"); }
@@ -235,6 +251,7 @@ async function load() {
     renderRequests();
     render();
     renderLog(log || []);
+    if (window.loadExtras) window.loadExtras();
   } catch (e) { toast(e.message, "bad"); }
 }
 
@@ -348,15 +365,20 @@ function licCard(l) {
           ${esc(l.name) || "بدون اسم"}
           <span class="badge ${active ? "active" : "revoked"}">${active ? "فعّال" : "موقوف"}</span>
           ${verBadge}
+          ${window.cardBadges ? window.cardBadges(l) : ""}
         </div>
         <div class="lic-meta"><span class="dev" onclick="copyText('${l.device}','نُسخ رقم الجهاز')" title="نسخ">${l.device}</span></div>
       </div>
     </div>
+    ${window.cardExtrasTop ? window.cardExtrasTop(l) : ""}
     <div class="info-box">
       ${activated}
       <span>آخر ظهور: ${seen}</span>
+      ${window.cardExtrasInfo ? window.cardExtrasInfo(l) : ""}
     </div>
+    ${window.cardIssues ? window.cardIssues(l) : ""}
     ${links}
+    ${window.cardTools ? window.cardTools(l) : ""}
     <div class="actions">
       ${active
         ? `<button class="btn btn-danger-soft" onclick="setStatus('${l.id}','revoke')">إيقاف</button>`
@@ -368,9 +390,10 @@ function licCard(l) {
 }
 
 // ---- موافقة / رفض طلب ----
-async function approve(id) {
+async function approve(id, opts) {
+  if (!opts && window.openApprove) return window.openApprove(id);
   try {
-    const r = await api("/approve", "POST", { id });
+    const r = await api("/approve", "POST", { id, ...(opts || {}) });
     toast(r.pushed ? "تم التفعيل وأُرسل الإشعار ✓" : "تم التفعيل ✓ (إشعار الترحيب يوصله أول ما يسجّل جهازه)");
     load();
   } catch (e) { toast(e.message, "bad"); }
@@ -379,18 +402,30 @@ function reject(id) {
   const l = LICENSES.find((x) => x.id === id);
   confirmModal(`رفض طلب "${esc(l && l.name) || (l && l.device)}"؟`,
     "يُحذف الطلب، ويقدر الصديق يرسل طلبًا جديدًا من نفس الجهاز.", "x",
-    async () => { try { await api("/reject", "POST", { id }); toast("رُفض الطلب"); load(); } catch (e) { toast(e.message, "bad"); } });
+    async () => { try { await api("/reject", "POST", { id }); undoToast(id, "رُفض الطلب"); load(); } catch (e) { toast(e.message, "bad"); } });
 }
 
 // ---- إجراءات ----
-async function setStatus(id, action) {
-  try { await api("/" + action, "POST", { id }); toast(action === "revoke" ? "أُوقف الوصول" : "أُعيد التفعيل"); load(); }
-  catch (e) { toast(e.message, "bad"); }
+async function setStatus(id, action, quiet) {
+  try {
+    await api("/" + action, "POST", { id });
+    if (quiet) toast("تم التراجع ✓");
+    else if (action === "revoke") toast("أُوقف الوصول", "good", { label: "تراجع", run: () => setStatus(id, "enable", true) }, 10000);
+    else toast("أُعيد التفعيل");
+    load();
+  } catch (e) { toast(e.message, "bad"); }
+}
+// تراجع خلال ١٠ ثواني بعد الحذف/الرفض
+function undoToast(id, msg) {
+  toast(msg, "good", { label: "تراجع", run: async () => {
+    try { await api("/undo-delete", "POST", { id }); toast("تم التراجع ✓"); load(); }
+    catch (e) { toast(e.message, "bad"); }
+  } }, 10000);
 }
 function del(id) {
   const l = LICENSES.find((x) => x.id === id);
   confirmModal(`حذف "${esc(l && l.name) || l.device}"؟`, "", "trash",
-    async () => { try { await api("/license", "DELETE", { id }); toast("حُذف الحساب"); load(); } catch (e) { toast(e.message, "bad"); } });
+    async () => { try { await api("/license", "DELETE", { id }); undoToast(id, "حُذف الحساب"); load(); } catch (e) { toast(e.message, "bad"); } });
 }
 function editLic(id) {
   const l = LICENSES.find((x) => x.id === id);
@@ -511,6 +546,21 @@ const LOG_KIND = {
   "2fa_on": ["shield", "", () => "فعّلت التحقق بخطوتين"],
   "2fa_off": ["shield", "gold", () => "عطّلت التحقق بخطوتين"],
   update: ["bell", "", (v) => "أُرسل تنبيه التحديث v" + v],
+  expired: ["pause", "gold", (n) => "انتهت مدة " + n],
+  rule_suspend: ["pause", "gold", (n) => "قاعدة: أوقفت " + n],
+  rule_remind: ["bell", "", (n) => "قاعدة: ذكّرت " + n],
+  undo: ["check", "", (n) => "تراجعت عن حذف " + n],
+  settings: ["gear", "", () => "عدّلت الإعدادات"],
+  backup: ["copy", "", () => "صدّرت نسخة احتياطية"],
+  restore: ["copy", "gold", () => "استوردت نسخة احتياطية"],
+  transfer: ["users", "", (n) => "نقلت حساب " + n + " لجوال جديد"],
+  support_resync: ["gear", "", (n) => "أعدت مزامنة ساعة " + n],
+  support_clear_cache: ["gear", "", (n) => "مسحت ذاكرة " + n],
+  support_logout_chatgpt: ["lock", "gold", (n) => "طلّعت " + n + " من ChatGPT"],
+  tf_invite: ["users", "", (n) => "دعوت " + n + " لـ TestFlight"],
+  build: ["play", "", () => "بدأت بناء نسخة جديدة"],
+  passkey_add: ["shield", "", () => "سجّلت Face ID"],
+  passkey_del: ["shield", "gold", () => "حذفت Face ID"],
 };
 function logWhen(ms) {
   const d = new Date(ms), now = new Date();
@@ -586,7 +636,10 @@ async function open2FA() {
   };
 }
 
-window.copyText = copyText; window.showApp = showApp; window.showPubkey = showPubkey;
+window.copyText = copyText; window.api = api; window.toast = toast; window.load = load; window.modal = modal; window.confirmModal = confirmModal;
+window.esc = esc; window.icon = icon; window.tile = tile; window.relTime = relTime; window.fmtDate = fmtDate; window.approve = approve; window.reject = reject;
+window.getLicenses = () => LICENSES; window.setToken = (t) => { TOKEN = t; localStorage.setItem("abofahad_token", t); };
+ window.showApp = showApp; window.showPubkey = showPubkey;
 window.logout = logout; window.setStatus = setStatus;
 window.del = del; window.editLic = editLic; window.closeModal = closeModal;
 window.openSecurity = openSecurity; window.openLog = openLog;

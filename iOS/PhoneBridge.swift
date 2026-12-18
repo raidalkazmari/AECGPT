@@ -58,6 +58,8 @@ final class PhoneBridge: NSObject, ObservableObject {
                                                name: .abofahadActivated, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onDeactivated),
                                                name: .abofahadDeactivated, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(onRemoteReload),
+                                               name: .abofahadReloadPage, object: nil)
 
         // لا نحمّل ChatGPT ولا نفتح تسجيل الدخول قبل التفعيل
         if Activation.shared.isActivated { loadStart() }
@@ -67,6 +69,12 @@ final class PhoneBridge: NSObject, ObservableObject {
         loadStart()
         // resend يكتشف أننا كنا مقفولين فيفك القفل ويجلب آخر محادثة
         WatchLink.shared.resend()
+    }
+
+    /// أمر دعم من اللوحة (مسح الذاكرة / تسجيل خروج ChatGPT): نعيد فتح الصفحة
+    @objc private func onRemoteReload() {
+        guard Activation.shared.isActivated else { return }
+        loadStart()
     }
 
     /// الصفحة فاضية (about:blank) أو لم تُحمّل بعد

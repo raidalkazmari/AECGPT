@@ -187,6 +187,9 @@ struct ChatView: View {
                 }
                 .buttonStyle(TileButtonStyle())
                 .accessibilityLabel("قراءة تلقائية")
+                // مقفلة من اللوحة لمجموعتك
+                .disabled(!store.autoReadAllowed)
+                .opacity(store.autoReadAllowed ? 1 : 0.35)
                 Button {
                     scrollToBottom(proxy)
                 } label: {

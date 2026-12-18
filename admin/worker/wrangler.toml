@@ -13,3 +13,7 @@ binding = "ASSETS"
 binding = "DB"
 database_name = "abofahad-licenses"
 database_id = "540fcc3b-41d3-4508-982d-42eca7943fa0"
+
+# مهام دورية كل ١٠ دقايق: انتهاء مدة التفعيل، القواعد التلقائية، طابور أوقات الهدوء، مزامنة TestFlight
+[triggers]
+crons = ["*/10 * * * *"]

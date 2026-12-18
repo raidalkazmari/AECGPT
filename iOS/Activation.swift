@@ -131,10 +131,16 @@ final class Activation: ObservableObject {
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "content-type")
+        // معلومات الجهاز وحالة التطبيق للّوحة (بدون أي شي من محادثاتك)
+        let control = RemoteControl.shared
+        let health = await control.health()
         req.httpBody = try? JSONSerialization.data(withJSONObject: [
             "device": Self.deviceCode(),
             "id": licenseId,
             "version": FriendsConfig.appVersion,
+            "info": control.deviceInfo(),
+            "health": health,
+            "ack": control.pendingAcks(),
         ])
         req.timeoutInterval = 15
         // أوفلاين: نبقى على الحالة الحالية (نتجاهل الخطأ)
@@ -143,6 +149,7 @@ final class Activation: ObservableObject {
         if let id = j["id"] as? String, !id.isEmpty, id != licenseId {
             licenseId = id; Keychain.set(idKey, id)
         }
+        RemoteControl.shared.handle(j)
         switch (j["status"] as? String) ?? "" {
         case "active":  apply(status: .active)
         case "pending": apply(status: .pending)

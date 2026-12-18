@@ -2,6 +2,7 @@
 // يخدم لوحة التحكم (ملفات public) و واجهة API على /api/*
 import * as L from "./license.js";
 import * as Push from "./push.js";
+import * as F from "./features.js";
 
 const json = (data, status = 200, extra = {}) =>
   new Response(JSON.stringify(data), {
@@ -39,7 +40,20 @@ export default {
     if (env.ASSETS) return env.ASSETS.fetch(request);
     return new Response("Not found", { status: 404 });
   },
+
+  // مهام دورية (كل ١٠ دقايق): انتهاء المدة، القواعد، طابور الهدوء، مزامنة TestFlight
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil((async () => {
+      try { await ensureSchema(env); await F.scheduled(env, helpers()); }
+      catch (e) { console.error("cron", e && e.stack || e); }
+    })());
+  },
 };
+
+// أدوات الخادم اللي تحتاجها الميزات الإضافية
+function helpers() {
+  return { meta, setMeta, audit, licName, tokensFor, silentRecheck, dropTokens };
+}
 
 // ---- تخزين الإعدادات (جدول meta) ----
 async function meta(env, key) {
@@ -62,11 +76,8 @@ async function sendToLicense(env, licenseId, payload) {
   ).bind(id, device).all();
   const tokens = results.map((r) => r.token);
   if (!tokens.length) return { sent: 0, failed: 0, devices: 0 };
-  const r = await Push.sendToAll(tokens, payload, env);
-  for (const t of r.gone) {
-    await env.DB.prepare("DELETE FROM push_tokens WHERE token=?").bind(t).run();
-  }
-  return { sent: r.sent, failed: r.failed, devices: tokens.length };
+  // يحترم أوقات الهدوء (ينتظر في الطابور)
+  return F.deliver(env, meta, tokens, payload);
 }
 
 // توكنات أجهزة صديق واحد (نجمعها قبل الحذف لأننا نحتاج رقم جهازه)
@@ -91,7 +102,7 @@ async function silentRecheck(env, tokens) {
 
 // توكن مربوط بحساب موجود (بالمعرّف أو برقم الجهاز)
 const LINKED = "EXISTS (SELECT 1 FROM licenses l WHERE l.id=t.license_id OR (t.device<>'' AND l.device=t.device))";
-const LINKED_ACTIVE = "EXISTS (SELECT 1 FROM licenses l WHERE l.status='active' AND (l.id=t.license_id OR (t.device<>'' AND l.device=t.device)))";
+const LINKED_ACTIVE = "EXISTS (SELECT 1 FROM licenses l WHERE l.status='active' AND l.deleted_at IS NULL AND (l.id=t.license_id OR (t.device<>'' AND l.device=t.device)))";
 
 // تنظيف التوكنات: اللي ما لها حساب، والقديمة لنفس الجهاز (نخلي الأحدث فقط)
 async function cleanTokens(env) {
@@ -125,7 +136,7 @@ async function announceUpdate(env, ownerId, version) {
   await setMeta(env, "announced_version", version);
   // أول مرة بعد التشغيل: نسجّل الإصدار الحالي بس، بدون إرسال
   if (!last || !Push.pushConfigured(env)) return;
-  const { results } = await env.DB.prepare("SELECT id,version FROM licenses WHERE status='active' AND id<>?")
+  const { results } = await env.DB.prepare("SELECT id,version FROM licenses WHERE status='active' AND deleted_at IS NULL AND id<>?")
     .bind(ownerId).all();
   const targets = results.filter((l) => cmpVersion(l.version, version) < 0);
   let tokens = [];
@@ -191,6 +202,7 @@ async function requireOwner(request, env) {
 
 // ترقية قاعدة البيانات: عمود وقت التفعيل (مرة واحدة لكل تشغيل للـ Worker)
 let schemaReady = false;
+let extraReady = false;
 async function ensureSchema(env) {
   if (schemaReady) return;
   const { results } = await env.DB.prepare("PRAGMA table_info(licenses)").all();
@@ -223,6 +235,7 @@ async function ensureSchema(env) {
 async function api(request, env, url) {
   const path = url.pathname;
   await ensureSchema(env);
+  if (!extraReady) { await F.ensureExtraSchema(env); extraReady = true; }
   const body = request.method === "POST" || request.method === "DELETE"
     ? await request.json().catch(() => ({})) : {};
 
@@ -282,6 +295,8 @@ async function api(request, env, url) {
     const version = (body.version || "").toString().trim().slice(0, 20);
     if (!/^ABF(-[A-Z2-9]{4}){4}$/.test(device)) return json({ error: "bad device" }, 400, cors);
     const now = Date.now();
+    // سجل محذوف مؤقتاً لنفس الجهاز: نشيله نهائياً قبل الطلب الجديد
+    await env.DB.prepare("DELETE FROM licenses WHERE device=? AND deleted_at IS NOT NULL").bind(device).run();
     const existing = await env.DB.prepare("SELECT id,status FROM licenses WHERE device=?").bind(device).first();
     if (existing) {
       // طلب موجود: نحدّث الاسم والإصدار فقط، وما نغيّر حالته
@@ -317,8 +332,8 @@ async function api(request, env, url) {
     const version = (body.version || "").toString().trim().slice(0, 20);
     // نبحث بالجهاز (الهوية الثابتة) ونقبل المعرّف للتوافق مع النسخ القديمة
     const lic = device
-      ? await env.DB.prepare("SELECT id,status FROM licenses WHERE device=?").bind(device).first()
-      : await env.DB.prepare("SELECT id,status FROM licenses WHERE id=?").bind(body.id || "").first();
+      ? await env.DB.prepare("SELECT id,status FROM licenses WHERE device=? AND deleted_at IS NULL").bind(device).first()
+      : await env.DB.prepare("SELECT id,status FROM licenses WHERE id=? AND deleted_at IS NULL").bind(body.id || "").first();
     if (lic) {
       const now = Date.now();
       const actAt = lic.status === "active" ? now : null; // التفعيل الحقيقي = أول مرة يصير فيها active
@@ -330,6 +345,9 @@ async function api(request, env, url) {
     if (lic && lic.status === "active" && version && lic.id === (await meta(env, "notify_license"))) {
       try { await announceUpdate(env, lic.id, version); } catch (e) { console.error("announce", e); }
     }
+    // إضافات: معلومات الجهاز، انتهاء المدة، أقل إصدار، ما الجديد، أوامر الدعم
+    let extra = {};
+    try { extra = await F.onCheck(env, meta, lic, body); } catch (e) { console.error("onCheck", e); }
     // الحالة: active (مفعّل) / pending (بانتظار الموافقة) / revoked (موقوف مؤقتاً) / none (محذوف/مرفوض)
     const status = lic ? lic.status : "none";
     return json({
@@ -337,7 +355,26 @@ async function api(request, env, url) {
       valid: status === "active",
       revoked: status === "revoked",
       id: lic ? lic.id : "",
+      ...extra,
     }, 200, cors);
+  }
+
+  // بلاغ عطل من التطبيق (مركز الأعطال)
+  if (path === "/api/report" && request.method === "POST") {
+    const r = await F.onReport(env, body);
+    return new Response(r.body, { status: r.status, headers: { ...Object.fromEntries(r.headers), ...cors } });
+  }
+
+  // دخول المالك بـ Face ID (Passkey)
+  if (path.startsWith("/api/passkey/login/") && request.method === "POST") {
+    const failKey = "login:" + ipOf(request);
+    if ((await countEvents(env, failKey, LOGIN_WINDOW)) >= LOGIN_MAX)
+      return json({ error: "محاولات كثيرة، جرّب بعد ربع ساعة", locked: true }, 429);
+    const r = await F.passkeyPublic(env, helpers(), path, body, request);
+    if (r) {
+      if (r.status === 401) await addEvent(env, failKey);
+      return r;
+    }
   }
 
   // تسجيل توكن الإشعارات من التطبيق
@@ -364,6 +401,8 @@ async function api(request, env, url) {
 
   // ما بعده يتطلب المالك
   if (!(await requireOwner(request, env))) return json({ error: "unauthorized" }, 401);
+  // المحذوف مؤقتاً اللي خلص وقت تراجعه ينحذف نهائياً
+  try { await F.purgeDeleted(env, helpers()); } catch (e) { console.error("purge", e); }
 
   // ---- التحقق بخطوتين: الحالة والإعداد والتفعيل والتعطيل ----
   if (path === "/api/2fa/status" && request.method === "GET") {
@@ -404,11 +443,8 @@ async function api(request, env, url) {
     const { results } = await env.DB.prepare(`SELECT token FROM push_tokens AS t WHERE ${LINKED_ACTIVE}`).all();
     const tokens = results.map((r) => r.token);
     if (!tokens.length) return json({ ok: true, sent: 0, failed: 0, devices: 0 });
-    const r = await Push.sendToAll(tokens, { title: "AboFahad", body: text }, env);
-    for (const t of r.gone) {
-      await env.DB.prepare("DELETE FROM push_tokens WHERE token=?").bind(t).run();
-    }
-    return json({ ok: true, sent: r.sent, failed: r.failed, removed: r.gone.length });
+    const r = await F.deliver(env, meta, tokens, { title: "AboFahad", body: text });
+    return json({ ok: true, sent: r.sent, failed: r.failed, queued: r.queued });
   }
 
   // إشعار لصديق واحد (ذكّره بالتحديث) — العنوان ثابت AboFahad
@@ -433,8 +469,13 @@ async function api(request, env, url) {
   // قائمة التراخيص + إحصائيات
   if (path === "/api/licenses" && request.method === "GET") {
     const { results } = await env.DB.prepare(
-      "SELECT id,name,device,watermark,status,issued_at,activated_at,last_seen,checks,version FROM licenses ORDER BY issued_at DESC"
+      "SELECT id,name,device,watermark,status,issued_at,activated_at,last_seen,checks,version,expires_at,expired,group_id,info,health,email FROM licenses WHERE deleted_at IS NULL ORDER BY issued_at DESC"
     ).all();
+    for (const r of results) {
+      r.info = r.info ? JSON.parse(r.info) : null;
+      r.issues = F.healthIssues({ ...r, health: r.health });
+      r.health = r.health ? JSON.parse(r.health) : null;
+    }
     const pending = results.filter((r) => r.status === "pending").length;
     const active = results.filter((r) => r.status === "active").length;
     const revoked = results.filter((r) => r.status === "revoked").length;
@@ -455,6 +496,7 @@ async function api(request, env, url) {
 
   // تغيير كلمة المرور: يطلّع كل الأجهزة (سر جلسات جديد) ويرجع جلسة جديدة لهذا الجهاز
   if (path === "/api/password" && request.method === "POST") {
+    if (!(await F.requireConfirm(env, helpers(), request))) return json({ error: "تأكيد Face ID مطلوب", needConfirm: true }, 403);
     const salt = await meta(env, "pw_salt"), hash = await meta(env, "pw_hash");
     if (!(await L.verifyPassword((body.current || "").toString(), salt, hash)))
       return json({ error: "كلمة المرور الحالية غير صحيحة" }, 400);
@@ -516,8 +558,11 @@ async function api(request, env, url) {
     const lic = await env.DB.prepare("SELECT id,name,status FROM licenses WHERE id=?").bind(body.id || "").first();
     if (!lic) return json({ error: "غير موجود" }, 404);
     const now = Date.now();
-    await env.DB.prepare("UPDATE licenses SET status='active', activated_at=COALESCE(activated_at, ?) WHERE id=?")
-      .bind(now, lic.id).run();
+    // المدة: أيام (0 أو فاضي = دائم)
+    const days = Math.max(0, parseInt(body.days, 10) || 0);
+    await env.DB.prepare("UPDATE licenses SET status='active', expired=0, warned_at=NULL, activated_at=COALESCE(activated_at, ?), expires_at=? WHERE id=?")
+      .bind(now, days ? now + days * 86400000 : null, lic.id).run();
+    if (body.group_id) await env.DB.prepare("UPDATE licenses SET group_id=? WHERE id=?").bind(String(body.group_id), lic.id).run();
     // إشعار الترحيب (إن وُجد توكن الآن)، وإلا يُرسل تلقائيًا أول ما يسجّل الجهاز توكنه
     const pushed = await sendWelcome(env, { id: lic.id, name: lic.name, welcomed: 0 });
     await audit(env, "approve", lic.name);
@@ -527,12 +572,12 @@ async function api(request, env, url) {
 
   // رفض طلب تفعيل: حذف السجل (يقدر يرسل طلب جديد من نفس الجهاز)
   if (path === "/api/reject" && request.method === "POST") {
+    // حذف مؤقت ٢٠ ثانية (زر التراجع)، بعدها يُحذف نهائياً
     const name = await licName(env, body.id), tokens = await tokensFor(env, body.id);
-    await env.DB.prepare("DELETE FROM licenses WHERE id=?").bind(body.id || "").run();
+    await env.DB.prepare("UPDATE licenses SET deleted_at=? WHERE id=?").bind(Date.now(), body.id || "").run();
     await audit(env, "reject", name);
     await silentRecheck(env, tokens);
-    await dropTokens(env, tokens);
-    return json({ ok: true });
+    return json({ ok: true, undo: true });
   }
 
   // إيقاف / تفعيل / حذف
@@ -549,18 +594,23 @@ async function api(request, env, url) {
     return json({ ok: true });
   }
   if (path === "/api/license" && request.method === "DELETE") {
+    // Face ID قبل الحذف (إذا مسجّل)
+    if (!(await F.requireConfirm(env, helpers(), request))) return json({ error: "تأكيد Face ID مطلوب", needConfirm: true }, 403);
     const name = await licName(env, body.id), tokens = await tokensFor(env, body.id);
-    await env.DB.prepare("DELETE FROM licenses WHERE id=?").bind(body.id).run();
+    await env.DB.prepare("UPDATE licenses SET deleted_at=? WHERE id=?").bind(Date.now(), body.id).run();
     await audit(env, "delete", name);
     await silentRecheck(env, tokens);
-    await dropTokens(env, tokens);
-    return json({ ok: true });
+    return json({ ok: true, undo: true });
   }
   if (path === "/api/rename" && request.method === "POST") {
     await env.DB.prepare("UPDATE licenses SET name=? WHERE id=?")
       .bind((body.name || "").trim(), body.id).run();
     return json({ ok: true });
   }
+
+  // الميزات الإضافية (المجموعات، القواعد، الإعدادات، النسخ الاحتياطي، TestFlight…)
+  const extra = await F.ownerApi(env, helpers(), request, url, body);
+  if (extra) return extra;
 
   return json({ error: "not found" }, 404);
 }

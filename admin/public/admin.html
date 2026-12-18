@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script>try{if(localStorage.getItem("abofahad_theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
@@ -69,6 +70,7 @@
       <input id="login-pw" class="input" type="password" placeholder="كلمة المرور" autocomplete="current-password" aria-label="كلمة المرور">
       <input id="login-2fa" class="input center mono hidden" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="" maxlength="6" aria-label="رمز التحقق">
       <button id="login-btn" class="btn btn-primary btn-lg">دخول</button>
+      <button id="face-login" class="btn btn-soft btn-lg"><svg class="ico" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 9.5v1M15 9.5v1M12 9.5v3.5h-1M9.5 16a4 4 0 0 0 5 0"/></svg>الدخول بـ Face ID</button>
       <div id="login-err" class="error"></div>
     </div>
     <div class="flex"></div>
@@ -83,11 +85,17 @@
       <div><div class="brand-name"><img class="wm" src="wordmark.svg" alt="AboFahad"></div><div class="brand-sub">لوحة الإدارة</div></div>
     </div>
     <nav class="top-actions">
+      <button class="btn-top accent" onclick="openAssistant()"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>المساعد</button>
+      <button class="btn-top" onclick="openSettings()"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg>الإعدادات</button>
+      <button class="btn-top" id="theme-btn" onclick="toggleTheme()">فاتح</button>
       <button class="btn-top" onclick="openSecurity()"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z"/><path d="M9 12l2 2 4-4"/></svg>الأمان</button>
       <button class="btn-top" onclick="showPubkey()"><svg class="ico" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l2 2"/></svg>المفتاح العام</button>
       <button class="btn-top muted" onclick="logout()"><svg class="ico" viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M9 8l-4 4 4 4M5 12h10"/></svg>خروج</button>
     </nav>
   </header>
+
+  <!-- تنبيهات ذكية -->
+  <div id="alerts" class="alerts hidden"></div>
 
   <div class="overview">
     <!-- الإحصائيات -->
@@ -114,6 +122,10 @@
       <h2 class="sec-title"><i class="dot mint"></i>إرسال إشعار للجميع</h2>
       <div id="push-status" class="push-status"></div>
       <div class="field">
+        <label for="push-target">إلى</label>
+        <select id="push-target" class="input"><option value="">كل المفعّلين</option></select>
+      </div>
+      <div class="field">
         <label>العنوان</label>
         <div class="input fixed-title">AboFahad</div>
       </div>
@@ -121,7 +133,26 @@
         <label for="push-body">النص</label>
         <textarea id="push-body" class="input" rows="3" placeholder="يرجى تحديث التطبيق من TestFlight"></textarea>
       </div>
+      <div id="quiet-note" class="push-status hidden"></div>
       <button id="push-send" class="btn btn-primary"><svg class="ico" viewBox="0 0 24 24"><path d="M21 3 10.5 13.5"/><path d="M21 3 14.5 21l-4-7.5L3 9.5z"/></svg>إرسال للجميع</button>
+    </section>
+
+    <!-- مركز الأعطال -->
+    <section id="issues-card" class="card log-card hidden">
+      <h2 class="sec-title"><i class="dot red"></i>الأعطال<span id="issues-count" class="count red"></span></h2>
+      <div id="issues-list" class="log-list"></div>
+    </section>
+
+    <!-- TestFlight -->
+    <section id="tf-card" class="card side-card hidden">
+      <h2 class="sec-title"><i class="dot mint"></i>TestFlight</h2>
+      <div id="tf-body" class="side-body"></div>
+    </section>
+
+    <!-- Codemagic -->
+    <section id="build-card" class="card side-card hidden">
+      <h2 class="sec-title"><i class="dot gold"></i>البناء</h2>
+      <div id="build-body" class="side-body"></div>
     </section>
 
     <!-- سجل العمليات -->
@@ -152,5 +183,6 @@
 
 <script src="qrcode.js"></script>
 <script src="app.js"></script>
+<script src="extras.js"></script>
 </body>
 </html>

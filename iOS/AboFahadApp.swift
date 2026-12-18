@@ -5,6 +5,8 @@ import WebKit
 struct AboFahadApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var activation = Activation.shared
+    @StateObject private var control = RemoteControl.shared
+    @StateObject private var accounts = ChatGPTAccounts.shared
     // يُنشأ بعد أن يجهز iOS التطبيق، وليس في أول لحظة من التشغيل
     @StateObject private var bridge = PhoneBridge()
     @Environment(\.scenePhase) private var scenePhase
@@ -22,7 +24,10 @@ struct AboFahadApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if activation.isActivated {
+                if activation.isActivated && control.needsUpdate {
+                    // إصدارك أقل من المسموح في اللوحة
+                    ForceUpdateView()
+                } else if activation.isActivated {
                     WebView(webView: bridge.webView)
                         // الصفحة تتعامل مع الكيبورد بنفسها، فلا نصغّرها مرة ثانية
                         .ignoresSafeArea(.keyboard)
@@ -36,6 +41,16 @@ struct AboFahadApp: App {
                     ActivationView()
                 }
             }
+            .fullScreenCover(item: $control.whatsNew) { item in
+                WhatsNewView(item: item) { control.markWhatsNewSeen() }
+            }
+            .sheet(isPresented: $accounts.showSheet) { AccountsSheet() }
+            .onReceive(NotificationCenter.default.publisher(for: .abofahadShowAccounts)) { _ in
+                if activation.isActivated { accounts.showSheet = true }
+            }
+            .task {
+                if accounts.pendingShow && activation.isActivated { accounts.pendingShow = false; accounts.showSheet = true }
+            }
             .task { await evaluateIntro() }
             .onReceive(statusTimer) { _ in
                 if scenePhase == .active { Activation.shared.checkInIfDue() }
@@ -48,6 +63,7 @@ struct AboFahadApp: App {
                     Task { await evaluateIntro() }
                 }
                 if phase == .active {
+                    if accounts.pendingShow && activation.isActivated { accounts.pendingShow = false; accounts.showSheet = true }
                     Activation.shared.checkInIfDue()
                     PushManager.shared.enableIfActivated()
                     bridge.ensureLoadedIfActive()
