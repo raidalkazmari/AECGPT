@@ -5,9 +5,9 @@ import Foundation
 /// (المفتاح العام يُجلب من الخادم تلقائيًا ويُثبّت؛ أو ضعه هنا لحماية أقوى.)
 enum FriendsConfig {
 
-    /// عنوان خادم التراخيص. مثال: "https://aecgpt-license.ABC.workers.dev"
+    /// عنوان خادم التراخيص. مثال: "https://abofahad.net" (الدومين المربوط بالخادم)
     /// اتركه فارغًا لتعطيل التفعيل كليًا (نسخة مفتوحة — لا تُوزّعها).
-    static let licenseServer = "https://aecgpt-license.raidalkazmari.workers.dev"
+    static let licenseServer = "https://abofahad.net"
 
     /// المفتاح العام للتوقيع (base64url). اتركه فارغًا ليُجلب من الخادم ويُثبّت أول مرة.
     /// للحماية القصوى: ضع هنا المفتاح الذي أعطتك إياه اللوحة بعد الإعداد.

@@ -1,8 +1,6 @@
 // لوحة تحكم AboFahad — واجهة المالك
 const $ = (id) => document.getElementById(id);
-// مفتاح الجلسة (ننقل القديم aecgpt_token مرة وحدة)
-let TOKEN = localStorage.getItem("abofahad_token") || localStorage.getItem("aecgpt_token") || "";
-try { if (TOKEN) localStorage.setItem("abofahad_token", TOKEN); localStorage.removeItem("aecgpt_token"); } catch (e) {}
+let TOKEN = localStorage.getItem("abofahad_token") || "";
 let LICENSES = [];
 let FILTER = "all";
 let QUERY = "";

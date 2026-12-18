@@ -74,7 +74,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication,
                      didReceiveRemoteNotification userInfo: [AnyHashable: Any],
                      fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
-        guard userInfo["aecgpt"] as? String == "recheck" else {
+        guard userInfo["abofahad"] as? String == "recheck" else {
             completionHandler(.noData)
             return
         }

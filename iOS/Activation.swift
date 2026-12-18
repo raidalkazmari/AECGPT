@@ -32,10 +32,9 @@ final class Activation: ObservableObject {
     /// التطبيق مفتوح فقط عند التفعيل
     var isActivated: Bool { stage == .active }
 
-    // ⚠️ أسماء داخلية قديمة (من اسم التطبيق السابق) — لا تغيّرها: عليها تفعيل الأجهزة الحالية
-    private let stageKey = "aecgpt.stage"
-    private let idKey = "aecgpt.license.id"
-    private let nameKey = "aecgpt.friend.name"
+    private let stageKey = "abofahad.stage"
+    private let idKey = "abofahad.license.id"
+    private let nameKey = "abofahad.friend.name"
     private var lastCheck = Date.distantPast
 
     private init() {
@@ -52,10 +51,10 @@ final class Activation: ObservableObject {
 
     // MARK: - رقم الجهاز (هوية ثابتة لكل جهاز)
 
-    /// AEC-XXXX-XXXX-XXXX-XXXX ثابت لكل جهاز
+    /// ABF-XXXX-XXXX-XXXX-XXXX ثابت لكل جهاز
     static func deviceCode() -> String {
-        let raw = UIDevice.current.identifierForVendor?.uuidString ?? "aecgpt-unknown-device"
-        let digest = SHA256.hash(data: Data(("AECGPT-DEVICE|" + raw).utf8))
+        let raw = UIDevice.current.identifierForVendor?.uuidString ?? "abofahad-unknown-device"
+        let digest = SHA256.hash(data: Data(("ABOFAHAD-DEVICE|" + raw).utf8))
         let alphabet = Array("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
         var bits = 0, value = 0, out = ""
         for byte in digest {
@@ -65,7 +64,7 @@ final class Activation: ObservableObject {
             }
         }
         let g = Array(out)
-        return "AEC-\(String(g[0..<4]))-\(String(g[4..<8]))-\(String(g[8..<12]))-\(String(g[12..<16]))"
+        return "ABF-\(String(g[0..<4]))-\(String(g[4..<8]))-\(String(g[8..<12]))-\(String(g[12..<16]))"
     }
 
     // MARK: - إرسال طلب التفعيل
@@ -175,7 +174,7 @@ final class Activation: ObservableObject {
 enum Keychain {
     private static func query(_ key: String) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
-         kSecAttrService as String: "com.aecgpt.license",
+         kSecAttrService as String: "com.abofahad.license",
          kSecAttrAccount as String: key]
     }
     static func set(_ key: String, _ value: String) {

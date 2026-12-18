@@ -2,23 +2,23 @@
 # كل دفع على فرع friends يبني التطبيق (جوال + ساعة) ويرفعه لـ TestFlight تلقائيًا.
 # قبل أول تشغيل:
 #   1) في Apple: أنشئ App Store Connect API Key (Integrations → App Store Connect API).
-#   2) في Codemagic: Teams → Integrations → App Store Connect → أضف المفتاح باسم:  AECGPT_ASC
+#   2) في Codemagic: Teams → Integrations → App Store Connect → أضف المفتاح باسم:  AboFahad_ASC
 #   3) في Codemagic: مجموعة متغيرات appstore فيها CERTIFICATE_PRIVATE_KEY.
 workflows:
   # TestFlight: يثبّت على الجوال والساعة تلقائيًا، بدون جمع UDID
-  aecgpt-testflight:
+  abofahad-testflight:
     name: AboFahad TestFlight (جوال + ساعة)
     instance_type: mac_mini_m4
     max_build_duration: 60
     integrations:
-      app_store_connect: AECGPT_ASC
+      app_store_connect: AboFahad_ASC
     environment:
       groups:
         - appstore
       xcode: latest
       vars:
-        APP_ID: com.aecgpt.friends
-        WATCH_ID: com.aecgpt.friends.watchkitapp
+        APP_ID: com.abofahad.friends
+        WATCH_ID: com.abofahad.friends.watchkitapp
     triggering:
       events:
         - push

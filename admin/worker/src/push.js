@@ -95,7 +95,7 @@ export async function sendToAll(deviceTokens, { title, body: text }, env) {
 export async function sendSilent(deviceTokens, env) {
   if (!deviceTokens.length) return { sent: 0, failed: 0, gone: [] };
   const providerToken = await makeProviderToken(env);
-  const payload = { aps: { "content-available": 1 }, aecgpt: "recheck" };
+  const payload = { aps: { "content-available": 1 }, abofahad: "recheck" };
   let sent = 0, failed = 0;
   const gone = [];
   for (let i = 0; i < deviceTokens.length; i += 20) {

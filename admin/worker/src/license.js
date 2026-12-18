@@ -61,7 +61,7 @@ const edName = (key) => key.algorithm && key.algorithm.name ? key.algorithm.name
 // الحروف واضحة (بدون O/0/I/1) حتى لا تختلط عند النسخ.
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export async function deviceCodeFromRaw(rawId) {
-  const digest = new Uint8Array(await subtle.digest("SHA-256", enc.encode("AECGPT-DEVICE|" + rawId)));
+  const digest = new Uint8Array(await subtle.digest("SHA-256", enc.encode("ABOFAHAD-DEVICE|" + rawId)));
   let bits = 0, value = 0, out = "";
   for (let i = 0; i < digest.length && out.length < 16; i++) {
     value = (value << 8) | digest[i];
@@ -71,7 +71,7 @@ export async function deviceCodeFromRaw(rawId) {
       bits -= 5;
     }
   }
-  return "AEC-" + out.replace(/(.{4})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4");
+  return "ABF-" + out.replace(/(.{4})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4");
 }
 
 // الصيغة القانونية للترخيص التي نوقّع عليها (ترتيب ثابت)

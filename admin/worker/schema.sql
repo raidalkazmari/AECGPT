@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS meta (
 CREATE TABLE IF NOT EXISTS licenses (
   id         TEXT PRIMARY KEY,   -- معرّف الترخيص
   name       TEXT,               -- اسم الصديق
-  device     TEXT UNIQUE,        -- رقم الجهاز (AEC-XXXX-...)
+  device     TEXT UNIQUE,        -- رقم الجهاز (ABF-XXXX-...)
   watermark  INTEGER,            -- رقم تسلسلي مخفي
   note       TEXT,               -- ملاحظة
   status     TEXT,               -- pending / active / revoked

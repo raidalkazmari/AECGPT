@@ -33,15 +33,15 @@ npm install -g wrangler        # أداة Cloudflare
 wrangler login                 # يفتح المتصفح لتسجيل الدخول
 
 # أنشئ قاعدة البيانات:
-wrangler d1 create aecgpt-licenses
+wrangler d1 create abofahad-licenses
 #   انسخ database_id من المخرجات وضعه في wrangler.toml مكان "ضع-المعرّف-هنا"
 
 # أنشئ الجداول:
-wrangler d1 execute aecgpt-licenses --remote --file=schema.sql
+wrangler d1 execute abofahad-licenses --remote --file=schema.sql
 
 # انشر:
 wrangler deploy
-#   يعطيك الرابط، مثل: https://aecgpt-license.ABC.workers.dev
+#   يعطيك الرابط، مثل: https://abofahad-license.ABC.workers.dev
 ```
 
 افتح الرابط في المتصفح → تظهر شاشة **الإعداد لأول مرة**:
@@ -57,7 +57,7 @@ wrangler deploy
 في الملف `iOS/FriendsConfig.swift` غيّر قيمتين:
 
 ```swift
-static let licenseServer   = "https://aecgpt-license.ABC.workers.dev"  // رابط الخادم
+static let licenseServer   = "https://abofahad-license.ABC.workers.dev"  // رابط الخادم
 static let pinnedPublicKey = "المفتاح-العام-من-الخطوة-أ"                // (مُستحسن)
 ```
 

@@ -2,7 +2,7 @@
 name: AboFahad
 
 options:
-  bundleIdPrefix: com.aecgpt
+  bundleIdPrefix: com.abofahad
   createIntermediateGroups: true
   deploymentTarget:
     iOS: "16.0"
@@ -59,7 +59,7 @@ targets:
         aps-environment: production
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.aecgpt.friends
+        PRODUCT_BUNDLE_IDENTIFIER: com.abofahad.friends
         TARGETED_DEVICE_FAMILY: "1"
     dependencies:
       # تطبيق الساعة مدمج داخل تطبيق الجوال، فيُثبَّت معه تلقائيًا
@@ -84,7 +84,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         WKApplication: true
-        WKCompanionAppBundleIdentifier: com.aecgpt.friends
+        WKCompanionAppBundleIdentifier: com.abofahad.friends
         UIAppFonts:
           - ThmanyahSans-Bold.ttf
           - ThmanyahSans-Regular.otf
@@ -92,6 +92,6 @@ targets:
           - ThmanyahSerifDisplay-Black.otf
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.aecgpt.friends.watchkitapp
+        PRODUCT_BUNDLE_IDENTIFIER: com.abofahad.friends.watchkitapp
         TARGETED_DEVICE_FAMILY: "4"
         SKIP_INSTALL: YES

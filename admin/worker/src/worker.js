@@ -280,7 +280,7 @@ async function api(request, env, url) {
     const device = (body.device || "").toString().trim().toUpperCase();
     const name = (body.name || "").toString().trim().slice(0, 40);
     const version = (body.version || "").toString().trim().slice(0, 20);
-    if (!/^AEC(-[A-Z2-9]{4}){4}$/.test(device)) return json({ error: "bad device" }, 400, cors);
+    if (!/^ABF(-[A-Z2-9]{4}){4}$/.test(device)) return json({ error: "bad device" }, 400, cors);
     const now = Date.now();
     const existing = await env.DB.prepare("SELECT id,status FROM licenses WHERE device=?").bind(device).first();
     if (existing) {
@@ -476,7 +476,7 @@ async function api(request, env, url) {
   if (path === "/api/issue" && request.method === "POST") {
     const device = (body.device || "").trim().toUpperCase();
     const name = (body.name || "").trim();
-    if (!/^AEC(-[A-Z2-9]{4}){4}$/.test(device)) return json({ error: "رقم جهاز غير صحيح" }, 400);
+    if (!/^ABF(-[A-Z2-9]{4}){4}$/.test(device)) return json({ error: "رقم جهاز غير صحيح" }, 400);
     const existing = await env.DB.prepare("SELECT id FROM licenses WHERE device=?").bind(device).first();
     if (existing) return json({ error: "هذا الجهاز له ترخيص بالفعل", id: existing.id }, 409);
 
