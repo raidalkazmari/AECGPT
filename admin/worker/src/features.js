@@ -38,6 +38,7 @@ export async function ensureExtraSchema(env) {
     "CREATE TABLE IF NOT EXISTS support_cmds (id TEXT PRIMARY KEY, license_id TEXT, cmd TEXT, created_at INTEGER, done_at INTEGER)",
     "CREATE TABLE IF NOT EXISTS issues (id INTEGER PRIMARY KEY AUTOINCREMENT, license_id TEXT, kind TEXT, message TEXT, ts INTEGER)",
     "CREATE TABLE IF NOT EXISTS passkeys (id TEXT PRIMARY KEY, public_jwk TEXT, sign_count INTEGER, name TEXT, created_at INTEGER)",
+    "CREATE TABLE IF NOT EXISTS daily_active (day TEXT, license_id TEXT, PRIMARY KEY(day, license_id))",
     "CREATE TABLE IF NOT EXISTS invite_requests (id TEXT PRIMARY KEY, name TEXT, email TEXT UNIQUE, ip TEXT, status TEXT, created_at INTEGER, decided_at INTEGER, license_id TEXT)",
     "CREATE TABLE IF NOT EXISTS tf_invites (email TEXT PRIMARY KEY, first TEXT, last TEXT, license_id TEXT, invite_id TEXT, user_id TEXT, tester_id TEXT, state TEXT, updated_at INTEGER)",
   ];
@@ -81,6 +82,7 @@ const SETTINGS_DEFAULT = {
   tfFollow: false, // إيقاف الحساب يوقف TestFlight عنه
   autoActivate: true, // من وافقت على دعوته من الموقع يتفعّل تلقائياً
   autoDays: 0, // مدة التفعيل التلقائي بالأيام (0 = دائم)
+  ownerName: "", // اسمك للترحيب في اللوحة
 };
 export async function getSettings(env, meta) {
   try { return { ...SETTINGS_DEFAULT, ...JSON.parse((await meta(env, "settings")) || "{}") }; }
@@ -88,6 +90,15 @@ export async function getSettings(env, meta) {
 }
 
 // ---------------------------------------------------------------- أوقات الهدوء
+const riyadhDay = (ms) => new Date(ms + RIYADH_OFFSET).toISOString().slice(0, 10);
+async function weekActivity(env) {
+  const now = Date.now(), days = [];
+  for (let i = 6; i >= 0; i--) days.push(riyadhDay(now - i * DAY));
+  const { results } = await env.DB.prepare("SELECT day, COUNT(*) AS n FROM daily_active WHERE day>=? GROUP BY day").bind(days[0]).all();
+  const map = Object.fromEntries(results.map((r) => [r.day, r.n]));
+  const uniq = await env.DB.prepare("SELECT COUNT(DISTINCT license_id) AS n FROM daily_active WHERE day>=?").bind(days[0]).first();
+  return { days: days.map((d) => ({ day: d, wd: new Date(d + "T12:00:00Z").getUTCDay(), n: map[d] || 0 })), unique: (uniq && uniq.n) || 0 };
+}
 function riyadhMinutes(now = Date.now()) {
   const d = new Date(now + RIYADH_OFFSET);
   return d.getUTCHours() * 60 + d.getUTCMinutes();
@@ -177,6 +188,9 @@ export async function onCheck(env, meta, lic, body) {
     await env.DB.prepare("UPDATE licenses SET status='revoked', expired=1 WHERE id=?").bind(lic.id).run();
     lic.status = "revoked";
     out.expired = true;
+  }
+  if (lic.status === "active") {
+    await env.DB.prepare("INSERT OR IGNORE INTO daily_active(day,license_id) VALUES(?,?)").bind(riyadhDay(now), lic.id).run();
   }
   const settings = await getSettings(env, meta);
   if (settings.minVersion) out.minVersion = settings.minVersion;
@@ -276,6 +290,7 @@ export async function scheduled(env, h) {
   await runRules(env, h);
   // ٤) طابور الهدوء
   await flushQueue(env, meta);
+  await env.DB.prepare("DELETE FROM daily_active WHERE day<?").bind(riyadhDay(now - 60 * DAY)).run();
   // ٥) تنظيف المحذوف مؤقتاً (بعد انتهاء وقت التراجع)
   await purgeDeleted(env, h);
   // ٦) مزامنة TestFlight
@@ -738,6 +753,7 @@ export async function ownerApi(env, h, request, url, body) {
     if (typeof body.minVersion === "string") next.minVersion = body.minVersion.trim().slice(0, 20);
     if (typeof body.tfFollow === "boolean") next.tfFollow = body.tfFollow;
     if (typeof body.autoActivate === "boolean") next.autoActivate = body.autoActivate;
+    if (typeof body.ownerName === "string") next.ownerName = body.ownerName.trim().slice(0, 30);
     if (body.autoDays !== undefined) next.autoDays = Math.max(0, Math.min(3650, parseInt(body.autoDays, 10) || 0));
     if (body.whatsNew) next.whatsNew = { version: String(body.whatsNew.version || "").trim().slice(0, 20), text: String(body.whatsNew.text || "").trim().slice(0, 600) };
     await h.setMeta(env, "settings", JSON.stringify(next));
@@ -1026,6 +1042,7 @@ export async function ownerApi(env, h, request, url, body) {
       integrations: { testflight: tfConfigured(env), codemagic: cmConfigured(env), assistant: aiConfigured(env) },
       passkeys: (pk && pk.n) || 0,
       quietNow: inQuiet(await getSettings(env, h.meta)),
+      week: await weekActivity(env),
     });
   }
 

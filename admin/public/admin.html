@@ -118,38 +118,41 @@
 
     <!-- الرئيسية -->
     <section class="view" id="v-home">
-      <div id="alerts" class="alerts hidden"></div>
-      <div class="home-top">
-        <section class="card stats-card">
-          <div class="ring-box">
-            <svg id="ring" class="ring" viewBox="0 0 128 128" role="img" aria-label="توزيع الحسابات"></svg>
-            <div class="ring-center"><span id="st-total" class="ring-n">0</span><span class="ring-l">إجمالي</span></div>
+      <div class="hero2">
+        <section class="card glance">
+          <h2 class="sec-title">نظرة سريعة</h2>
+          <div class="big3">
+            <div class="bstat m"><b id="st-active">0</b><span>فعّال</span><i></i></div>
+            <div class="bstat g"><b id="st-pending">0</b><span>طلبات</span><i></i></div>
+            <div class="bstat r"><b id="st-revoked">0</b><span>موقوف</span><i></i></div>
           </div>
-          <div class="stat-list">
-            <div class="stat-row"><span class="stat-l"><i class="dot mint"></i>فعّال</span><span id="st-active" class="stat-n mint">0</span></div>
-            <div class="stat-row"><span class="stat-l"><i class="dot gold"></i>طلبات</span><span id="st-pending" class="stat-n gold">0</span></div>
-            <div class="stat-row"><span class="stat-l"><i class="dot red"></i>موقوف</span><span id="st-revoked" class="stat-n red">0</span></div>
-          </div>
+          <div class="wk"><div class="wk-h"><span>فتحوا التطبيق آخر ٧ أيام</span><b id="wk-n"></b></div><div class="wk-b" id="wk"></div></div>
+          <span id="st-total" style="display:none"></span><svg id="ring" style="display:none"></svg>
         </section>
-        <section id="invites-card" class="card list-card hidden">
-          <h2 class="sec-title"><i class="dot mint"></i>طلبات الدعوة من الموقع<span id="inv-count" class="count"></span></h2>
-          <div id="invites" class="req-list"></div>
-        </section>
-        <section id="requests-card" class="card list-card hidden">
-          <h2 class="sec-title"><i class="dot gold"></i>طلبات التفعيل<span id="req-count" class="count"></span></h2>
-          <div id="requests" class="req-list"></div>
+        <section class="card attn" id="attn-card">
+          <h2 class="sec-title">تحتاج انتباهك</h2>
+          <div id="alerts" class="alist hidden"></div>
+          <div class="calm" id="calm">كل شي تمام ✓</div>
         </section>
       </div>
-      <div class="home-bottom">
+      <section id="invites-card" class="card list-card hidden">
+        <h2 class="sec-title">طلبات الدعوة من الموقع<span id="inv-count" class="count"></span></h2>
+        <div id="invites"></div>
+      </section>
+      <div class="grid2h">
+        <section id="requests-card" class="card list-card hidden">
+          <h2 class="sec-title">طلبات التفعيل<span id="req-count" class="count"></span><a class="sec-more" href="#users">كل المستخدمين</a></h2>
+          <div id="requests"></div>
+        </section>
         <section id="log-card" class="card log-card hidden">
-          <h2 class="sec-title"><i class="dot mint"></i>آخر العمليات<a class="sec-more" href="#log">السجل كامل</a></h2>
+          <h2 class="sec-title">آخر العمليات<a class="sec-more" href="#log">السجل كامل</a></h2>
           <div id="log-list" class="log-list"></div>
         </section>
-        <section id="issues-card" class="card log-card hidden">
-          <h2 class="sec-title"><i class="dot red"></i>الأعطال<span id="issues-count" class="count red"></span></h2>
-          <div id="issues-list" class="log-list"></div>
-        </section>
       </div>
+      <section id="issues-card" class="card log-card hidden">
+        <h2 class="sec-title">الأعطال<span id="issues-count" class="count red"></span></h2>
+        <div id="issues-list" class="log-list"></div>
+      </section>
     </section>
 
     <!-- المستخدمين -->
@@ -187,16 +190,11 @@
 
     <!-- TestFlight -->
     <section class="view" id="v-tf">
-      <div class="tf-grid">
-        <section id="tf-card" class="card side-card hidden">
-          <h2 class="sec-title"><i class="dot mint"></i>TestFlight</h2>
-          <div id="tf-body" class="side-body"></div>
-        </section>
-        <section id="build-card" class="card side-card hidden">
-          <h2 class="sec-title"><i class="dot gold"></i>البناء</h2>
-          <div id="build-body" class="side-body"></div>
-        </section>
+      <div class="tf2">
+        <section id="tf-card" class="card hidden"><h2 class="sec-title">المقاعد</h2><div id="tf-body"></div></section>
+        <section class="card" id="tf-list-card"><h2 class="sec-title">المختبرين<a class="sec-more" href="javascript:openTF()">إدارة</a></h2><div id="tf-list"></div></section>
       </div>
+      <section id="build-card" class="card hidden"><h2 class="sec-title">البناء</h2><div id="build-body" class="side-body"></div></section>
     </section>
 
     <!-- السجل -->
