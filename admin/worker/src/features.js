@@ -1156,19 +1156,19 @@ export async function inviteRequest(env, h, request, body) {
   if (!EMAIL_RE.test(email)) return json({ error: en ? "Please enter a valid email" : "يرجى كتابة بريد إلكتروني صحيح" }, 400);
   if (body.consent !== true) return json({ error: en ? "Please agree to the Privacy Policy and Terms" : "يرجى الموافقة على سياسة الخصوصية والشروط" }, 400);
   const ip = request.headers.get("cf-connecting-ip") || "";
-  const old = await env.DB.prepare("SELECT status FROM invite_requests WHERE email=?").bind(email).first();
-  if (old) return json({ ok: true, status: old.status }); // نفس الإيميل: ما نكرر
+  const old = await env.DB.prepare("SELECT id,status FROM invite_requests WHERE email=?").bind(email).first();
+  if (old) return json({ ok: true, status: old.status, id: old.id }); // نفس الإيميل: ما نكرر
   // ٣ طلبات بالساعة من نفس الشبكة
   const key = "invite:" + ip;
   if ((await h.countEvents(env, key, 3600000)) >= 3) return json({ error: en ? "Too many requests, try again in an hour" : "طلبات كثيرة، حاول بعد ساعة" }, 429);
   await h.addEvent(env, key);
-  const now = Date.now();
+  const now = Date.now(), rid = uid();
   await env.DB.prepare("INSERT INTO invite_requests(id,name,first,last,email,ip,status,created_at,consent_at,policy_ver) VALUES(?,?,?,?,?,?,?,?,?,?)")
-    .bind(uid(), name, first, last, email, ip, "pending", now, now, POLICY_VER).run();
+    .bind(rid, name, first, last, email, ip, "pending", now, now, POLICY_VER).run();
   const owner = await h.meta(env, "notify_license");
   if (owner && Push.pushConfigured(env))
     await deliver(env, h.meta, await tokensOf(env, [owner]), { title: "طلب دعوة جديد", body: `${name} يطلب دعوة لتطبيق AboFahad` });
-  return json({ ok: true, status: "pending" });
+  return json({ ok: true, status: "pending", id: rid });
 }
 
 // بدون إيميل: TestFlight نفسه هو الحماية (ما يثبّت التطبيق إلا اللي وافقت عليه)
