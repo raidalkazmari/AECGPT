@@ -172,6 +172,12 @@ final class ConversationService {
                 self.accountWorks = true
             } catch {
                 self.accountWorks = false
+                // مركز الأعطال في اللوحة: نوع الخطأ فقط
+                if case ChatGPTAccount.AccountError.notLoggedIn = error {
+                    RemoteControl.shared.report("chatgpt", "جلسة ChatGPT منتهية")
+                } else if case let ChatGPTAccount.AccountError.http(code, _) = error, code != 404 {
+                    RemoteControl.shared.report("sync", "تعذّر جلب المحادثة (\(code))")
+                }
             }
             if task != .invalid { UIApplication.shared.endBackgroundTask(task) }
         }

@@ -160,6 +160,13 @@ final class ChatGPTAccount {
         self.token = token
     }
 
+    /// بعد تبديل الحساب: ننسى التوكن القديم
+    func reset() {
+        token = nil
+        cookieHeader = ""
+        deviceId = ""
+    }
+
     /// كوكيز ChatGPT من متصفح التطبيق (تسجيل الدخول)
     func refreshCookies() async {
         let cookies = await WKWebsiteDataStore.default().httpCookieStore.allCookies()

@@ -176,11 +176,32 @@ struct ActivationView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 errorText
+                // رقمك (ABF001): يطابقه صاحب التطبيق مع طلبك في اللوحة
+                if activation.stage != .onboarding, !activation.userCode.isEmpty {
+                    userCodeBadge
+                }
             }
             .padding(.horizontal, 24)
             Spacer(minLength: 16)
             bottomButton(button, busy: busy, action: action)
         }
+    }
+
+    private var userCodeBadge: some View {
+        VStack(spacing: 4) {
+            Text("رقمك")
+                .font(Theme.sans(13, .bold))
+                .foregroundStyle(Theme.muted)
+            Text(activation.userCode)
+                .font(Theme.display(34))
+                .foregroundStyle(Theme.mint)
+                .environment(\.layoutDirection, .leftToRight)
+        }
+        .padding(.horizontal, 26).padding(.vertical, 10)
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.mint.opacity(0.10)))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Theme.mint.opacity(0.35), lineWidth: 1))
+        .padding(.top, 6)
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder

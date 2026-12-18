@@ -110,3 +110,13 @@ export async function sendSilent(deviceTokens, env) {
   }
   return { sent, failed, gone };
 }
+
+// توقيع JWT عام بمفتاح .p8 (يُستخدم لـ App Store Connect API)
+export async function signES256(p8Pem, header, payload) {
+  const signingInput =
+    b64urlEncode(enc.encode(JSON.stringify(header))) + "." +
+    b64urlEncode(enc.encode(JSON.stringify(payload)));
+  const key = await importSigningKey(p8Pem);
+  const sig = new Uint8Array(await subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, enc.encode(signingInput)));
+  return signingInput + "." + b64urlEncode(sig);
+}
