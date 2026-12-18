@@ -45,7 +45,7 @@
     <div class="brand-row"><img src="icon.png" alt=""><img class="wm" src="wordmark.svg" alt="AboFahad"></div>
     <div class="orbit-wrap"><div class="orbit" data-icon="check"></div></div>
     <div class="flex"></div>
-    <h1 class="display">تم الإعداد بنجاح</h1>
+    <h1 class="display" id="pubkey-title">تم الإعداد بنجاح</h1>
     <div class="flex"></div>
     <div class="gate-form">
       <div class="keybox">
@@ -55,7 +55,7 @@
         </div>
         <code id="pubkey-val" class="key-val"></code>
       </div>
-      <button class="btn btn-primary btn-lg" onclick="showApp()">الدخول للوحة</button>
+      <button class="btn btn-primary btn-lg" id="pubkey-btn" onclick="showApp()">الدخول للوحة</button>
     </div>
   </div>
 </div>
@@ -87,9 +87,7 @@
     <nav class="top-actions">
       <button class="btn-top accent" onclick="openAssistant()"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>المساعد</button>
       <button class="btn-top" onclick="openSettings()"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg>الإعدادات</button>
-      <button class="btn-top" id="theme-btn" onclick="toggleTheme()">فاتح</button>
-      <button class="btn-top" onclick="openSecurity()"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z"/><path d="M9 12l2 2 4-4"/></svg>الأمان</button>
-      <button class="btn-top" onclick="showPubkey()"><svg class="ico" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l2 2"/></svg>المفتاح العام</button>
+      <button class="btn-top icon-only" id="theme-btn" onclick="toggleTheme()" aria-label="المظهر"></button>
       <button class="btn-top muted" onclick="logout()"><svg class="ico" viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M9 8l-4 4 4 4M5 12h10"/></svg>خروج</button>
     </nav>
   </header>
@@ -167,7 +165,7 @@
   <div class="toolbar">
     <div class="search">
       <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg>
-      <input id="q" placeholder="بحث بالاسم أو رقم الجهاز…" aria-label="بحث">
+      <input id="q" placeholder="بحث بالاسم أو ABF001 أو رقم الجهاز…" aria-label="بحث">
     </div>
     <div class="chips">
       <button class="chip on" data-f="all">الكل</button>

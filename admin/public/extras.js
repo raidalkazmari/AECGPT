@@ -14,7 +14,7 @@
     const m = document.querySelector('meta[name="theme-color"]');
     if (m) m.content = t === "light" ? "#F3F8F6" : "#07100F";
     const b = $("theme-btn");
-    if (b) b.innerHTML = icon(t === "light" ? "moon" : "sun") + (t === "light" ? "داكن" : "فاتح");
+    if (b) { b.innerHTML = icon(t === "light" ? "moon" : "sun"); b.title = t === "light" ? "الوضع الداكن" : "الوضع الفاتح"; }
   }
   function currentTheme() { try { return localStorage.getItem(THEME_KEY) || "dark"; } catch { return "dark"; } }
   window.toggleTheme = () => {
@@ -40,6 +40,12 @@
     rule: '<path d="M4 6h10M4 12h7M4 18h10"/><path d="M17 9l3 3-3 3"/>',
     moonq: '<path d="M18 14.5A7 7 0 0 1 9.5 6a7 7 0 1 0 8.5 8.5z"/><path d="M17 3v3M15.5 4.5h3"/>',
     phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+    pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+    key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l2 2"/>',
+    pause: '<path d="M9 5v14M15 5v14"/>',
+    play: '<path d="M7 5l12 7-12 7z"/>',
+    refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/>',
+    link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
     watch: '<rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l.6-3h4.8l.6 3M9 18l.6 3h4.8l.6-3"/>',
   };
   // نضيفها لأيقونات اللوحة الأصلية (تستخدمها tile و icon)
@@ -149,7 +155,7 @@
     if (!list.length) return "";
     return `<div class="issues">${list.map((x) => `<span class="issue ${x.soft ? "soft" : ""}">${icon("alert")}${esc(x.text)}</span>`).join("")}</div>`;
   };
-  window.cardTools = (l) => {
+  window.cardToolsOld = (l) => {
     if (l.status === "pending") return "";
     return `<div class="tools">
       <button class="tool" onclick="openMessage('${l.id}')">${icon("send")}رسالة</button>
@@ -159,6 +165,26 @@
     </div>`;
   };
   const lic = (id) => getLicenses().find((x) => x.id === id) || {};
+
+  // ---------------------------------------------------------------- «المزيد» في بطاقة الحساب
+  window.openMore = (id) => {
+    const l = lic(id);
+    const active = l.status === "active";
+    const isNotify = getNotifyId() === id;
+    const b = (ic, t, fn, cls) => `<button class="more-b ${cls || ""}" onclick="closeModal();${fn}">${icon(ic)}${t}</button>`;
+    modal(`<div class="modal-head"><div class="avatar big">${esc((l.name || "؟").trim().charAt(0))}</div>
+        <h3>${esc(l.name) || "بدون اسم"}</h3>${l.code ? `<span class="ucode">${esc(l.code)}</span>` : ""}</div>
+      <div class="more-grid">
+        ${b("clock", "المدة", `openExpiry('${id}')`)}
+        ${b("group", "المجموعة", `openGroupPick('${id}')`)}
+        ${b("tool", "الدعم", `openSupport('${id}')`)}
+        ${b("pen", "تعديل", `editLic('${id}')`)}
+        ${active ? b("rocket", "ذكّره بالتحديث", `remind('${id}')`, "gold") : ""}
+        ${active && !isNotify ? b("bell", "جهاز الإشعارات", `setNotify('${id}')`) : ""}
+        ${b("trash", "حذف", `del('${id}')`, "red")}
+      </div>
+      <div class="modal-actions one"><button class="btn btn-soft" onclick="closeModal()">إغلاق</button></div>`, "المزيد");
+  };
 
   // ---------------------------------------------------------------- الموافقة مع المدة
   const DURATIONS = [[7, "أسبوع"], [30, "شهر"], [90, "٣ شهور"], [0, "دائم"]];
@@ -326,17 +352,18 @@
     if (!s.configured) {
       $("tf-body").innerHTML = `<div class="setup-note">${icon("lock")}<div>يحتاج ربط مفتاح App Store Connect في الخادم (ASC_KEY و ASC_KEY_ID و ASC_ISSUER_ID و ASC_APP_ID).</div></div>`;
     } else {
-      const seats = s.seats == null ? "—" : s.seats;
-      const pct = s.seats == null ? 0 : Math.min(100, Math.round((s.seats / 100) * 100));
-      const ST = { invited: ["بانتظار قبول الدعوة", "gold"], accepted: ["قبل الدعوة", "mint"], tester: ["أُضيف للمختبرين", "mint"], installed: ["ثبّت التطبيق ✓", "mint"], not_invited: ["لم يُدعَ", "gold"] };
+      TF = s;
+      const pct = s.seats == null ? 0 : Math.min(100, s.seats);
+      const list = (s.invites || []);
       $("tf-body").innerHTML = `
         ${s.error ? `<div class="setup-note bad">${icon("alert")}<div>${esc(s.error)}</div></div>` : ""}
-        <div class="meter"><div class="meter-top"><span>المقاعد</span><b><bdi>${seats} / 100</bdi></b></div><div class="meter-bar"><i style="width:${pct}%"></i></div></div>
-        <div class="tf-list">${(s.invites || []).slice(0, 6).map((i) => {
-          const st = ST[i.state] || [i.state, "gold"];
-          return `<div class="tf-row"><div><b>${esc(i.first || "")} ${esc(i.last || "")}</b><span class="dev">${esc(i.email)}</span></div><span class="badge ${st[1] === "mint" ? "active" : "old"}">${st[0]}</span></div>`;
-        }).join("") || `<div class="log-empty">ما فيه دعوات للحين</div>`}</div>
-        <button class="btn btn-primary btn-sm" onclick="openInvite()">${icon("plus")}دعوة صديق</button>`;
+        <div class="meter"><div class="meter-top"><span>المقاعد</span><b><bdi>${s.seats == null ? "—" : s.seats} / 100</bdi></b></div><div class="meter-bar"><i style="width:${pct}%"></i></div>
+          ${s.members != null ? `<div class="seat-split"><span>في الفريق <b>${s.members}</b></span><span>دعوات معلّقة <b>${s.pending}</b></span></div>` : ""}</div>
+        <div class="tf-list">${list.slice(0, 4).map(tfRow).join("") || `<div class="log-empty">ما فيه دعوات للحين</div>`}</div>
+        <div class="modal-actions">
+          <button class="btn btn-primary btn-sm" onclick="openInvite()">${icon("plus")}دعوة صديق</button>
+          <button class="btn btn-soft btn-sm" onclick="openTF()">إدارة المختبرين${list.length ? ` (${list.length})` : ""}</button>
+        </div>`;
     }
     // Codemagic
     let b = { configured: false };
@@ -360,6 +387,80 @@
       if (running) setTimeout(renderIntegrations, 30000);
     }
   }
+  // ---------------------------------------------------------------- إدارة مختبرين TestFlight
+  let TF = { invites: [] };
+  let TF_FILTER = "all", TF_Q = "";
+  const TF_ST = {
+    invited: ["بانتظار قبول الدعوة", "old"], accepted: ["قبل الدعوة", "active"], tester: ["مختبر", "active"],
+    installed: ["ثبّت التطبيق ✓", "active"], not_invited: ["لم تُرسل دعوة TestFlight", "old"], revoked: ["أُلغي", "revoked"],
+  };
+  const tfState = (i) => i.paused ? ["موقوف مؤقتاً", "revoked"] : (TF_ST[i.state] || [i.state || "—", "old"]);
+  function tfRow(i) {
+    const st = tfState(i);
+    const sub = [i.lic_code, i.lic_version ? "v" + i.lic_version : "", i.updated_at ? relTime(i.updated_at) : ""].filter(Boolean).join(" · ");
+    return `<div class="tf-row" onclick="openTester('${esc(i.email)}')"><div><b>${esc(i.first || "")} ${esc(i.last || "")}</b>
+      <span class="dev">${esc(i.email)}</span>${sub ? `<div class="tf-sub"><bdi>${esc(sub)}</bdi></div>` : ""}</div><span class="badge ${st[1]}">${st[0]}</span></div>`;
+  }
+  window.openTF = async () => {
+    try { TF = await api("/tf/status"); } catch {}
+    const F = [["all", "الكل"], ["invited", "بانتظار القبول"], ["installed", "ثبّت"], ["not", "ما ثبّت"], ["paused", "موقوف"]];
+    const match = (i) => {
+      const q = TF_Q.trim().toLowerCase();
+      if (q && !(`${i.first} ${i.last} ${i.email} ${i.lic_code || ""}`.toLowerCase().includes(q))) return false;
+      if (TF_FILTER === "invited") return !i.paused && i.state === "invited";
+      if (TF_FILTER === "installed") return !i.paused && i.state === "installed";
+      if (TF_FILTER === "not") return !i.paused && i.state !== "installed" && i.state !== "invited";
+      if (TF_FILTER === "paused") return !!i.paused;
+      return true;
+    };
+    const list = (TF.invites || []).filter(match);
+    modal(`<div class="modal-head">${tile("send", "", "sm")}<h3>مختبرين TestFlight</h3>
+        <p><bdi>${TF.seats == null ? "—" : TF.seats} / 100</bdi> مقعد${TF.members != null ? ` · في الفريق ${TF.members} · دعوات معلّقة ${TF.pending}` : ""}</p></div>
+      <div class="search"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg><input id="tf-q" placeholder="بحث بالاسم أو الإيميل أو ABF…" value="${esc(TF_Q)}"></div>
+      <div class="tf-filter">${F.map(([k, t]) => `<button class="chip ${k === TF_FILTER ? "on" : ""}" data-k="${k}">${t}</button>`).join("")}</div>
+      <div class="tf-full">${list.map(tfRow).join("") || `<div class="log-empty">ما فيه أحد</div>`}</div>
+      <label class="switch-row"><span>إيقاف الحساب في اللوحة يوقف TestFlight عنه</span><input type="checkbox" id="tf-follow" ${X.settings && X.settings.tfFollow ? "checked" : ""}><i></i></label>
+      <div class="modal-actions"><button class="btn btn-primary" onclick="openInvite()">${icon("plus")}دعوة صديق</button><button class="btn btn-soft" onclick="closeModal()">إغلاق</button></div>`, "TestFlight");
+    document.querySelectorAll(".tf-filter .chip").forEach((c) => c.onclick = () => { TF_FILTER = c.dataset.k; openTF(); });
+    const q = $("tf-q");
+    q.oninput = () => { TF_Q = q.value; clearTimeout(q._t); q._t = setTimeout(() => { openTF().then(() => { const n = $("tf-q"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }); }, 350); };
+    $("tf-follow").onchange = async (e) => {
+      try { await api("/settings", "POST", { tfFollow: e.target.checked }); X.settings.tfFollow = e.target.checked; toast("حُفظ ✓"); }
+      catch (err) { toast(err.message, "bad"); }
+    };
+  };
+  window.openTester = (email) => {
+    const i = (TF.invites || []).find((x) => x.email === email);
+    if (!i) return;
+    const st = tfState(i);
+    const opts = getLicenses().filter((l) => l.status !== "pending" || l.id === i.license_id);
+    const accepted = i.state !== "invited";
+    modal(`<div class="modal-head"><div class="avatar big">${esc((i.first || i.email).charAt(0).toUpperCase())}</div>
+        <h3>${esc(i.first || "")} ${esc(i.last || "")}</h3><span class="dev">${esc(i.email)}</span><span class="badge ${st[1]}">${st[0]}</span></div>
+      <div class="two-col">
+        <div class="field center"><label>الاسم الأول</label><input id="t-first" class="input center" value="${esc(i.first || "")}"></div>
+        <div class="field center"><label>اسم العائلة</label><input id="t-last" class="input center" value="${esc(i.last || "")}"></div>
+      </div>
+      <div class="field center"><label>${icon("link")} مربوط بحساب</label><select id="t-lic" class="input center"><option value="">بدون</option>
+        ${opts.map((l) => `<option value="${l.id}" ${l.id === i.license_id ? "selected" : ""}>${esc(l.name) || "بدون اسم"}${l.code ? " · " + l.code : ""}</option>`).join("")}</select>
+        ${i.lic_version ? `<p class="hint">نسخة التطبيق عنده: v${esc(i.lic_version)}</p>` : ""}</div>
+      <button class="btn btn-primary" id="t-save">حفظ</button>
+      <div class="more-grid">
+        <button class="more-b" id="t-resend">${icon("refresh")}إعادة إرسال الدعوة</button>
+        ${accepted
+          ? (i.paused ? `<button class="more-b" id="t-pause" data-p="0">${icon("play")}إرجاع</button>` : `<button class="more-b gold" id="t-pause" data-p="1">${icon("pause")}إيقاف مؤقت</button>`)
+          : `<button class="more-b gold" id="t-cancel">${icon("x")}إلغاء الدعوة</button>`}
+        <button class="more-b red" id="t-del">${icon("trash")}حذف نهائي</button>
+        <button class="more-b" onclick="openTF()">${icon("chev")}رجوع</button>
+      </div>`, "مختبر");
+    const run = async (fn, ok) => { try { await fn(); toast(ok); await renderIntegrations(); openTF(); } catch (e) { toast(e.message, "bad"); } };
+    $("t-save").onclick = () => run(() => api("/tf/update", "POST", { email, first: $("t-first").value, last: $("t-last").value, licenseId: $("t-lic").value }).then(load), "حُفظ ✓");
+    $("t-resend").onclick = () => run(() => api("/tf/resend", "POST", { email }), "أُعيد إرسال الدعوة ✓");
+    if ($("t-pause")) $("t-pause").onclick = (e) => { const p = e.currentTarget.dataset.p === "1"; run(() => api("/tf/pause", "POST", { email, pause: p }), p ? "أُوقف مؤقتاً ✓" : "رجع ✓"); };
+    if ($("t-cancel")) $("t-cancel").onclick = () => confirmModal("إلغاء الدعوة؟", "تنلغى الدعوة ويرجع لك المقعد.", "x", () => run(() => api("/tf/remove", "POST", { email }), "أُلغيت الدعوة"));
+    $("t-del").onclick = () => confirmModal("حذف نهائي؟", "ينشال من TestFlight ومن فريقك في Apple، ويرجع لك المقعد. حسابه في اللوحة يبقى.", "trash", () => run(() => api("/tf/remove", "POST", { email }), "حُذف"));
+  };
+
   window.openInvite = () => {
     const opts = getLicenses().filter((l) => l.status === "active" || l.status === "pending");
     modal(`<div class="modal-head">${tile("send", "", "sm")}<h3>دعوة لـ TestFlight</h3><p>توصله دعوة من Apple يقبلها، وبعدها ينضاف للمختبرين تلقائياً.</p></div>
@@ -394,10 +495,14 @@
         ${opt("so-rules", "rule", "القواعد التلقائية", "إذا صار كذا ← سوّ كذا")}
         ${opt("so-backup", "box", "النسخة الاحتياطية", "تصدير واستيراد")}
         ${opt("so-face", "face", "الدخول بـ Face ID", X.passkeys ? "مسجّل ✓ (" + X.passkeys + ")" : "غير مسجّل")}
+        ${opt("so-sec", "shield", "الأمان", "التحقق بخطوتين وكلمة المرور")}
+        ${opt("so-key", "key", "المفتاح العام", "للتحقق من التراخيص")}
       </div>
       <div class="modal-actions one"><button class="btn btn-soft" onclick="closeModal()">إغلاق</button></div>`, "الإعدادات");
     $("so-quiet").onclick = openQuiet; $("so-update").onclick = openUpdate; $("so-groups").onclick = openGroups;
     $("so-rules").onclick = openRules; $("so-backup").onclick = openBackup; $("so-face").onclick = openFace;
+    $("so-sec").onclick = () => { closeModal(); openSecurity(); };
+    $("so-key").onclick = () => { closeModal(); showPubkey(); };
     if (focus === "quiet") openQuiet();
     if (focus === "groups") openGroups();
   };
@@ -609,8 +714,10 @@
     $("chat-go").onclick = go;
     $("chat-in").onkeydown = (e) => { if (e.key === "Enter") go(); };
     document.querySelectorAll(".chat-hints .pill").forEach((p) => p.onclick = () => { if (on) sendChat(p.textContent); });
-    const c = $("chat"); c.scrollTop = c.scrollHeight;
+    scrollChat();
+    if (on) setTimeout(() => $("chat-in") && $("chat-in").focus(), 50);
   };
+  function scrollChat() { const c = $("chat"); if (c) requestAnimationFrame(() => { c.scrollTop = c.scrollHeight; }); }
   function chatBubble(m, i) {
     const acts = m.actions && m.actions.length
       ? `<div class="chat-acts">${m.actions.map((a) => `<div class="chat-act">${icon("check")}${esc(a.label)}</div>`).join("")}
@@ -624,7 +731,9 @@
     const history = CHAT.map((m) => ({ role: m.role, text: m.text }));
     CHAT.push({ role: "user", text });
     openAssistant();
-    $("chat").insertAdjacentHTML("beforeend", `<div class="bubble assistant typing">…</div>`);
+    $("chat-in").disabled = true; $("chat-go").disabled = true;
+    $("chat").insertAdjacentHTML("beforeend", `<div class="bubble assistant typing"><span class="typing-dots"><i></i><i></i><i></i></span></div>`);
+    scrollChat();
     try {
       const r = await api("/assistant", "POST", { message: text, history });
       CHAT.push({ role: "assistant", text: r.reply || (r.actions.length ? "هذا اللي بسويه:" : "—"), actions: r.actions });

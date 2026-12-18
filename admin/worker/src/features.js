@@ -29,6 +29,7 @@ export async function ensureExtraSchema(env) {
   await add("health", "TEXT");             // حالة التطبيق (JSON)
   await add("email", "TEXT");              // إيميل TestFlight
   await add("reminded_ver", "TEXT");       // آخر إصدار ذكّرته القواعد فيه
+  await add("seq", "INTEGER");             // رقم المستخدم التسلسلي (ABF001)
   const stmts = [
     "CREATE TABLE IF NOT EXISTS groups (id TEXT PRIMARY KEY, name TEXT, color TEXT, features TEXT, created_at INTEGER)",
     "CREATE TABLE IF NOT EXISTS rules (id TEXT PRIMARY KEY, kind TEXT, days INTEGER, action TEXT, enabled INTEGER DEFAULT 1, created_at INTEGER)",
@@ -40,6 +41,35 @@ export async function ensureExtraSchema(env) {
     "CREATE TABLE IF NOT EXISTS tf_invites (email TEXT PRIMARY KEY, first TEXT, last TEXT, license_id TEXT, invite_id TEXT, user_id TEXT, tester_id TEXT, state TEXT, updated_at INTEGER)",
   ];
   for (const s of stmts) await env.DB.prepare(s).run();
+  const { results: tfc } = await env.DB.prepare("PRAGMA table_info(tf_invites)").all();
+  if (!tfc.some((c) => c.name === "paused")) await env.DB.prepare("ALTER TABLE tf_invites ADD COLUMN paused INTEGER DEFAULT 0").run();
+  await backfillSeq(env);
+}
+
+// ---------------------------------------------------------------- رقم المستخدم ABF001
+export const codeOf = (seq) => (seq ? "ABF" + String(seq).padStart(3, "0") : "");
+async function nextSeq(env) {
+  const r = await env.DB.prepare("SELECT value FROM meta WHERE key='seq_next'").first();
+  const m = await env.DB.prepare("SELECT MAX(seq) AS m FROM licenses").first();
+  const n = Math.max(parseInt((r && r.value) || "1", 10) || 1, ((m && m.m) || 0) + 1);
+  await env.DB.prepare("INSERT INTO meta(key,value) VALUES('seq_next',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(String(n + 1)).run();
+  return n;
+}
+// الحاليين: المالك أول، بعدها حسب تاريخ التفعيل/الطلب (أجهزة التطبيق القديم AEC- ما تاخذ رقم)
+async function backfillSeq(env) {
+  const { results } = await env.DB.prepare("SELECT id FROM licenses WHERE seq IS NULL AND device LIKE 'ABF-%' ORDER BY COALESCE(activated_at, issued_at)").all();
+  if (!results.length) return;
+  const owner = await env.DB.prepare("SELECT value FROM meta WHERE key='notify_license'").first();
+  const hasAny = await env.DB.prepare("SELECT COUNT(*) AS n FROM licenses WHERE seq IS NOT NULL").first();
+  const ids = results.map((r) => r.id);
+  if (!(hasAny && hasAny.n) && owner && ids.includes(owner.value)) { ids.splice(ids.indexOf(owner.value), 1); ids.unshift(owner.value); }
+  for (const id of ids) await env.DB.prepare("UPDATE licenses SET seq=? WHERE id=?").bind(await nextSeq(env), id).run();
+}
+export async function userCode(env, id) {
+  let row = await env.DB.prepare("SELECT seq FROM licenses WHERE id=?").bind(id).first();
+  if (!row) return "";
+  if (!row.seq) { const n = await nextSeq(env); await env.DB.prepare("UPDATE licenses SET seq=? WHERE id=?").bind(n, id).run(); return codeOf(n); }
+  return codeOf(row.seq);
 }
 
 // ---------------------------------------------------------------- إعدادات
@@ -47,6 +77,7 @@ const SETTINGS_DEFAULT = {
   quiet: { on: false, start: "00:00", end: "08:00" },
   minVersion: "",
   whatsNew: { version: "", text: "" },
+  tfFollow: false, // إيقاف الحساب يوقف TestFlight عنه
 };
 export async function getSettings(env, meta) {
   try { return { ...SETTINGS_DEFAULT, ...JSON.parse((await meta(env, "settings")) || "{}") }; }
@@ -148,6 +179,7 @@ export async function onCheck(env, meta, lic, body) {
   if (settings.minVersion) out.minVersion = settings.minVersion;
   if (settings.whatsNew && settings.whatsNew.version && settings.whatsNew.text) out.whatsNew = settings.whatsNew;
   if (row.expires_at) out.expiresAt = row.expires_at;
+  out.code = row.seq ? codeOf(row.seq) : await userCode(env, lic.id);
   // مزايا المجموعة
   if (row.group_id) {
     const g = await env.DB.prepare("SELECT features FROM groups WHERE id=?").bind(row.group_id).first();
@@ -433,16 +465,62 @@ export async function tfRemove(env, email) {
   await env.DB.prepare("DELETE FROM tf_invites WHERE email=?").bind(email).run();
 }
 async function tfStatus(env) {
-  const { results } = await env.DB.prepare("SELECT email,first,last,license_id,state,updated_at FROM tf_invites ORDER BY updated_at DESC").all();
-  let seats = null;
+  const { results } = await env.DB.prepare(
+    "SELECT t.email,t.first,t.last,t.license_id,t.state,t.paused,t.updated_at,t.tester_id, l.name AS lic_name, l.version AS lic_version, l.seq AS lic_seq, l.status AS lic_status " +
+    "FROM tf_invites t LEFT JOIN licenses l ON l.id=t.license_id ORDER BY t.updated_at DESC"
+  ).all();
+  for (const r of results) r.lic_code = codeOf(r.lic_seq);
+  let seats = null, members = null, pending = null;
   if (tfConfigured(env)) {
     try {
       const u = await asc(env, "GET", "/v1/users?limit=1");
       const i = await asc(env, "GET", "/v1/userInvitations?limit=1");
-      seats = ((u.meta && u.meta.paging && u.meta.paging.total) || 0) + ((i.meta && i.meta.paging && i.meta.paging.total) || 0);
+      members = (u.meta && u.meta.paging && u.meta.paging.total) || 0;
+      pending = (i.meta && i.meta.paging && i.meta.paging.total) || 0;
+      seats = members + pending;
     } catch (e) { return { configured: true, error: e.message, invites: results }; }
   }
-  return { configured: tfConfigured(env), seats, limit: 100, invites: results };
+  return { configured: tfConfigured(env), seats, members, pending, limit: 100, invites: results };
+}
+// إعادة إرسال الدعوة: قبل القبول نعيد دعوة الفريق، بعده نعيد دعوة TestFlight
+async function tfResend(env, email) {
+  const inv = await env.DB.prepare("SELECT * FROM tf_invites WHERE email=?").bind(email).first();
+  if (!inv) throw new Error("غير موجود");
+  if (!inv.user_id) {
+    if (inv.invite_id) { try { await asc(env, "DELETE", `/v1/userInvitations/${inv.invite_id}`); } catch {} }
+    await env.DB.prepare("UPDATE tf_invites SET invite_id='' WHERE email=?").bind(email).run();
+    return tfInvite(env, { email, first: inv.first, last: inv.last, licenseId: inv.license_id });
+  }
+  if (!inv.tester_id) { await tfAddTester(env, email); return { state: "tester" }; }
+  await asc(env, "POST", "/v1/betaTesterInvitations", {
+    data: { type: "betaTesterInvitations", relationships: {
+      app: { data: { type: "apps", id: env.ASC_APP_ID } },
+      betaTester: { data: { type: "betaTesters", id: inv.tester_id } },
+    } },
+  });
+  return { state: inv.state };
+}
+// إيقاف مؤقت: يطلع من مجموعة TestFlight (ما توصله النسخ) ويبقى في الفريق
+async function tfPause(env, email, pause) {
+  const inv = await env.DB.prepare("SELECT * FROM tf_invites WHERE email=?").bind(email).first();
+  if (!inv) throw new Error("غير موجود");
+  if (inv.tester_id) {
+    const group = await tfGroupId(env);
+    const data = { data: [{ type: "betaTesters", id: inv.tester_id }] };
+    try { await asc(env, pause ? "DELETE" : "POST", `/v1/betaGroups/${group}/relationships/betaTesters`, data); }
+    catch (e) { if (!/already|not found|404|409/i.test(e.message)) throw e; }
+  }
+  await env.DB.prepare("UPDATE tf_invites SET paused=?, updated_at=? WHERE email=?").bind(pause ? 1 : 0, Date.now(), email).run();
+}
+// إذا مفعّل في الإعدادات: إيقاف الحساب يوقف TestFlight عنه، والتفعيل يرجّعه
+export async function tfFollow(env, meta, licenseId, pause) {
+  try {
+    if (!tfConfigured(env)) return;
+    const s = await getSettings(env, meta);
+    if (!s.tfFollow) return;
+    const inv = await env.DB.prepare("SELECT email FROM tf_invites WHERE license_id=?").bind(licenseId).first();
+    if (inv) await tfPause(env, inv.email, pause);
+  } catch (e) { console.error("tfFollow", e.message); }
 }
 
 // ---------------------------------------------------------------- Codemagic
@@ -653,6 +731,7 @@ export async function ownerApi(env, h, request, url, body) {
       end: /^\d{1,2}:\d{2}$/.test(body.quiet.end || "") ? body.quiet.end : cur.quiet.end,
     };
     if (typeof body.minVersion === "string") next.minVersion = body.minVersion.trim().slice(0, 20);
+    if (typeof body.tfFollow === "boolean") next.tfFollow = body.tfFollow;
     if (body.whatsNew) next.whatsNew = { version: String(body.whatsNew.version || "").trim().slice(0, 20), text: String(body.whatsNew.text || "").trim().slice(0, 600) };
     await h.setMeta(env, "settings", JSON.stringify(next));
     // تحديث فوري للتطبيقات (إجبار التحديث/ما الجديد)
@@ -758,6 +837,9 @@ export async function ownerApi(env, h, request, url, body) {
     ).bind(from.name || to.name, from.activated_at, now, from.expires_at, from.group_id, from.email, from.note || "", to.id).run();
     const oldTokens = await h.tokensFor(env, from.id);
     await env.DB.prepare("DELETE FROM licenses WHERE id=?").bind(from.id).run();
+    // يبقى رقمه نفسه (ABF00x)
+    if (from.seq) await env.DB.prepare("UPDATE licenses SET seq=? WHERE id=?").bind(from.seq, to.id).run();
+    await env.DB.prepare("UPDATE tf_invites SET license_id=? WHERE license_id=?").bind(to.id, from.id).run();
     await h.dropTokens(env, oldTokens);
     if ((await h.meta(env, "notify_license")) === from.id) await h.setMeta(env, "notify_license", to.id);
     await h.audit(env, "transfer", from.name);
@@ -829,7 +911,36 @@ export async function ownerApi(env, h, request, url, body) {
     return json({ ok: true, ...r });
   }
   if (path === "/api/tf/remove" && M === "POST") {
-    await tfRemove(env, String(body.email || "").toLowerCase());
+    const email = String(body.email || "").toLowerCase();
+    await tfRemove(env, email);
+    await env.DB.prepare("UPDATE licenses SET email=NULL WHERE email=?").bind(email).run();
+    await h.audit(env, "tf_remove", email);
+    return json({ ok: true });
+  }
+  if (path === "/api/tf/resend" && M === "POST") {
+    if (!tfConfigured(env)) return json({ error: "ربط TestFlight غير مُعدّ في الخادم" }, 400);
+    const r = await tfResend(env, String(body.email || "").toLowerCase());
+    await h.audit(env, "tf_resend", body.email);
+    return json({ ok: true, ...r });
+  }
+  if (path === "/api/tf/pause" && M === "POST") {
+    if (!tfConfigured(env)) return json({ error: "ربط TestFlight غير مُعدّ في الخادم" }, 400);
+    await tfPause(env, String(body.email || "").toLowerCase(), !!body.pause);
+    await h.audit(env, body.pause ? "tf_pause" : "tf_resume", body.email);
+    return json({ ok: true });
+  }
+  if (path === "/api/tf/update" && M === "POST") {
+    const email = String(body.email || "").toLowerCase();
+    const inv = await env.DB.prepare("SELECT * FROM tf_invites WHERE email=?").bind(email).first();
+    if (!inv) return json({ error: "غير موجود" }, 404);
+    const first = body.first !== undefined ? String(body.first).trim().slice(0, 40) : inv.first;
+    const last = body.last !== undefined ? String(body.last).trim().slice(0, 40) : inv.last;
+    const lic = body.licenseId !== undefined ? (String(body.licenseId || "") || null) : inv.license_id;
+    await env.DB.prepare("UPDATE tf_invites SET first=?, last=?, license_id=?, updated_at=? WHERE email=?").bind(first, last, lic, Date.now(), email).run();
+    if (body.licenseId !== undefined) {
+      await env.DB.prepare("UPDATE licenses SET email=NULL WHERE email=?").bind(email).run();
+      if (lic) await env.DB.prepare("UPDATE licenses SET email=? WHERE id=?").bind(email, lic).run();
+    }
     return json({ ok: true });
   }
 

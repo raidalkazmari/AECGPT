@@ -28,6 +28,8 @@ final class Activation: ObservableObject {
     @Published private(set) var friendName = ""
     /// معرّف الطلب/الترخيص (يُستخدم مع تسجيل الإشعارات)
     private(set) var licenseId = ""
+    /// رقم المستخدم التسلسلي من الخادم (ABF001)
+    @Published private(set) var userCode = UserDefaults.standard.string(forKey: "abofahad.user.code") ?? ""
 
     /// التطبيق مفتوح فقط عند التفعيل
     var isActivated: Bool { stage == .active }
@@ -51,9 +53,24 @@ final class Activation: ObservableObject {
 
     // MARK: - رقم الجهاز (هوية ثابتة لكل جهاز)
 
+    private static let rawDeviceKey = "abofahad.device.raw"
+
+    private func setUserCode(_ j: [String: Any]) {
+        guard let c = j["code"] as? String, !c.isEmpty, c != userCode else { return }
+        userCode = c
+        UserDefaults.standard.set(c, forKey: "abofahad.user.code")
+    }
+
     /// ABF-XXXX-XXXX-XXXX-XXXX ثابت لكل جهاز
     static func deviceCode() -> String {
-        let raw = UIDevice.current.identifierForVendor?.uuidString ?? "abofahad-unknown-device"
+        // نحفظ البصمة في Keychain: تبقى نفسها حتى لو انحذف التطبيق وانثبّت من جديد
+        let raw: String
+        if let saved = Keychain.get(rawDeviceKey) {
+            raw = saved
+        } else {
+            raw = UIDevice.current.identifierForVendor?.uuidString ?? UUID().uuidString
+            Keychain.set(rawDeviceKey, raw)
+        }
         let digest = SHA256.hash(data: Data(("ABOFAHAD-DEVICE|" + raw).utf8))
         let alphabet = Array("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
         var bits = 0, value = 0, out = ""
@@ -98,6 +115,7 @@ final class Activation: ObservableObject {
         friendName = trimmed
         UserDefaults.standard.set(trimmed, forKey: nameKey)
         if let id = j["id"] as? String { licenseId = id; Keychain.set(idKey, id) }
+        setUserCode(j)
         let status = (j["status"] as? String) ?? "pending"
         apply(status: status == "active" ? .active : .pending)
         lastCheck = .distantPast
@@ -150,6 +168,7 @@ final class Activation: ObservableObject {
             licenseId = id; Keychain.set(idKey, id)
         }
         RemoteControl.shared.handle(j)
+        setUserCode(j)
         switch (j["status"] as? String) ?? "" {
         case "active":  apply(status: .active)
         case "pending": apply(status: .pending)

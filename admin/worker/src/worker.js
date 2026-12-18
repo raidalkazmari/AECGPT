@@ -302,7 +302,7 @@ async function api(request, env, url) {
       // طلب موجود: نحدّث الاسم والإصدار فقط، وما نغيّر حالته
       await env.DB.prepare("UPDATE licenses SET name=COALESCE(NULLIF(?,''),name), version=COALESCE(NULLIF(?,''),version) WHERE id=?")
         .bind(name, version, existing.id).run();
-      return json({ ok: true, id: existing.id, status: existing.status }, 200, cors);
+      return json({ ok: true, id: existing.id, status: existing.status, code: await F.userCode(env, existing.id) }, 200, cors);
     }
     // ٣ طلبات جديدة بالساعة من نفس الشبكة كحد أقصى
     const reqKey = "request:" + ipOf(request);
@@ -323,7 +323,7 @@ async function api(request, env, url) {
         body: "يوجد طلب تفعيل من " + (name ? name : "شخص") + " بإنتظار الموافقة.",
       });
     }
-    return json({ ok: true, id, status: "pending" }, 200, cors);
+    return json({ ok: true, id, status: "pending", code: await F.userCode(env, id) }, 200, cors);
   }
 
   // فحص من التطبيق: ما حالة الحساب الآن؟ (مفتاح الإيقاف + التفعيل التلقائي بعد الموافقة)
@@ -469,9 +469,10 @@ async function api(request, env, url) {
   // قائمة التراخيص + إحصائيات
   if (path === "/api/licenses" && request.method === "GET") {
     const { results } = await env.DB.prepare(
-      "SELECT id,name,device,watermark,status,issued_at,activated_at,last_seen,checks,version,expires_at,expired,group_id,info,health,email FROM licenses WHERE deleted_at IS NULL ORDER BY issued_at DESC"
+      "SELECT id,name,device,watermark,status,issued_at,activated_at,last_seen,checks,version,expires_at,expired,group_id,info,health,email,seq FROM licenses WHERE deleted_at IS NULL ORDER BY issued_at DESC"
     ).all();
     for (const r of results) {
+      r.code = F.codeOf(r.seq);
       r.info = r.info ? JSON.parse(r.info) : null;
       r.issues = F.healthIssues({ ...r, health: r.health });
       r.health = r.health ? JSON.parse(r.health) : null;
@@ -584,12 +585,14 @@ async function api(request, env, url) {
   if (path === "/api/revoke" && request.method === "POST") {
     await env.DB.prepare("UPDATE licenses SET status='revoked' WHERE id=?").bind(body.id).run();
     await audit(env, "revoke", await licName(env, body.id));
+    await F.tfFollow(env, meta, body.id, true);
     await silentRecheck(env, await tokensFor(env, body.id));
     return json({ ok: true });
   }
   if (path === "/api/enable" && request.method === "POST") {
     await env.DB.prepare("UPDATE licenses SET status='active' WHERE id=?").bind(body.id).run();
     await audit(env, "enable", await licName(env, body.id));
+    await F.tfFollow(env, meta, body.id, false);
     await silentRecheck(env, await tokensFor(env, body.id));
     return json({ ok: true });
   }

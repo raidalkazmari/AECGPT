@@ -122,6 +122,9 @@ async function showPubkey() {
   try {
     const { publicKey } = await api("/pubkey");
     $("pubkey-val").textContent = publicKey;
+    // فتحته من الإعدادات: عنوان «المفتاح العام» وزر رجوع
+    $("pubkey-title").textContent = "المفتاح العام";
+    $("pubkey-btn").textContent = "رجوع للوحة";
     show("pubkey-screen");
   } catch { toast("تعذّر جلب المفتاح", "bad"); }
 }
@@ -325,7 +328,8 @@ function render() {
     const q = QUERY.toLowerCase();
     items = items.filter((l) =>
       (l.name || "").toLowerCase().includes(q) ||
-      (l.device || "").toLowerCase().includes(q));
+      (l.device || "").toLowerCase().includes(q) ||
+      (l.code || "").toLowerCase().includes(q));
   }
   if (!items.length) {
     box.innerHTML = `<div class="empty">
@@ -351,12 +355,7 @@ function licCard(l) {
       ? `<span class="badge old"><bdi>v${esc(l.version)}</bdi> قديم</span>`
       : `<span class="badge ver">v${esc(l.version)}</span>`;
   }
-  const remindLink = active
-    ? `<button class="pill remind" onclick="remind('${l.id}')">ذكّره بالتحديث</button>` : "";
   const isNotify = NOTIFY_ID === l.id;
-  const notifyLink = active
-    ? `<button class="pill notify ${isNotify ? "on" : ""}" onclick="setNotify('${l.id}')" title="استقبل إشعار طلبات التفعيل على هذا الجهاز">${isNotify ? icon("bell") + "إشعار الطلبات" : "اجعله جهاز الإشعارات"}</button>` : "";
-  const links = remindLink || notifyLink ? `<div class="links">${remindLink}${notifyLink}</div>` : "";
   return `<div class="lic ${active ? "" : "revoked"}">
     <div class="lic-head">
       <div class="avatar ${active ? "" : "red"}">${esc(initial(l.name))}</div>
@@ -366,8 +365,9 @@ function licCard(l) {
           <span class="badge ${active ? "active" : "revoked"}">${active ? "فعّال" : "موقوف"}</span>
           ${verBadge}
           ${window.cardBadges ? window.cardBadges(l) : ""}
+          ${isNotify ? `<span class="notify-tag">${icon("bell")}جهاز الإشعارات</span>` : ""}
         </div>
-        <div class="lic-meta"><span class="dev" onclick="copyText('${l.device}','نُسخ رقم الجهاز')" title="نسخ">${l.device}</span></div>
+        <div class="lic-meta">${l.code ? `<span class="ucode">${esc(l.code)}</span>` : ""}<span class="dev" onclick="copyText('${l.device}','نُسخ رقم الجهاز')" title="نسخ">${l.device}</span></div>
       </div>
     </div>
     ${window.cardExtrasTop ? window.cardExtrasTop(l) : ""}
@@ -377,14 +377,12 @@ function licCard(l) {
       ${window.cardExtrasInfo ? window.cardExtrasInfo(l) : ""}
     </div>
     ${window.cardIssues ? window.cardIssues(l) : ""}
-    ${links}
-    ${window.cardTools ? window.cardTools(l) : ""}
-    <div class="actions">
+    <div class="actions three">
+      <button class="btn btn-soft" onclick="openMessage('${l.id}')">${icon("send")}رسالة</button>
       ${active
         ? `<button class="btn btn-danger-soft" onclick="setStatus('${l.id}','revoke')">إيقاف</button>`
         : `<button class="btn btn-mint-soft" onclick="setStatus('${l.id}','enable')">تفعيل</button>`}
-      <button class="btn btn-soft" onclick="editLic('${l.id}')">تعديل</button>
-      <button class="btn btn-outline-red" onclick="del('${l.id}')">حذف</button>
+      <button class="btn btn-soft" onclick="openMore('${l.id}')">المزيد</button>
     </div>
   </div>`;
 }
@@ -638,7 +636,7 @@ async function open2FA() {
 
 window.copyText = copyText; window.api = api; window.toast = toast; window.load = load; window.modal = modal; window.confirmModal = confirmModal;
 window.esc = esc; window.icon = icon; window.tile = tile; window.relTime = relTime; window.fmtDate = fmtDate; window.approve = approve; window.reject = reject;
-window.getLicenses = () => LICENSES; window.setToken = (t) => { TOKEN = t; localStorage.setItem("abofahad_token", t); };
+window.getLicenses = () => LICENSES; window.getNotifyId = () => NOTIFY_ID; window.isActive2fa = () => TWOFA_ON; window.setToken = (t) => { TOKEN = t; localStorage.setItem("abofahad_token", t); };
  window.showApp = showApp; window.showPubkey = showPubkey;
 window.logout = logout; window.setStatus = setStatus;
 window.del = del; window.editLic = editLic; window.closeModal = closeModal;
