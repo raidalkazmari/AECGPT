@@ -395,11 +395,12 @@
   const TF_ST = {
     invited: ["بانتظار قبول الدعوة", "old"], accepted: ["قبل الدعوة", "active"], tester: ["مختبر", "active"],
     installed: ["ثبّت التطبيق ✓", "active"], not_invited: ["لم تُرسل دعوة TestFlight", "old"], revoked: ["أُلغي", "revoked"],
+    gone: ["غير موجود في Apple", "revoked"],
   };
-  const tfState = (i) => i.paused ? ["موقوف مؤقتاً", "revoked"] : (TF_ST[i.state] || [i.state || "—", "old"]);
+  const tfState = (i) => i.remove_error ? ["تعذّر الحذف من Apple", "revoked"] : i.paused ? ["موقوف مؤقتاً", "revoked"] : (TF_ST[i.state] || [i.state || "—", "old"]);
   function tfRow(i) {
     const st = tfState(i);
-    const sub = [i.lic_code, i.lic_version ? "v" + i.lic_version : "", i.updated_at ? relTime(i.updated_at) : ""].filter(Boolean).join(" · ");
+    const sub = [i.orphan ? "من Apple" : "", i.lic_code, i.lic_version ? "v" + i.lic_version : "", i.updated_at ? relTime(i.updated_at) : ""].filter(Boolean).join(" · ");
     return `<div class="tf-row" onclick="openTester('${esc(i.email)}')"><div><b>${esc(i.first || "")} ${esc(i.last || "")}</b>
       <span class="dev">${esc(i.email)}</span>${sub ? `<div class="tf-sub"><bdi>${esc(sub)}</bdi></div>` : ""}</div><span class="badge ${st[1]}">${st[0]}</span></div>`;
   }
@@ -437,8 +438,11 @@
     const st = tfState(i);
     const opts = getLicenses().filter((l) => l.status !== "pending" || l.id === i.license_id);
     const accepted = i.state !== "invited";
+    const gone = i.state === "gone";
     modal(`<div class="modal-head"><div class="avatar big">${esc((i.first || i.email).charAt(0).toUpperCase())}</div>
         <h3>${esc(i.first || "")} ${esc(i.last || "")}</h3><span class="dev">${esc(i.email)}</span><span class="badge ${st[1]}">${st[0]}</span></div>
+      ${i.remove_error ? `<div class="setup-note bad">${icon("alert")}<div>${esc(i.remove_error)}</div></div>` : ""}
+      ${i.orphan ? `<div class="setup-note">${icon("alert")}<div>هذه الدعوة موجودة في Apple وما لها سجل في اللوحة</div></div>` : ""}
       <div class="two-col">
         <div class="field center"><label>الاسم الأول</label><input id="t-first" class="input center" value="${esc(i.first || "")}"></div>
         <div class="field center"><label>اسم العائلة</label><input id="t-last" class="input center" value="${esc(i.last || "")}"></div>
@@ -448,8 +452,8 @@
         ${i.lic_version ? `<p class="hint">نسخة التطبيق عنده: v${esc(i.lic_version)}</p>` : ""}</div>
       <button class="btn btn-primary" id="t-save">حفظ</button>
       <div class="more-grid">
-        <button class="more-b" id="t-resend">${icon("refresh")}إعادة إرسال الدعوة</button>
-        ${accepted
+        <button class="more-b" id="t-resend">${icon("refresh")}${gone ? "إرسال الدعوة من جديد" : "إعادة إرسال الدعوة"}</button>
+        ${gone ? "" : accepted
           ? (i.paused ? `<button class="more-b" id="t-pause" data-p="0">${icon("play")}إرجاع</button>` : `<button class="more-b gold" id="t-pause" data-p="1">${icon("pause")}إيقاف مؤقت</button>`)
           : `<button class="more-b gold" id="t-cancel">${icon("x")}إلغاء الدعوة</button>`}
         <button class="more-b red" id="t-del">${icon("trash")}حذف نهائي</button>
@@ -457,10 +461,12 @@
       </div>`, "مختبر");
     const run = async (fn, ok) => { try { await fn(); toast(ok); await renderIntegrations(); openTF(); } catch (e) { toast(e.message, "bad"); } };
     $("t-save").onclick = () => run(() => api("/tf/update", "POST", { email, first: $("t-first").value, last: $("t-last").value, licenseId: $("t-lic").value }).then(load), "حُفظ ✓");
-    $("t-resend").onclick = () => run(() => api("/tf/resend", "POST", { email }), "أُعيد إرسال الدعوة ✓");
+    $("t-resend").onclick = () => run(() => gone
+      ? api("/tf/invite", "POST", { email, first: $("t-first").value, last: $("t-last").value, licenseId: $("t-lic").value })
+      : api("/tf/resend", "POST", { email }), "أُرسلت الدعوة ✓");
     if ($("t-pause")) $("t-pause").onclick = (e) => { const p = e.currentTarget.dataset.p === "1"; run(() => api("/tf/pause", "POST", { email, pause: p }), p ? "أُوقف مؤقتاً ✓" : "رجع ✓"); };
-    if ($("t-cancel")) $("t-cancel").onclick = () => confirmModal("إلغاء الدعوة؟", "تنلغى الدعوة ويرجع لك المقعد.", "x", () => run(() => api("/tf/remove", "POST", { email }), "أُلغيت الدعوة"));
-    $("t-del").onclick = () => confirmModal("حذف نهائي؟", "ينشال من TestFlight ومن فريقك في Apple، ويرجع لك المقعد. حسابه في اللوحة يبقى.", "trash", () => run(() => api("/tf/remove", "POST", { email }), "حُذف"));
+    if ($("t-cancel")) $("t-cancel").onclick = () => confirmModal("إلغاء الدعوة؟", "تنلغى الدعوة من Apple ويرجع لك المقعد.", "x", () => run(() => api("/tf/remove", "POST", { email }), "أُلغيت الدعوة من Apple ✓"));
+    $("t-del").onclick = () => confirmModal("حذف نهائي؟", "ينشال من TestFlight ومن فريقك في Apple، ويرجع لك المقعد. حسابه في اللوحة يبقى.", "trash", () => run(() => api("/tf/remove", "POST", { email }), "انحذف من Apple ✓"));
   };
 
   window.openInvite = () => {

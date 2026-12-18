@@ -563,6 +563,7 @@ const LOG_KIND = {
   invite_ok: ["send", "", (n) => "وافقت على دعوة " + n],
   invite_no: ["x", "red", (n) => "رفضت طلب دعوة " + n],
   tf_remove: ["trash", "red", (n) => "شلت " + n + " من TestFlight"],
+  tf_remove_fail: ["alert", "red", (n) => "تعذّر حذف " + n + " من Apple"],
   tf_resend: ["send", "", (n) => "أعدت إرسال دعوة " + n],
   tf_pause: ["pause", "gold", (n) => "أوقفت " + n + " في TestFlight"],
   tf_resume: ["play", "", (n) => "رجّعت " + n + " في TestFlight"],

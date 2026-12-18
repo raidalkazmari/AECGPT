@@ -5,18 +5,18 @@
 <title>AboFahad — ChatGPT على جوالك وساعتك</title>
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="description" content="تطبيق يخليك تستخدم ChatGPT من جوالك، ويعكس تلقائي على ساعة آبل، ومحادثاتك تتزامن بين الجهازين لحظياً. متوفّر عبر TestFlight.">
+<meta name="description" content="تطبيق يتيح لك استخدام ChatGPT من جوالك، وينعكس تلقائياً على ساعة Apple، وتتزامن محادثاتك بين الجهازين لحظياً. متوفّر عبر TestFlight.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AboFahad">
 <meta property="og:title" content="AboFahad — ChatGPT على جوالك وساعتك">
-<meta property="og:description" content="تطبيق يخليك تستخدم ChatGPT من جوالك، ويعكس تلقائي على ساعة آبل، ومحادثاتك تتزامن بين الجهازين لحظياً. متوفّر عبر TestFlight.">
+<meta property="og:description" content="تطبيق يتيح لك استخدام ChatGPT من جوالك، وينعكس تلقائياً على ساعة Apple، وتتزامن محادثاتك بين الجهازين لحظياً. متوفّر عبر TestFlight.">
 <meta property="og:url" content="https://abofahad.net/">
 <meta property="og:image" content="https://abofahad.net/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="AboFahad — ChatGPT على جوالك وساعتك">
-<meta name="twitter:description" content="تطبيق يخليك تستخدم ChatGPT من جوالك، ويعكس تلقائي على ساعة آبل، ومحادثاتك تتزامن بين الجهازين لحظياً. متوفّر عبر TestFlight.">
+<meta name="twitter:description" content="تطبيق يتيح لك استخدام ChatGPT من جوالك، وينعكس تلقائياً على ساعة Apple، وتتزامن محادثاتك بين الجهازين لحظياً. متوفّر عبر TestFlight.">
 <meta name="twitter:image" content="https://abofahad.net/og.png">
 <style>
 @font-face{font-family:"Thmanyah";src:url("fonts/thmanyah-sans-regular.woff2") format("woff2");font-weight:400 600}
@@ -51,7 +51,7 @@ footer a{color:var(--mint);font-weight:700}
 </style>
 <canvas id="bg" aria-hidden="true"></canvas><div class="glow" id="glow"></div>
 <header class="bar">
-  <a class="ln" href="#join">طلب دعوة</a><a class="ln" href="#start">خطوات البدء</a><a class="ln" href="#faq">الأسئلة الشائعة</a><a class="ln" href="#contact">تواصل معنا</a>
+  <button type="button" class="lang" id="lang" aria-label="اللغة">EN</button>
   <button type="button" class="theme" id="theme" aria-label="المظهر"><svg class="i" viewBox="0 0 24 24" id="themeic"></svg></button>
 </header>
 
@@ -111,26 +111,15 @@ footer a{color:var(--mint);font-weight:700}
 <main class="wrap">
   <section class="hero">
     <div class="txt">
-      <span class="pill fade" style="animation-delay:0s"><i></i>متوفّر عبر TestFlight</span>
+      <span class="pill fade" style="animation-delay:0s"><i></i><t data-i="pill">متوفّر عبر TestFlight</t></span>
       <div class="orb fade"><div class="r r2"></div><div class="r"></div><div class="s s2"><i class="d g"></i></div><div class="s"><i class="d"></i></div><img src="icon.png" alt="أيقونة AboFahad"></div>
       <div class="wmk fade" style="animation-delay:.05s"><img src="wordmark.svg" alt="ABOFAHAD"></div>
-      <h1 class="fade" style="animation-delay:.2s">ChatGPT <b>على جوالك وساعتك</b></h1>
-      <div class="dev fade" style="animation-delay:.3s"><span><svg class="i" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>آيفون</span><span><svg class="i" viewBox="0 0 24 24"><rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l.6-3h4.8l.6 3M9 18l.6 3h4.8l.6-3"/></svg>Apple Watch</span></div>
+      <h1 class="fade" style="animation-delay:.2s" data-i="h1">سؤالك من جوالك <b>وجوابك على ساعتك</b></h1>
+      <div class="dev fade" style="animation-delay:.3s"><span><svg class="i" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg><t data-i="iphone">آيفون</t></span><span><svg class="i" viewBox="0 0 24 24"><rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l.6-3h4.8l.6 3M9 18l.6 3h4.8l.6-3"/></svg>Apple Watch</span></div>
     </div>
     <div class="stage" id="stage">
-      <div class="phone" id="phone"><div class="scr"><div class="notch"></div><div class="ab"><img src="icon.png" alt="">AboFahad</div>
-        <div class="chat" id="chat">
-          <div class="b me">سأرسل لك ورقة عمل وأريدك أن تحلها</div>
-          <div class="b ai">أرسل ورقة العمل وسأحلها لك بإجابات واضحة ومرتبة</div>
-          <div class="b me ph"></div>
-          <div class="b code">Q1.  False    Q6.  True
-Q2.  True     Q7.  True
-Q3.  True     Q8.  False
-Q4.  False    Q9.  False
-Q5.  False    Q10. True</div>
-        </div><div class="in">اكتب رسالة…</div></div></div>
-      <div class="watch" id="watch"><div class="wb"></div><div class="wc"><div class="ws" id="wrist"><div class="wbb ph"></div><div class="wbb cd">1F 2T 3T 4F 5F
-6T 7T 8F 9F 10T</div></div></div><div class="wb bt"></div></div>
+      <div class="phone" id="phone"><div class="scr lg"><div class="notch"></div><div class="lgc"><div class="lgi"><img src="icon.png" alt=""></div><img class="lgw" src="wordmark.svg" alt=""></div></div></div>
+      <div class="watch" id="watch"><div class="wb"></div><div class="wc"><div class="ws lg"><div class="lgi sm"><img src="icon.png" alt=""></div><img class="lgw sm" src="wordmark.svg" alt=""></div></div><div class="wb bt"></div></div>
     </div>
   </section>
 
@@ -163,71 +152,135 @@ details p{padding:0 20px 18px;color:var(--info)}
 footer{position:relative;z-index:1;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center;padding:40px 16px 50px;color:var(--muted);font-size:14px;border-top:1px solid var(--line);margin-top:30px}
 </style>
 <style>
-.join{width:100%;max-width:560px;padding:30px;border-radius:30px;background:var(--panel2);box-shadow:inset 0 0 0 1px var(--line),0 30px 70px rgba(0,0,0,.25);text-align:right}
-.join .f{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
-.join label{font-size:14px;font-weight:700;color:var(--info)}
-.join input{height:58px;border-radius:18px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line);padding:0 18px;font:inherit;font-size:16px;color:var(--text);border:0;outline:none;width:100%}
-.join input:focus{box-shadow:inset 0 0 0 1.5px var(--mint),0 0 0 6px rgba(var(--mrgb),.1)}
-.join input.ltr{direction:ltr;text-align:left}
-.join button.go2{width:100%;height:60px;border-radius:19px;color:var(--btn);background:linear-gradient(180deg,#74E8CB,#4FD3B2);font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 16px 36px rgba(79,211,178,.25);margin-top:6px}
-.join .er{min-height:22px;margin-top:10px;text-align:center;color:#FF8A8F;font-weight:700;font-size:14px}
-.done{display:none;flex-direction:column;align-items:center;text-align:center;gap:14px;padding:10px 0}
-.done .ok{width:74px;height:74px;border-radius:24px;display:flex;align-items:center;justify-content:center;color:var(--mint);background:rgba(var(--mrgb),.12);box-shadow:inset 0 0 0 1px rgba(var(--mrgb),.4);animation:pop .4s cubic-bezier(.2,.8,.2,1.4)}
-.done .ok svg{width:34px;height:34px;stroke-width:2.2}
-.done h3{font-family:var(--head);font-weight:900;font-size:28px;line-height:1.3}
-.done p{color:var(--info)}
-.join.sent form{display:none}.join.sent .done{display:flex}
-@keyframes pop{from{transform:scale(.6);opacity:0}}
+.flow{width:100%;max-width:820px;text-align:right;position:relative}
+.prog{display:flex;align-items:center;gap:14px;margin:-10px auto 26px;max-width:820px;width:100%}
+.prog .bar2{flex:1;height:8px;border-radius:4px;background:var(--soft);overflow:hidden}
+.prog .bar2 i{display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,#4FD3B2,#74E8CB);transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.prog b{font-size:14px;color:var(--info);white-space:nowrap}
+.st2{position:relative;display:grid;grid-template-columns:56px minmax(0,1fr);gap:18px;padding-bottom:16px}
+.st2::before{content:"";position:absolute;right:27px;top:60px;bottom:4px;width:2px;background:var(--line);border-radius:1px}
+.st2:last-of-type::before{display:none}
+.st2.done::before{background:linear-gradient(var(--mint),var(--line))}
+.ic2{width:56px;height:56px;border-radius:18px;display:flex;align-items:center;justify-content:center;color:var(--mint);background:rgba(var(--mrgb),.1);box-shadow:inset 0 0 0 1px rgba(var(--mrgb),.35);position:relative;z-index:1;transition:background .3s,color .3s}
+.ic2 svg{width:24px;height:24px}
+.st2.done .ic2{background:var(--mint);color:var(--btn)}
+.card2{padding:20px 22px;border-radius:24px;background:var(--panel2);box-shadow:inset 0 0 0 1px var(--line);display:flex;flex-direction:column;gap:14px;transition:box-shadow .3s}
+.st2.cur .card2{box-shadow:inset 0 0 0 1.5px rgba(var(--mrgb),.55),0 20px 50px rgba(0,0,0,.18)}
+.hd2{display:flex;align-items:center;gap:12px}
+.hd2 small{font-size:12.5px;font-weight:800;color:var(--mint);letter-spacing:.3px}
+.hd2 h3{font-size:18px;font-weight:800;line-height:1.5;flex:1}
+.chk{flex:none;height:36px;padding:0 14px;border-radius:12px;font-weight:800;font-size:13.5px;color:var(--info);box-shadow:inset 0 0 0 1px var(--line);display:inline-flex;align-items:center;gap:6px}
+.chk:hover{color:var(--mint);box-shadow:inset 0 0 0 1px rgba(var(--mrgb),.5)}
+.st2.done .chk{color:var(--mint);background:rgba(var(--mrgb),.1);box-shadow:none}
+.tfname{color:#3D8BFF;font-weight:900}
+.applist{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;background:rgba(255,255,255,.035);border:1px solid var(--line);transition:border-color .2s,background .2s}.applist:hover{border-color:rgba(var(--mrgb),.45);background:rgba(var(--mrgb),.05)}.al-tile{width:56px;height:56px;border-radius:14px;flex:none;display:grid;place-items:center;background:linear-gradient(155deg,#5AB8FF 0%,#1477F0 55%,#0B4FC2 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),0 6px 18px rgba(20,119,240,.28);color:#fff;font:700 28px/1 Georgia,"Times New Roman",serif}.al-tile.wt{background:linear-gradient(155deg,#3a3a3c,#0b0b0c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 6px 18px rgba(0,0,0,.35)}#openwatch{margin-bottom:12px}.al-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.al-meta b{font:700 17px/1.2 -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:.2px}.al-meta span{font-size:13px;color:var(--mute);white-space:nowrap}.al-sub i{font-style:normal;opacity:.6;margin:0 3px}@media (max-width:560px){.applist{padding:12px;gap:12px}.al-tile{width:50px;height:50px;font-size:25px}.al-get{min-width:72px;padding:0 14px}}.al-get{flex:none;min-width:84px;height:34px;padding:0 18px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;background:rgba(61,155,255,.16);color:#4FA6FF;font-weight:800;font-size:14px;transition:background .2s}.applist:hover .al-get{background:#1477F0;color:#fff}
+.path{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.path span{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 14px;border-radius:13px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line);font-weight:700;font-size:14.5px}
+.path i.ar{color:var(--muted);font-style:normal}
+.tog{width:44px;height:26px;border-radius:13px;background:#34C759;position:relative;flex:none}
+.tog::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:10px;background:#fff}
+.frm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.frm .w{grid-column:1/-1}
+.frm label{display:block;font-size:13.5px;font-weight:700;color:var(--info);margin-bottom:6px}
+.frm input{height:54px;border-radius:16px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line);padding:0 16px;font:inherit;font-size:16px;color:var(--text);border:0;outline:none;width:100%}
+.frm input:focus{box-shadow:inset 0 0 0 1.5px var(--mint),0 0 0 5px rgba(var(--mrgb),.1)}
+.frm input.ltr{direction:ltr;text-align:left}
+.go2{width:100%;height:56px;border-radius:18px;color:var(--btn);background:linear-gradient(180deg,#74E8CB,#4FD3B2);font-weight:800;font-size:16.5px;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 14px 32px rgba(79,211,178,.25)}
+.go2:disabled{opacity:.6}
+.er{min-height:20px;text-align:center;color:#FF8A8F;font-weight:700;font-size:14px}
+.sentbox{display:none;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;background:rgba(var(--mrgb),.1);box-shadow:inset 0 0 0 1px rgba(var(--mrgb),.35)}
+.sentbox b{display:block;color:var(--mint);font-size:16px}
+.sentbox span{color:var(--info);font-size:14px}
+.sentbox .ok{width:44px;height:44px;border-radius:14px;background:var(--mint);color:var(--btn);display:flex;align-items:center;justify-content:center;flex:none;animation:pop .4s cubic-bezier(.2,.8,.2,1.4)}
+@keyframes pop{from{transform:scale(.5);opacity:0}}
+.st2.sent .frm,.st2.sent .go2,.st2.sent .er{display:none}
+.st2.sent .sentbox{display:flex}
+.mails{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.mails div{padding:14px;border-radius:16px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line)}
+.mails small{display:block;font-size:12px;font-weight:800;color:var(--mint);margin-bottom:4px}
+.mails b{font-size:14.5px;line-height:1.6;display:block}
+.mails span{font-size:13px;color:var(--muted)}
+.tip{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--info);font-weight:600}
+.tip svg{color:var(--gold);width:18px;height:18px}
+.warn2{display:flex;align-items:center;gap:14px;padding:18px 20px;border-radius:22px;background:rgba(226,183,110,.1);box-shadow:inset 0 0 0 1px rgba(226,183,110,.4);margin-top:8px;font-weight:800;font-size:15.5px}
+.warn2 svg{color:var(--gold);width:26px;height:26px;flex:none}
+.notios{display:none;margin:0 auto 22px;max-width:820px;width:100%;padding:14px 18px;border-radius:18px;background:var(--panel2);box-shadow:inset 0 0 0 1px var(--line);color:var(--info);font-weight:700;text-align:center}
+.notios.on{display:block}
+@media (max-width:560px){.st2{grid-template-columns:44px minmax(0,1fr);gap:12px}.ic2{width:44px;height:44px;border-radius:14px}.st2::before{right:21px;top:48px}.frm,.mails{grid-template-columns:minmax(0,1fr)}.hd2{flex-wrap:wrap}}
 </style>
-  <section class="blk" id="join">
-    <h2>طلب دعوة</h2>
-    <div class="join" id="joinbox">
-      <form id="jf" novalidate>
-        <div class="f"><label for="jn">الاسم</label><input id="jn" autocomplete="name"></div>
-        <div class="f"><label for="je">البريد الإلكتروني لحساب Apple</label><input id="je" class="ltr" type="email" inputmode="email" autocomplete="email" placeholder="name@icloud.com"></div>
-        <button type="submit" class="go2"><svg class="i" viewBox="0 0 24 24"><path d="M21 3 10.5 13.5"/><path d="M21 3 14.5 21l-4-7.5L3 9.5z"/></svg>إرسال الطلب</button>
-        <div class="er" id="jer" role="alert"></div>
-      </form>
-      <div class="done"><div class="ok"><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h3>تم إرسال طلبك</h3><p id="jmsg">ستصلك دعوة من Apple بعد الموافقة على طلبك</p></div>
+  <section class="blk" id="start">
+    <h2 data-i="start">ابدأ الآن</h2>
+    <div class="prog"><div class="bar2"><i id="pbar"></i></div><b id="ptxt">0 من 6</b></div>
+    <div class="notios" id="notios" data-i="notios">افتح هذه الصفحة من جوال آيفون لإكمال الخطوات</div>
+    <div class="flow" id="flow">
+
+      <div class="st2" data-k="tf"><div class="ic2"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 20h14"/></svg></div>
+        <div class="card2"><div class="hd2"><div style="flex:1"><small data-i="s1">الخطوة ١</small><h3 data-i="h1t">ثبّت تطبيق <span class="tfname">TestFlight</span></h3></div><button type="button" class="chk">تم</button></div>
+          <a class="applist" href="https://apps.apple.com/app/testflight/id899247664" target="_blank" rel="noopener"><span class="al-tile">β</span><span class="al-meta"><b dir="ltr" style="text-align:right">TestFlight</b><span class="al-sub" data-i="free">مجاني <i>·</i> <bdi>Apple</bdi></span></span><span class="al-get" data-i="get">تحميل</span></a>
+        </div></div>
+
+      <div class="st2" data-k="auto"><div class="ic2"><svg class="i" viewBox="0 0 24 24"><rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l.6-3h4.8l.6 3M9 18l.6 3h4.8l.6-3"/></svg></div>
+        <div class="card2"><div class="hd2"><div style="flex:1"><small data-i="s2">الخطوة ٢</small><h3 data-i="h2t">فعّل التثبيت التلقائي على ساعتك</h3></div><button type="button" class="chk">تم</button></div>
+          <a class="applist" id="openwatch" href="bridge://"><span class="al-tile wt"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l.6-3h4.8l.6 3M9 18l.6 3h4.8l.6-3"/></svg></span><span class="al-meta"><b dir="ltr" style="text-align:right">Watch</b><span class="al-sub" data-i="onph">مثبّت على جوالك</span></span><span class="al-get" data-i="open">فتح</span></a>
+          <div class="path"><span data-i="gen">عام</span><i class="ar" data-i="arr">←</i><span><t data-i="autoi">تثبيت التطبيقات تلقائياً</t> <i class="tog"></i></span></div>
+        </div></div>
+
+      <div class="st2" data-k="req" id="join"><div class="ic2"><svg class="i" viewBox="0 0 24 24"><path d="M21 3 10.5 13.5"/><path d="M21 3 14.5 21l-4-7.5L3 9.5z"/></svg></div>
+        <div class="card2"><div class="hd2"><div style="flex:1"><small data-i="s3">الخطوة ٣</small><h3 data-i="h3t">اطلب دعوة</h3></div></div>
+          <form id="jf" novalidate class="frm">
+            <div><label for="jn" data-i="fn">الاسم الأول</label><input id="jn" autocomplete="given-name"></div>
+            <div><label for="jl" data-i="ln">اسم العائلة</label><input id="jl" autocomplete="family-name"></div>
+            <div class="w"><label for="je" data-i="em">البريد الإلكتروني لحساب Apple</label><input id="je" class="ltr" type="email" inputmode="email" autocomplete="email" placeholder="name@icloud.com"></div>
+            <div class="w"><button type="submit" class="go2"><svg class="i" viewBox="0 0 24 24"><path d="M21 3 10.5 13.5"/><path d="M21 3 14.5 21l-4-7.5L3 9.5z"/></svg><t data-i="send">إرسال الطلب</t></button></div>
+          </form>
+          <div class="er" id="jer" role="alert"></div>
+          <div class="sentbox"><div class="ok"><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div><b data-i="sent">تم إرسال طلبك</b><span id="jmsg" data-i="sentm">ستصلك الدعوة بعد الموافقة على طلبك</span><bdi id="jmail" class="jmail" dir="ltr"></bdi></div></div>
+        </div></div>
+
+      <div class="st2" data-k="mail"><div class="ic2"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7l8.5 6 8.5-6"/></svg></div>
+        <div class="card2"><div class="hd2"><div style="flex:1"><small data-i="s4">الخطوة ٤</small><h3 data-i="h4t">اقبل الدعوتين في بريدك</h3></div><button type="button" class="chk">تم</button></div>
+          <div class="mails">
+            <div><small data-i="inv1">الدعوة الأولى</small><b data-i="inv1b">الانضمام إلى الفريق</b><span data-i="inv1s">من App Store Connect</span></div>
+            <div><small data-i="inv2">الدعوة الثانية</small><b data-i="inv2b">تجربة تطبيق AboFahad</b><span data-i="inv2s">من TestFlight</span></div>
+          </div>
+          <div class="tip"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v5M12 16v.5"/></svg><t data-i="junk">إذا لم تجد الدعوة فابحث في مجلد البريد غير المرغوب فيه</t></div>
+        </div></div>
+
+      <div class="st2" data-k="install"><div class="ic2"><svg class="i" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></div>
+        <div class="card2"><div class="hd2"><div style="flex:1"><small data-i="s5">الخطوة ٥</small><h3 data-i="h5t">ثبّت تطبيق AboFahad</h3><p class="sub2" data-i="h5s">من TestFlight وسيُثبَّت على ساعتك تلقائياً</p></div><button type="button" class="chk">تم</button></div>
+        </div></div>
+
+      <div class="st2" data-k="login"><div class="ic2"><svg class="i" viewBox="0 0 24 24"><path d="M5 5h14v10H9l-4 4z"/></svg></div>
+        <div class="card2"><div class="hd2"><div style="flex:1"><small data-i="s6">الخطوة ٦</small><h3 data-i="h6t">افتح تطبيق AboFahad</h3><p class="sub2" data-i="h6s">وسجّل دخولك إلى ChatGPT</p></div><button type="button" class="chk">تم</button></div>
+        </div></div>
+
+      <div class="done2"><div class="dk"><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><b data-i="fin">أصبحت جاهزاً الآن</b><span data-i="finm">استمر مع تطبيق ChatGPT الأصلي واترك تطبيق AboFahad يوصل محادثاتك إلى ساعتك</span></div>
     </div>
   </section>
 
-  <section class="blk" id="start">
-    <h2>خطوات البدء</h2>
-    <div class="steps" id="steps"></div>
-  </section>
-
   <section class="blk" id="faq">
-    <h2>الأسئلة الشائعة</h2>
+    <h2 data-i="faq">الأسئلة الشائعة</h2>
     <label class="fsearch"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg><input id="fq" placeholder="ابحث في الأسئلة" aria-label="ابحث في الأسئلة"></label>
     <div class="faq" id="faqs"></div>
-    <p class="nores" id="nores">لا توجد نتائج</p>
-  </section>
-
-  <section class="blk" id="contact">
-    <h2>للتواصل</h2>
-    <a class="mail" href="mailto:Info@AboFahad.net"><span class="n"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7l8.5 6 8.5-6"/></svg></span><span><small>البريد الإلكتروني</small><b>Info@AboFahad.net</b></span></a>
+    <p class="nores" id="nores" data-i="nores">لا توجد نتائج</p>
   </section>
 </main>
-<footer><a href="/privacy">الخصوصية والشروط</a><span>© جميع الحقوق محفوظة لـ AboFahad</span></footer>
+<footer><a href="/privacy" data-i="priv">الخصوصية والشروط</a><span data-i="copy">© جميع الحقوق محفوظة لـ AboFahad</span><a class="fmail" href="mailto:Info@AboFahad.net" dir="ltr">Info@AboFahad.net</a></footer>
 
 <script>
 {
 const $ = (id) => document.getElementById(id);
 const GO = '<svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>';
-const STEPS = [
-  ["أرسل طلب الدعوة من النموذج أعلاه", "#join"],
-  ["اقبل الدعوة التي تصلك على بريدك الإلكتروني ثم ثبّت تطبيق TestFlight", "https://apps.apple.com/app/testflight/id899247664"],
-  ["ثبّت تطبيق AboFahad من تطبيق TestFlight ثم ثبّته على ساعتك من تطبيق Watch"],
-  ["افتح تطبيق AboFahad وسجّل دخولك إلى ChatGPT"],
-  ["تنبيه: لا تحذف تطبيق AboFahad فهو الذي ينقل المحادثات إلى الساعة", null, 1],
+
+const FAQ_EN = [
+  ["What is AboFahad?", "An app that lets you use ChatGPT on your iPhone and shows your conversations on your Apple Watch, kept in sync between both devices."],
+  ["Is it safe for my account?", "You sign in to your own account directly, and we never store your password."],
+  ["How do I get updates?", "Updates arrive automatically through TestFlight, with a notification as soon as a new version of AboFahad is released."],
+  ["Which devices are supported?", "iPhone with iOS 16 or later and Apple Watch with watchOS 9 or later."],
+  ["Why don't my conversations appear on the Watch?", "Make sure you are signed in to ChatGPT inside AboFahad, then install the app on your Watch from the Watch app."],
+  ["What happens if I delete the app?", "Conversations stop reaching your Watch. You can reinstall it from TestFlight and your account stays active."],
 ];
-const AR = "٠١٢٣٤٥٦٧٨٩", num = (n) => String(n).replace(/\d/g, (d) => AR[d]);
-$("steps").innerHTML = STEPS.map(([t, h, w], i) => {
-  const tag = h ? "a" : "div", at = h ? ` href="${h}"${h.startsWith("http") ? ' target="_blank" rel="noopener"' : ""}` : "";
-  return `<${tag} class="st${w ? " warn" : ""}"${at}><span class="n">${num(i + 1)}</span><h3>${t}</h3>${h ? `<span class="go">${GO}</span>` : ""}</${tag}>`;
-}).join("");
-const FAQ = [
+const FAQ_AR = [
   ["ما هو تطبيق AboFahad؟", "تطبيق يتيح لك استخدام ChatGPT من جوالك ويعرض محادثاتك تلقائياً على Apple Watch مع مزامنتها بين الجهازين."],
   ["هل استخدامه آمن على حسابي؟", "تسجّل الدخول إلى حسابك مباشرة ولا نحتفظ بكلمة المرور."],
   ["كيف تصلني التحديثات؟", "تصلك التحديثات تلقائياً عبر TestFlight مع إشعار فوري عند صدور إصدار جديد لتطبيق AboFahad"],
@@ -235,6 +288,26 @@ const FAQ = [
   ["لماذا لا تظهر المحادثات على الساعة؟", "تأكد من تسجيل دخولك إلى ChatGPT داخل تطبيق AboFahad ومن ثم تثبيت التطبيق على الساعة من تطبيق Watch"],
   ["ماذا يحدث إذا حذفت التطبيق؟", "تتوقف المحادثات عن الوصول إلى الساعة ويمكنك إعادة تثبيته من TestFlight ويبقى حسابك مفعّلاً"],
 ];
+let LANG = "ar"; try { LANG = localStorage.getItem("abofahad_lang") === "en" ? "en" : "ar"; } catch {}
+let FAQ = FAQ_AR;
+const EN = {
+  pill: "Available on TestFlight", h1: "Ask on iPhone. <b>Answer on Watch.</b>", iphone: "iPhone",
+  start: "Get started", notios: "Open this page on an iPhone to complete the steps",
+  s1: "Step 1", s2: "Step 2", s3: "Step 3", s4: "Step 4", s5: "Step 5", s6: "Step 6",
+  h1t: 'Install <span class="tfname">TestFlight</span>', free: "Free <i>·</i> <bdi>Apple</bdi>", get: "Get",
+  h2t: "Turn on automatic install on your Watch", onph: "On your iPhone", open: "Open", gen: "General", arr: "→", autoi: "Automatic App Install",
+  h3t: "Request an invite", fn: "First name", ln: "Last name", em: "Apple Account email", send: "Send request",
+  sent: "Request sent", sentm: "You will receive the invite by email once your request is approved",
+  h4t: "Accept both invitations in your email", inv1: "First invitation", inv1b: "Join the team", inv1s: "from App Store Connect",
+  inv2: "Second invitation", inv2b: "Test AboFahad", inv2s: "from TestFlight", junk: "Can't find it? Check your junk folder",
+  h5t: "Install AboFahad", h5s: "from TestFlight, and it will install on your Watch automatically",
+  h6t: "Open AboFahad", h6s: "and sign in to ChatGPT",
+  fin: "You are all set", finm: "Keep using the original ChatGPT app and let AboFahad bring your conversations to your Watch",
+  faq: "FAQ", nores: "No results", priv: "Privacy & Terms", copy: "© All rights reserved, AboFahad",
+};
+const MSG = { ar: { of: "من", done: "تم", errF: "يرجى كتابة الاسم الأول", errL: "يرجى كتابة اسم العائلة", errE: "يرجى كتابة بريد إلكتروني صحيح", q: "ابحث في الأسئلة" },
+  en: { of: "of", done: "Done", errF: "Please enter your first name", errL: "Please enter your last name", errE: "Please enter a valid email", q: "Search questions" } };
+const T = (k) => MSG[LANG][k];
 $("fq").oninput = (e) => {
   const q = e.target.value.trim().toLowerCase();
   let shown = 0;
@@ -245,35 +318,60 @@ $("fq").oninput = (e) => {
   });
   $("nores").style.display = shown ? "none" : "block";
 };
-$("faqs").innerHTML = FAQ.map(([q, a]) => `<details><summary>${q}<svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></summary><p>${a}</p></details>`).join("");
+function renderFaq() { FAQ = LANG === "en" ? FAQ_EN : FAQ_AR; $("faqs").innerHTML = FAQ.map(([q, a]) => `<details><summary>${q}<svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></summary><p>${a}</p></details>`).join(""); }
+function applyLang() {
+  const en = LANG === "en", root = document.documentElement;
+  root.lang = en ? "en" : "ar"; root.dir = en ? "ltr" : "rtl";
+  document.querySelectorAll("[data-i]").forEach((el) => {
+    if (el.dataset.ar === undefined) el.dataset.ar = el.innerHTML;
+    el.innerHTML = en ? EN[el.dataset.i] : el.dataset.ar;
+  });
+  $("lang").textContent = en ? "ع" : "EN";
+  $("fq").placeholder = T("q"); $("fq").setAttribute("aria-label", T("q")); $("fq").value = ""; $("nores").style.display = "none";
+  renderFaq(); if (typeof paintFlow === "function") paintFlow();
+  try { localStorage.setItem("abofahad_lang", LANG); } catch {}
+}
 
+
+// خطوات البدء: تقدّم محفوظ في هذا الجهاز
+const KEYS = ["tf", "auto", "req", "mail", "install", "login"];
+let done = {};
+try { done = JSON.parse(localStorage.getItem("abofahad_steps") || "{}"); } catch {}
+function paintFlow() {
+  const els = [...document.querySelectorAll(".st2")];
+  let n = 0, cur = null;
+  els.forEach((el) => { const d = !!done[el.dataset.k]; el.classList.toggle("done", d); if (d) n++; else if (!cur) cur = el; el.querySelector(".chk") && (el.querySelector(".chk").textContent = d ? "✓ " + T("done") : T("done")); });
+  els.forEach((el) => el.classList.toggle("cur", el === cur));
+  if (done.req) $("join").classList.add("sent");
+  $("pbar").style.width = (n / KEYS.length * 100) + "%";
+  $("ptxt").textContent = `${n} ${T("of")} ${KEYS.length}`;
+  try { localStorage.setItem("abofahad_steps", JSON.stringify(done)); } catch {}
+}
+document.querySelectorAll(".st2 .chk").forEach((b) => b.onclick = () => { const k = b.closest(".st2").dataset.k; done[k] = !done[k]; paintFlow(); });
+document.querySelector('.applist').addEventListener("click", () => { done.tf = true; setTimeout(paintFlow, 400); });
+applyLang();
+$("lang").onclick = () => { LANG = LANG === "en" ? "ar" : "en"; applyLang(); };
+if (!/iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) $("notios").classList.add("on");
 
 // طلب الدعوة: يوصل للوحة، والدعوة تنرسل بعد الموافقة
 $("jf").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const n = $("jn").value.trim(), m = $("je").value.trim();
-  if (!n) return ($("jer").textContent = "يرجى كتابة الاسم", $("jn").focus());
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)) return ($("jer").textContent = "يرجى كتابة بريد إلكتروني صحيح", $("je").focus());
+  const f = $("jn").value.trim(), l = $("jl").value.trim(), m = $("je").value.trim();
+  if (!f) return ($("jer").textContent = T("errF"), $("jn").focus());
+  if (!l) return ($("jer").textContent = T("errL"), $("jl").focus());
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)) return ($("jer").textContent = T("errE"), $("je").focus());
   $("jer").textContent = "";
   const btn = document.querySelector(".go2"); btn.disabled = true;
   try {
-    const r = await fetch("/api/invite-request", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: n, email: m }) });
+    const r = await fetch("/api/invite-request", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ first: f, last: l, email: m, lang: LANG }) });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) { $("jer").textContent = d.error || "تعذّر إرسال الطلب"; btn.disabled = false; return; }
-    $("jmsg").textContent = d.status === "approved" ? `أُرسلت الدعوة إلى ${m}` : `ستصلك دعوة من Apple على ${m} بعد الموافقة على طلبك`;
-    $("joinbox").classList.add("sent");
-  } catch { $("jer").textContent = "تعذّر الاتصال بالخادم"; btn.disabled = false; }
+    if (!r.ok) { $("jer").textContent = d.error || (LANG === "en" ? "Could not send the request" : "تعذّر إرسال الطلب"); btn.disabled = false; return; }
+    $("jmail").textContent = m;
+    done.req = true; paintFlow();
+  } catch { $("jer").textContent = LANG === "en" ? "Could not reach the server" : "تعذّر الاتصال بالخادم"; btn.disabled = false; }
 });
 
-// المحادثة تكتب نفسها، والساعة تعكسها
-const bubbles = [...document.querySelectorAll("#chat .b")], wb = [...document.querySelectorAll("#wrist .wbb")];
-function play() {
-  bubbles.forEach((b) => b.classList.remove("on")); wb.forEach((b) => b.classList.remove("on"));
-  bubbles.forEach((b, i) => setTimeout(() => b.classList.add("on"), 500 + i * 900));
-  setTimeout(() => wb[0].classList.add("on"), 500 + 2 * 900 + 400);
-  setTimeout(() => wb[1].classList.add("on"), 500 + 3 * 900 + 400);
-}
-play(); setInterval(play, 9000);
+
 
 // المظهر
 const root = document.documentElement, ti = $("themeic");
@@ -339,6 +437,92 @@ details p{padding:0 24px 22px}
 .bar{padding:26px clamp(16px,4vw,40px)}
 .bar a.ln{padding:8px 18px}
 @media (max-width:640px){.hero{gap:40px;padding:24px 0 60px}.orb{margin:34px 0 38px}section.blk{padding:80px 0}.blk h2{margin-bottom:32px}}
+
+/* mobile polish */
+@media (max-width:560px){
+.hero h1{font-size:clamp(18px,6.5vw,30px)!important;white-space:nowrap}
+.st2{grid-template-columns:36px minmax(0,1fr);gap:10px;padding-bottom:12px}
+.ic2{width:36px;height:36px;border-radius:12px}.ic2 .i{width:18px;height:18px}
+.st2::before{right:17px;top:40px}
+.card2{padding:16px 14px;border-radius:20px;gap:12px}
+.hd2{flex-wrap:nowrap;align-items:flex-start;gap:10px}
+.hd2 h3{font-size:16.5px;line-height:1.45}
+.chk{height:32px;padding:0 11px;font-size:12.5px;border-radius:10px}
+.applist{padding:10px;gap:10px;border-radius:15px}
+.al-tile{width:44px;height:44px;border-radius:11px;font-size:22px}.al-tile svg{width:22px;height:22px}
+.al-meta b{font-size:15px}.al-meta span{font-size:12px}
+.al-get{min-width:58px;height:32px;padding:0 12px;font-size:13px}
+.path{gap:6px}.path span{height:38px;padding:0 11px;font-size:13px;white-space:nowrap}
+.tog{width:38px;height:23px}.tog::after{width:17px;height:17px}
+}
+@media (max-width:360px){.al-sub{display:none}}
+.er:empty{min-height:0;margin-top:-12px}
+.jmail{display:block;margin-top:6px;font-weight:800;color:var(--text);font-size:14px;word-break:break-all;text-align:right}.jmail:empty{display:none}
+@media (max-width:560px){.sentbox{padding:12px;gap:10px}.sentbox .ok{width:36px;height:36px;border-radius:11px;flex:none}.sentbox span{line-height:1.6;font-size:13px}.jmail{font-size:13px}}
+footer a{display:inline-block;padding:10px 12px}
+footer a.fmail{color:var(--muted);font-weight:600;font-size:14px;padding:6px 12px}footer a.fmail:hover{color:var(--mint)}
+.scr.lg,.ws.lg{position:relative;background:radial-gradient(120% 70% at 50% 45%,rgba(95,224,192,.16),transparent 60%),#0A1312}
+.lgc{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;padding-bottom:40px}
+.lgi{width:116px;height:116px;border-radius:27px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 18px 50px rgba(95,224,192,.28);animation:lgp 4s ease-in-out infinite}
+.lgi img{width:100%;height:100%;display:block}
+.lgi.sm{width:92px;height:92px;border-radius:24px;animation-delay:.6s}
+.ws.lg{justify-content:center;align-items:center;padding:0}
+.lgw{width:150px;opacity:.92}
+:root[data-theme=light] .lgw{filter:none}
+@keyframes lgp{0%,100%{transform:scale(1);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 18px 50px rgba(95,224,192,.22)}50%{transform:scale(1.04);box-shadow:0 0 0 1px rgba(255,255,255,.1),0 22px 64px rgba(95,224,192,.42)}}
+.ws.lg{gap:14px}.lgi.sm{width:78px;height:78px;border-radius:20px}.lgw.sm{width:104px}
+.sub2{margin-top:4px;color:var(--muted);font-size:14.5px;font-weight:600}
+.flow .st2{padding-bottom:20px}
+@media (max-width:560px){
+.flow .st2{display:block;padding-bottom:16px}
+.flow .st2::before{display:none}
+.flow .ic2{position:absolute;top:18px;right:16px;width:34px;height:34px;border-radius:11px;z-index:2}
+.flow .card2{padding:18px 16px 20px;gap:16px}
+.flow .hd2{align-items:flex-start}
+.flow .hd2 small{display:flex;align-items:center;min-height:34px;padding-right:44px}
+.flow .hd2 h3{margin-top:10px;font-size:18px;line-height:1.5}
+.flow .chk{height:34px}
+.sub2{font-size:14px}
+}
+#openwatch{margin-bottom:0}
+.path{flex-wrap:nowrap}.path span{white-space:nowrap}@media (max-width:360px){.path{gap:5px}.path span{padding:0 9px;font-size:12px;gap:6px}.tog{width:34px;height:21px}.tog::after{width:15px;height:15px}}
+.lang{height:42px;min-width:42px;padding:0 10px;display:flex;align-items:center;justify-content:center;color:var(--info);font-weight:800;font-size:14.5px;letter-spacing:.5px}
+.lang:hover{color:var(--mint)}
+t{display:contents}
+[dir=ltr] .flow,[dir=ltr] .faq,[dir=ltr] .steps{text-align:left}
+[dir=ltr] .st2::before{right:auto;left:27px}
+[dir=ltr] .applist b{text-align:left!important}
+[dir=ltr] .jmail{text-align:left}
+[dir=ltr] .hero h1,[dir=ltr] .blk h2{font-family:-apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.5px}
+[dir=ltr] .hero h1{font-size:clamp(20px,4.6vw,64px)}
+@media (max-width:560px){[dir=ltr] .flow .ic2{right:auto;left:16px}[dir=ltr] .flow .hd2 small{padding-right:0;padding-left:44px}[dir=ltr] .hero h1{font-size:clamp(15px,5.4vw,26px)!important}}
+@media (max-width:360px){[dir=ltr] .path span{padding:0 8px;font-size:11.5px;gap:5px}[dir=ltr] .path{gap:4px}}
+/* توسيط محتوى البطاقات */
+.card2 .applist{width:100%;max-width:460px;align-self:center}
+.card2 .path{justify-content:center}
+.card2 .mails div{text-align:center}
+.card2 .tip{justify-content:center;text-align:center}
+.card2 .frm label{text-align:center}
+.card2 .frm input{text-align:center}
+.card2 .frm input.ltr{text-align:center}
+.card2 .sentbox{justify-content:center;text-align:center;flex-direction:column}
+.card2 .jmail{text-align:center!important}
+.warn2{justify-content:center;text-align:center}
+@media (min-width:561px){.card2 .frm{max-width:560px;width:100%;align-self:center}.card2 .mails{max-width:620px;width:100%;align-self:center}}
+.flow .hd2 h3,.flow .hd2 .sub2{text-align:center}
+@media (min-width:561px){.flow .hd2{flex-wrap:wrap}.flow .hd2>div{display:grid;grid-template-columns:1fr;row-gap:2px}.flow .hd2 small{justify-self:start}}
+.flow .card2{position:relative}
+.flow .hd2>div{width:100%}
+.flow .chk{position:absolute;top:18px;left:20px}
+[dir=ltr] .flow .chk{left:auto;right:20px}
+@media (max-width:560px){.flow .chk{top:18px;left:16px}[dir=ltr] .flow .chk{right:16px}}
+.done2{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:28px 22px;border-radius:24px;margin-top:8px;background:radial-gradient(120% 140% at 50% 0%,rgba(var(--mrgb),.16),rgba(var(--mrgb),.04) 70%);box-shadow:inset 0 0 0 1px rgba(var(--mrgb),.4)}
+.done2 .dk{width:52px;height:52px;border-radius:17px;display:grid;place-items:center;background:var(--mint);color:var(--btn);box-shadow:0 12px 30px rgba(var(--mrgb),.3);margin-bottom:4px}
+.done2 .dk svg{width:26px;height:26px;stroke-width:2.4}
+.done2 b{font-family:var(--head);font-weight:900;font-size:clamp(24px,3vw,32px);line-height:1.3}
+.done2 span{color:var(--info);font-weight:600;font-size:15.5px;line-height:1.8;max-width:520px}
+[dir=ltr] .done2 b{font-family:-apple-system,"SF Pro Display",system-ui,sans-serif}
+.done2 span{max-width:660px;text-wrap:balance}
 </style>
 </body>
 </html>
