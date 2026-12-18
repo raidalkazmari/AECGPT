@@ -52,7 +52,7 @@ export default {
 
 // أدوات الخادم اللي تحتاجها الميزات الإضافية
 function helpers() {
-  return { meta, setMeta, audit, licName, tokensFor, silentRecheck, dropTokens };
+  return { meta, setMeta, audit, licName, tokensFor, silentRecheck, dropTokens, countEvents, addEvent };
 }
 
 // ---- تخزين الإعدادات (جدول meta) ----
@@ -291,7 +291,9 @@ async function api(request, env, url) {
   // طلب تفعيل من الصديق: يكتب اسمه فقط، وصاحب التطبيق يوافق من اللوحة (بدون أكواد)
   if (path === "/api/request" && request.method === "POST") {
     const device = (body.device || "").toString().trim().toUpperCase();
-    const name = (body.name || "").toString().trim().slice(0, 40);
+    const email = (body.email || "").toString().trim().toLowerCase().slice(0, 120);
+    // النسخ الجديدة ترسل الإيميل بدل الاسم: الاسم يجي من طلب الدعوة
+    const name = ((body.name || "").toString().trim() || (email ? email.split("@")[0] : "")).slice(0, 40);
     const version = (body.version || "").toString().trim().slice(0, 20);
     if (!/^ABF(-[A-Z2-9]{4}){4}$/.test(device)) return json({ error: "bad device" }, 400, cors);
     const now = Date.now();
@@ -302,7 +304,9 @@ async function api(request, env, url) {
       // طلب موجود: نحدّث الاسم والإصدار فقط، وما نغيّر حالته
       await env.DB.prepare("UPDATE licenses SET name=COALESCE(NULLIF(?,''),name), version=COALESCE(NULLIF(?,''),version) WHERE id=?")
         .bind(name, version, existing.id).run();
-      return json({ ok: true, id: existing.id, status: existing.status, code: await F.userCode(env, existing.id) }, 200, cors);
+      let st = existing.status;
+      if (email && st === "pending") { const m = await F.matchInvite(env, helpers(), existing.id, email); if (m && m.activated) st = "active"; }
+      return json({ ok: true, id: existing.id, status: st, code: await F.userCode(env, existing.id) }, 200, cors);
     }
     // ٣ طلبات جديدة بالساعة من نفس الشبكة كحد أقصى
     const reqKey = "request:" + ipOf(request);
@@ -315,15 +319,18 @@ async function api(request, env, url) {
     await env.DB.prepare(
       "INSERT INTO licenses(id,name,device,watermark,note,status,issued_at,last_seen,last_ip,checks,version) VALUES(?,?,?,?,?,?,?,?,?,?,?)"
     ).bind(id, name, device, watermark, "", "pending", now, now, request.headers.get("cf-connecting-ip") || "", 0, version).run();
-    // إشعار المالك بوصول طلب تفعيل جديد (على جهازه المحدّد في اللوحة)
+    const code = await F.userCode(env, id);
+    // إيميل لدعوة وافقت عليها ← تفعيل تلقائي
+    const m = email ? await F.matchInvite(env, helpers(), id, email) : null;
+    // إشعار المالك (على جهازه المحدّد في اللوحة)
     const notifyId = await meta(env, "notify_license");
     if (notifyId && Push.pushConfigured(env)) {
-      await sendToLicense(env, notifyId, {
-        title: "طلب تفعيل جديد",
-        body: "يوجد طلب تفعيل من " + (name ? name : "شخص") + " بإنتظار الموافقة.",
-      });
+      const who = (m && m.name) || name || "شخص";
+      await sendToLicense(env, notifyId, m && m.activated
+        ? { title: "تفعيل تلقائي", body: `تفعّل ${who} ${code}` }
+        : { title: "طلب تفعيل جديد", body: `يوجد طلب تفعيل من ${who} بانتظار الموافقة` });
     }
-    return json({ ok: true, id, status: "pending", code: await F.userCode(env, id) }, 200, cors);
+    return json({ ok: true, id, status: m && m.activated ? "active" : "pending", code, name: (m && m.name) || name }, 200, cors);
   }
 
   // فحص من التطبيق: ما حالة الحساب الآن؟ (مفتاح الإيقاف + التفعيل التلقائي بعد الموافقة)
@@ -357,6 +364,15 @@ async function api(request, env, url) {
       id: lic ? lic.id : "",
       ...extra,
     }, 200, cors);
+  }
+
+  // طلب دعوة من الموقع
+  if (path === "/api/invite-request" && request.method === "POST") {
+    return F.inviteRequest(env, helpers(), request, body);
+  }
+  // هل فيه Face ID مسجّل؟ (صفحة الدخول)
+  if (path === "/api/passkey/available" && request.method === "GET") {
+    return F.passkeyAvailable(env);
   }
 
   // بلاغ عطل من التطبيق (مركز الأعطال)
@@ -473,6 +489,7 @@ async function api(request, env, url) {
     ).all();
     for (const r of results) {
       r.code = F.codeOf(r.seq);
+      r.invited = r.email ? !!(await env.DB.prepare("SELECT 1 AS x FROM invite_requests WHERE email=? AND status='approved'").bind(r.email).first()) : false;
       r.info = r.info ? JSON.parse(r.info) : null;
       r.issues = F.healthIssues({ ...r, health: r.health });
       r.health = r.health ? JSON.parse(r.health) : null;
@@ -614,6 +631,8 @@ async function api(request, env, url) {
   // الميزات الإضافية (المجموعات، القواعد، الإعدادات، النسخ الاحتياطي، TestFlight…)
   const extra = await F.ownerApi(env, helpers(), request, url, body);
   if (extra) return extra;
+  const inv = await F.ownerInvites(env, helpers(), request, url, body);
+  if (inv) return inv;
 
   return json({ error: "not found" }, 404);
 }

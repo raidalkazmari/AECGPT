@@ -10,11 +10,13 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="shell.css">
 </head>
 <body>
 
-<!-- خطوط كنتور زخرفية أعلى الصفحة -->
-<svg class="contour" aria-hidden="true" viewBox="0 0 1440 560" preserveAspectRatio="xMidYMin slice"><g id="contour-lines"></g></svg>
+<!-- الخلفية التفاعلية -->
+<canvas id="bg" aria-hidden="true"></canvas><div class="glowfx" id="glowfx"></div>
+<svg class="contour" hidden aria-hidden="true" viewBox="0 0 1440 560" preserveAspectRatio="xMidYMin slice"><g id="contour-lines"></g></svg>
 
 <!-- شاشة الإعداد لأول مرة -->
 <div id="setup" class="gate hidden">
@@ -62,119 +64,150 @@
 
 <!-- تسجيل الدخول -->
 <div id="login" class="gate hidden">
-  <div class="gate-col">
-    <div class="flex" style="flex-grow:1.2"></div>
-    <div class="orbit-wrap login"><div class="orbit big" data-logo="1"></div></div>
-    <div class="gate-sub">لوحة الإدارة</div>
-    <div class="gate-form" style="margin-top:40px">
-      <input id="login-pw" class="input" type="password" placeholder="كلمة المرور" autocomplete="current-password" aria-label="كلمة المرور">
-      <input id="login-2fa" class="input center mono hidden" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="" maxlength="6" aria-label="رمز التحقق">
-      <button id="login-btn" class="btn btn-primary btn-lg">دخول</button>
-      <button id="face-login" class="btn btn-soft btn-lg"><svg class="ico" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 9.5v1M15 9.5v1M12 9.5v3.5h-1M9.5 16a4 4 0 0 0 5 0"/></svg>الدخول بـ Face ID</button>
-      <div id="login-err" class="error"></div>
+  <div class="lg-col">
+    <div class="lg-stage" id="lg-stage">
+      <div class="lg-ring r3"></div><div class="lg-ring"></div><div class="lg-ring r2"></div>
+      <div class="lg-spin s3"><i class="lg-dot sm"></i></div>
+      <div class="lg-spin"><i class="lg-dot"></i><i class="lg-dot gold"></i></div>
+      <div class="lg-spin s2"><i class="lg-dot sm"></i></div>
+      <div class="lg-icon" id="lg-icon"><img src="icon.png" alt="أيقونة AboFahad"></div>
     </div>
-    <div class="flex"></div>
+    <div class="lg-name"><img src="wordmark.svg" alt="ABOFAHAD"><span>لوحة الإدارة</span></div>
+    <div class="lg-form">
+      <button id="face-login" class="btn btn-primary btn-lg hidden"><svg class="ico" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 9.5v1M15 9.5v1M12 9.5v3.5h-1M9.5 16a4 4 0 0 0 5 0"/></svg>الدخول بـ Face ID</button>
+      <div class="lg-or hidden" id="lg-or">أو بكلمة المرور</div>
+      <div class="lg-pw" id="lg-pw">
+        <input id="login-pw" class="input" type="password" placeholder="كلمة المرور" autocomplete="current-password" aria-label="كلمة المرور">
+        <button type="button" class="lg-eye" id="lg-eye" aria-label="إظهار كلمة المرور"></button>
+      </div>
+      <div class="lg-caps" id="lg-caps">⇪ الحروف الكبيرة شغّالة</div>
+      <input id="login-2fa" class="input center mono hidden" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="رمز التحقق" maxlength="6" aria-label="رمز التحقق">
+      <button id="login-btn" class="btn btn-primary btn-lg">دخول</button>
+      <div id="login-err" class="error" role="alert"></div>
+    </div>
   </div>
+  <button type="button" class="lg-theme" onclick="toggleTheme()" aria-label="المظهر" id="lg-theme"></button>
 </div>
 
-<!-- اللوحة الرئيسية -->
-<div id="app" class="wrap hidden">
-  <header class="topbar">
-    <div class="brand">
-      <img src="icon.png" alt="">
-      <div><div class="brand-name"><img class="wm" src="wordmark.svg" alt="AboFahad"></div><div class="brand-sub">لوحة الإدارة</div></div>
-    </div>
-    <nav class="top-actions">
-      <button class="btn-top accent" onclick="openAssistant()"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>المساعد</button>
-      <button class="btn-top" onclick="openSettings()"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg>الإعدادات</button>
-      <button class="btn-top icon-only" id="theme-btn" onclick="toggleTheme()" aria-label="المظهر"></button>
-      <button class="btn-top muted" onclick="logout()"><svg class="ico" viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M9 8l-4 4 4 4M5 12h10"/></svg>خروج</button>
+<!-- اللوحة -->
+<div id="app" class="shell hidden">
+  <aside class="side">
+    <div class="side-brand"><img class="ic" src="icon.png" alt=""><div><img class="wm" src="wordmark.svg" alt="ABOFAHAD"><small>لوحة الإدارة</small></div></div>
+    <nav class="side-nav" id="side-nav">
+      <a href="#home" data-k="home"><svg class="ico" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8.5a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19.5z"/></svg><span class="t">الرئيسية</span><span class="n hidden" id="nav-n-home"></span></a>
+      <a href="#users" data-k="users"><svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.8-3.6 3.3-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6.6M18 14.8c1.8.7 3 2.4 3.5 5.2"/></svg><span class="t">المستخدمين</span><span class="n hidden" id="nav-n-users"></span></a>
+      <a href="#push" data-k="push"><svg class="ico" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span class="t">الإشعارات</span><span class="n hidden" id="nav-n-push"></span></a>
+      <a href="#tf" data-k="tf"><svg class="ico" viewBox="0 0 24 24"><path d="M3 13.5l7-1.5 5-8.5 2.5 1-2.5 8 5.5-1 1.5 2-7 3-7 2.5-1.5-1.5 2.5-2.5-4-1z"/></svg><span class="t">TestFlight</span><span class="n hidden" id="nav-n-tf"></span></a>
+      <a href="#log" data-k="log"><svg class="ico" viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span class="t">السجل</span><span class="n hidden" id="nav-n-log"></span></a>
     </nav>
-  </header>
+    <div class="side-foot">
+      <button type="button" class="sf sq" id="theme-btn" onclick="toggleTheme()" aria-label="المظهر"></button>
+      <button type="button" class="sf" onclick="openSettings()"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg><span>الإعدادات</span></button>
+      <button type="button" class="sf sq" onclick="logout()" aria-label="خروج"><svg class="ico" viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M9 8l-4 4 4 4M5 12h10"/></svg></button>
+    </div>
+  </aside>
 
-  <!-- تنبيهات ذكية -->
-  <div id="alerts" class="alerts hidden"></div>
+  <main class="main">
+    <header class="mtop">
+      <div class="mtop-brand"><img class="ic" src="icon.png" alt=""><img class="wm" src="wordmark.svg" alt="ABOFAHAD"></div>
+      <h1 id="page-title">الرئيسية</h1>
+      <span class="grow"></span>
+      <button type="button" class="ai-btn" onclick="openAssistant()"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg><span>المساعد</span></button>
+      <button type="button" class="sf sq mob" onclick="openSettings()" aria-label="الإعدادات"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg></button>
+    </header>
 
-  <div class="overview">
-    <!-- الإحصائيات -->
-    <section class="card stats-card">
-      <div class="ring-box">
-        <svg id="ring" class="ring" viewBox="0 0 128 128" role="img" aria-label="توزيع الحسابات"></svg>
-        <div class="ring-center"><span id="st-total" class="ring-n">0</span><span class="ring-l">إجمالي</span></div>
+    <!-- الرئيسية -->
+    <section class="view" id="v-home">
+      <div id="alerts" class="alerts hidden"></div>
+      <div class="home-top">
+        <section class="card stats-card">
+          <div class="ring-box">
+            <svg id="ring" class="ring" viewBox="0 0 128 128" role="img" aria-label="توزيع الحسابات"></svg>
+            <div class="ring-center"><span id="st-total" class="ring-n">0</span><span class="ring-l">إجمالي</span></div>
+          </div>
+          <div class="stat-list">
+            <div class="stat-row"><span class="stat-l"><i class="dot mint"></i>فعّال</span><span id="st-active" class="stat-n mint">0</span></div>
+            <div class="stat-row"><span class="stat-l"><i class="dot gold"></i>طلبات</span><span id="st-pending" class="stat-n gold">0</span></div>
+            <div class="stat-row"><span class="stat-l"><i class="dot red"></i>موقوف</span><span id="st-revoked" class="stat-n red">0</span></div>
+          </div>
+        </section>
+        <section id="invites-card" class="card list-card hidden">
+          <h2 class="sec-title"><i class="dot mint"></i>طلبات الدعوة من الموقع<span id="inv-count" class="count"></span></h2>
+          <div id="invites" class="req-list"></div>
+        </section>
+        <section id="requests-card" class="card list-card hidden">
+          <h2 class="sec-title"><i class="dot gold"></i>طلبات التفعيل<span id="req-count" class="count"></span></h2>
+          <div id="requests" class="req-list"></div>
+        </section>
       </div>
-      <div class="stat-list">
-        <div class="stat-row"><span class="stat-l"><i class="dot mint"></i>فعّال</span><span id="st-active" class="stat-n mint">0</span></div>
-        <div class="stat-row"><span class="stat-l"><i class="dot gold"></i>طلبات</span><span id="st-pending" class="stat-n gold">0</span></div>
-        <div class="stat-row"><span class="stat-l"><i class="dot red"></i>موقوف</span><span id="st-revoked" class="stat-n red">0</span></div>
+      <div class="home-bottom">
+        <section id="log-card" class="card log-card hidden">
+          <h2 class="sec-title"><i class="dot mint"></i>آخر العمليات<a class="sec-more" href="#log">السجل كامل</a></h2>
+          <div id="log-list" class="log-list"></div>
+        </section>
+        <section id="issues-card" class="card log-card hidden">
+          <h2 class="sec-title"><i class="dot red"></i>الأعطال<span id="issues-count" class="count red"></span></h2>
+          <div id="issues-list" class="log-list"></div>
+        </section>
       </div>
     </section>
 
-    <!-- طلبات التفعيل -->
-    <section id="requests-card" class="card requests-card hidden">
-      <h2 class="sec-title"><i class="dot gold"></i>طلبات التفعيل<span id="req-count" class="count"></span></h2>
-      <div id="requests" class="req-list"></div>
+    <!-- المستخدمين -->
+    <section class="view" id="v-users">
+      <div class="toolbar">
+        <div class="search"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg><input id="q" placeholder="بحث بالاسم أو ABF001" aria-label="بحث"></div>
+        <div class="chips">
+          <button class="chip on" data-f="all">الكل</button>
+          <button class="chip" data-f="active">فعّال</button>
+          <button class="chip" data-f="revoked">موقوف</button>
+        </div>
+      </div>
+      <div id="licenses" class="urows"></div>
     </section>
 
-    <!-- إشعار للجميع (APNs) -->
-    <section class="card push-card">
-      <h2 class="sec-title"><i class="dot mint"></i>إرسال إشعار للجميع</h2>
-      <div id="push-status" class="push-status"></div>
-      <div class="field">
-        <label for="push-target">إلى</label>
-        <select id="push-target" class="input"><option value="">كل المفعّلين</option></select>
-      </div>
-      <div class="field">
-        <label>العنوان</label>
-        <div class="input fixed-title">AboFahad</div>
-      </div>
-      <div class="field">
-        <label for="push-body">النص</label>
-        <textarea id="push-body" class="input" rows="3" placeholder="يرجى تحديث التطبيق من TestFlight"></textarea>
-      </div>
-      <div id="quiet-note" class="push-status hidden"></div>
-      <button id="push-send" class="btn btn-primary"><svg class="ico" viewBox="0 0 24 24"><path d="M21 3 10.5 13.5"/><path d="M21 3 14.5 21l-4-7.5L3 9.5z"/></svg>إرسال للجميع</button>
-    </section>
-
-    <!-- مركز الأعطال -->
-    <section id="issues-card" class="card log-card hidden">
-      <h2 class="sec-title"><i class="dot red"></i>الأعطال<span id="issues-count" class="count red"></span></h2>
-      <div id="issues-list" class="log-list"></div>
+    <!-- الإشعارات -->
+    <section class="view" id="v-push">
+      <section class="card push-card">
+        <div id="push-status" class="push-status"></div>
+        <div class="field">
+          <label for="push-target">إلى</label>
+          <select id="push-target" class="input"><option value="">الجميع</option></select>
+        </div>
+        <div class="field">
+          <label for="push-body">النص</label>
+          <textarea id="push-body" class="input" rows="4" placeholder="يرجى تحديث التطبيق من TestFlight"></textarea>
+        </div>
+        <div id="quiet-note" class="push-status hidden"></div>
+        <button id="push-send" class="btn btn-primary"><svg class="ico" viewBox="0 0 24 24"><path d="M21 3 10.5 13.5"/><path d="M21 3 14.5 21l-4-7.5L3 9.5z"/></svg>إرسال</button>
+      </section>
+      <section class="card notif-prev">
+        <div class="np"><img src="icon.png" alt=""><div><b>AboFahad</b><p id="np-text">يرجى تحديث التطبيق من TestFlight</p></div><time>الآن</time></div>
+      </section>
     </section>
 
     <!-- TestFlight -->
-    <section id="tf-card" class="card side-card hidden">
-      <h2 class="sec-title"><i class="dot mint"></i>TestFlight</h2>
-      <div id="tf-body" class="side-body"></div>
+    <section class="view" id="v-tf">
+      <div class="tf-grid">
+        <section id="tf-card" class="card side-card hidden">
+          <h2 class="sec-title"><i class="dot mint"></i>TestFlight</h2>
+          <div id="tf-body" class="side-body"></div>
+        </section>
+        <section id="build-card" class="card side-card hidden">
+          <h2 class="sec-title"><i class="dot gold"></i>البناء</h2>
+          <div id="build-body" class="side-body"></div>
+        </section>
+      </div>
     </section>
 
-    <!-- Codemagic -->
-    <section id="build-card" class="card side-card hidden">
-      <h2 class="sec-title"><i class="dot gold"></i>البناء</h2>
-      <div id="build-body" class="side-body"></div>
+    <!-- السجل -->
+    <section class="view" id="v-log">
+      <section class="card"><div id="log-full" class="log-list"></div></section>
     </section>
-
-    <!-- سجل العمليات -->
-    <section id="log-card" class="card log-card hidden">
-      <h2 class="sec-title"><i class="dot mint"></i>سجل العمليات</h2>
-      <div id="log-list" class="log-list"></div>
-      <button class="btn btn-soft btn-sm" onclick="openLog()">عرض الكل</button>
-    </section>
-  </div>
-
-  <!-- التراخيص -->
-  <div class="toolbar">
-    <div class="search">
-      <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg>
-      <input id="q" placeholder="بحث بالاسم أو ABF001 أو رقم الجهاز…" aria-label="بحث">
-    </div>
-    <div class="chips">
-      <button class="chip on" data-f="all">الكل</button>
-      <button class="chip" data-f="active">فعّال</button>
-      <button class="chip" data-f="revoked">موقوف</button>
-    </div>
-  </div>
-  <div id="licenses" class="licenses"></div>
+  </main>
 </div>
+
+<div class="dscrim" id="dscrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="تفاصيل المستخدم"></aside>
 
 <div id="modal-root"></div>
 <div id="toasts" class="toasts"></div>
@@ -182,5 +215,6 @@
 <script src="qrcode.js"></script>
 <script src="app.js"></script>
 <script src="extras.js"></script>
+<script src="shell.js"></script>
 </body>
 </html>
