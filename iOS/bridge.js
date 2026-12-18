@@ -2,17 +2,26 @@
 // قراءة فقط: لا يكتب في الصفحة ولا يضغط أي زر.
 // يجرب عدة طرق للعثور على الرسائل، لأن ChatGPT يغيّر تصميم صفحته من وقت لآخر.
 (() => {
-  if (window.__aecgptBridge) return;
-  window.__aecgptBridge = true;
+  if (window.__abofahadBridge) return;
+  window.__abofahadBridge = true;
 
   const JUNK_LINE =
     /^(Copy code|Copy|Plain text|نسخ الرمز|نسخ|نص عادي|You said:?|ChatGPT said:?|قلت:?|قال ChatGPT:?)[ \t]*(\n|$)/gm;
 
+  // علامات الاقتباس التي يحشرها ChatGPT ولا نريدها تظهر في الساعة:
+  // - رموز داخلية ملفوفة بمحارف خاصة (U+E200…U+E206)
+  // - codex-file-citation{...} وأمثالها
+  // - علامات مثل 【12†source】 و cite/turn...
+  const CITE =
+    /[\s\S]*?|[a-z-]*-?file-citation\{[^}]*\}|【[^】]*】|cite⁣?turn\d+\w*|[-]/gi;
+
   const clean = (s) =>
     (s || "")
       .replace(/​/g, "")
+      .replace(CITE, "")
       .replace(JUNK_LINE, "")
       .replace(/^\s*(You said|ChatGPT said|قلت|قال ChatGPT)\s*:\s*/i, "")
+      .replace(/[ \t]{2,}/g, " ")
       .replace(/\n{3,}/g, "\n\n")
       .trim();
 
@@ -433,7 +442,7 @@
 
   function post(payload) {
     try {
-      window.webkit.messageHandlers.aecgpt.postMessage(payload);
+      window.webkit.messageHandlers.abofahad.postMessage(payload);
     } catch (e) {}
   }
 
@@ -486,7 +495,7 @@
   // ---- تثبيت الصفحة
   // إذا كانت الصفحة أطول من الشاشة بشيء بسيط فقط (هوامش)، فهي واجهة ثابتة
   // والتمرير الحقيقي داخل المحادثة. نثبّتها في مكانها حتى لا تهتز فوق وتحت.
-  const LOCK = "aecgpt-lock";
+  const LOCK = "abofahad-lock";
   try {
     const st = document.createElement("style");
     st.textContent =

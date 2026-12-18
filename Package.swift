@@ -4,18 +4,18 @@
 import PackageDescription
 
 let package = Package(
-    name: "AECGPTCore",
+    name: "AboFahadCore",
     targets: [
         .target(
-            name: "AECGPTCore",
+            name: "AboFahadCore",
             path: "Shared",
             exclude: ["ChatSnapshot.swift"],
             sources: ["ChatMessage.swift", "ConversationParser.swift", "Markdown.swift"]
         ),
         .testTarget(
-            name: "AECGPTCoreTests",
-            dependencies: ["AECGPTCore"],
-            path: "Tests/AECGPTCoreTests"
+            name: "AboFahadCoreTests",
+            dependencies: ["AboFahadCore"],
+            path: "Tests/AboFahadCoreTests"
         ),
     ]
 )

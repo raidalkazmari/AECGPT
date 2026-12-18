@@ -39,6 +39,9 @@ struct MarkdownView: View {
 private struct BlockView: View {
     let block: MDBlock
     @Environment(\.chatTextSize) private var size
+    @Environment(\.allowZoom) private var allowZoom
+    /// كود أو معادلة مفتوحة بشاشة كاملة
+    @State private var zoomed = false
 
     var body: some View {
         switch block {
@@ -77,27 +80,44 @@ private struct BlockView: View {
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                 }
-                ScrollView(.horizontal, showsIndicators: false) {
-                    Text(text)
-                        .font(.system(size: size - 2, design: .monospaced))
-                        .fixedSize(horizontal: true, vertical: false)
-                }
+                FitText(text: text, size: size - 2)
             }
             .padding(6)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.12)))
             .environment(\.layoutDirection, .leftToRight) // الكود دائمًا من اليسار
+            .contentShape(Rectangle())
+            .onTapGesture { if allowZoom { zoomed = true } }
+            .fullScreenCover(isPresented: $zoomed) {
+                NavigationStack {
+                    ZoomViewer {
+                        Text(text)
+                            .font(.system(size: size - 2, design: .monospaced))
+                            .fixedSize()
+                            .padding(8)
+                            .environment(\.layoutDirection, .leftToRight)
+                    }
+                }
+            }
 
         case .math(let text):
-            ScrollView(.horizontal, showsIndicators: false) {
-                Text(text)
-                    .font(.system(size: size - 2, design: .monospaced))
-                    .fixedSize(horizontal: true, vertical: false)
-            }
-            .padding(6)
-            .frame(maxWidth: .infinity, alignment: .center)
-            .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.08)))
-            .environment(\.layoutDirection, .leftToRight)
+            FitText(text: text, size: size - 2)
+                .padding(6)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.08)))
+                .environment(\.layoutDirection, .leftToRight)
+                .contentShape(Rectangle())
+                .onTapGesture { if allowZoom { zoomed = true } }
+                .fullScreenCover(isPresented: $zoomed) {
+                    NavigationStack {
+                        ZoomViewer {
+                            Text(text)
+                                .font(.system(size: size - 2, design: .monospaced))
+                                .fixedSize()
+                                .padding(8)
+                        }
+                    }
+                }
 
         case .quote(let text):
             HStack(spacing: 6) {
@@ -121,34 +141,103 @@ private struct BlockView: View {
     }
 }
 
-/// جدول: يتمرر يمين ويسار لو كان عريض
+/// جدول حقيقي مثل ChatGPT: صف العناوين فوق، خطوط بين الخانات، والنص يلتف داخل الخانة.
+/// الأعمدة متساوية وتدخل في عرض الساعة، والضغطة تفتحه بشاشة كاملة مع تكبير.
 private struct TableView: View {
     let header: [String]
     let rows: [[String]]
     @Environment(\.chatTextSize) private var size
+    @Environment(\.allowZoom) private var allowZoom
+    @State private var zoomed = false
+
+    private var rtl: Bool { (header + rows.flatMap { $0 }).joined(separator: " ").prefersRightToLeft }
 
     var body: some View {
-        let rtl = (header + rows.flatMap { $0 }).joined(separator: " ").prefersRightToLeft
-        ScrollView(.horizontal, showsIndicators: false) {
-            Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 4) {
-                GridRow {
-                    ForEach(Array(header.enumerated()), id: \.offset) { _, cell in
-                        Inline(cell).font(.system(size: size - 1, weight: .semibold))
-                    }
-                }
-                Divider()
-                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                    GridRow {
-                        ForEach(Array(row.enumerated()), id: \.offset) { _, cell in
-                            Inline(cell).font(.system(size: size - 1))
-                        }
+        TableGrid(header: header, rows: rows, size: size - 2)
+            .environment(\.layoutDirection, rtl ? .rightToLeft : .leftToRight)
+            .contentShape(Rectangle())
+            .onTapGesture { if allowZoom { zoomed = true } }
+            .fullScreenCover(isPresented: $zoomed) {
+                NavigationStack {
+                    ZoomViewer {
+                        // بالشاشة الكاملة: كل عمود أعرض، فالكلام يطلع أوضح
+                        TableGrid(header: header, rows: rows, size: size - 1)
+                            .frame(width: CGFloat(max(header.count, rows.map(\.count).max() ?? 1)) * 110)
+                            .padding(6)
+                            .environment(\.layoutDirection, rtl ? .rightToLeft : .leftToRight)
                     }
                 }
             }
-            .padding(6)
+    }
+}
+
+private struct TableGrid: View {
+    let header: [String]
+    let rows: [[String]]
+    let size: CGFloat
+
+    private var columns: Int { max(header.count, rows.map(\.count).max() ?? 0) }
+    private let line = Color.white.opacity(0.16)
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if header.contains(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty }) {
+                row(header, head: true)
+            }
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, r in
+                row(r, head: false)
+            }
         }
-        .background(RoundedRectangle(cornerRadius: 8).stroke(Color.white.opacity(0.2)))
-        .environment(\.layoutDirection, rtl ? .rightToLeft : .leftToRight)
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(line, lineWidth: 0.5))
+    }
+
+    private func row(_ cells: [String], head: Bool) -> some View {
+        HStack(spacing: 0) {
+            ForEach(0..<columns, id: \.self) { i in
+                let text = i < cells.count ? cells[i] : ""
+                Inline(text)
+                    .font(.system(size: size, weight: head || i == 0 ? .bold : .regular))
+                    .foregroundStyle(head || i == 0 ? Color.white : Color.white.opacity(0.82))
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 4)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .background(head ? WatchTheme.tile : Color.clear)
+                    .overlay(alignment: .leading) {
+                        if i > 0 { Rectangle().fill(line).frame(width: 0.5) }
+                    }
+            }
+        }
+        // كل خانات الصف بنفس الارتفاع
+        .fixedSize(horizontal: false, vertical: true)
+        .overlay(alignment: .top) {
+            if !head { Rectangle().fill(line).frame(height: 0.5) }
+        }
+    }
+}
+
+/// نص كود: يصغر الخط لحاله لين يدخل السطر كامل في عرض الساعة،
+/// ولو ما دخل حتى بأصغر خط يلتف السطر (والضغطة تفتحه بشاشة كاملة)
+private struct FitText: View {
+    let text: String
+    let size: CGFloat
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            line(size)
+            line(size * 0.85)
+            line(size * 0.72)
+            line(max(7, size * 0.6))
+            Text(text)
+                .font(.system(size: max(7, size * 0.6), design: .monospaced))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func line(_ s: CGFloat) -> some View {
+        Text(text)
+            .font(.system(size: s, design: .monospaced))
+            .fixedSize(horizontal: true, vertical: true)
     }
 }
 

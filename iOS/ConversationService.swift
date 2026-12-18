@@ -159,8 +159,10 @@ final class ConversationService {
 
     /// يشغّل العملية، ويطلب من iOS وقتًا إضافيًا لو التطبيق في الخلفية
     private func run(_ work: @escaping @MainActor () async throws -> Void) {
+        // قفل قبل التفعيل: لا قراءة من الحساب ولا إرسال للساعة
+        guard Activation.shared.isActivated else { WatchLink.shared.sendGate(kind: WatchLink.gateKind()); return }
         var task: UIBackgroundTaskIdentifier = .invalid
-        task = UIApplication.shared.beginBackgroundTask(withName: "AECGPT.conversation") {
+        task = UIApplication.shared.beginBackgroundTask(withName: "AboFahad.conversation") {
             UIApplication.shared.endBackgroundTask(task)
             task = .invalid
         }

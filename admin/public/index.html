@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AboFahad — ChatGPT على جوالك وساعتك</title>
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="description" content="تطبيق يخليك تستخدم ChatGPT من جوالك، ويعكس تلقائي على ساعة آبل، ومحادثاتك تتزامن بين الجهازين لحظياً. متوفّر عبر TestFlight.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AboFahad">
+<meta property="og:title" content="AboFahad — ChatGPT على جوالك وساعتك">
+<meta property="og:description" content="تطبيق يخليك تستخدم ChatGPT من جوالك، ويعكس تلقائي على ساعة آبل، ومحادثاتك تتزامن بين الجهازين لحظياً. متوفّر عبر TestFlight.">
+<meta property="og:url" content="https://abofahad.net/">
+<meta property="og:image" content="https://abofahad.net/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="AboFahad — ChatGPT على جوالك وساعتك">
+<meta name="twitter:description" content="تطبيق يخليك تستخدم ChatGPT من جوالك، ويعكس تلقائي على ساعة آبل، ومحادثاتك تتزامن بين الجهازين لحظياً. متوفّر عبر TestFlight.">
+<meta name="twitter:image" content="https://abofahad.net/og.png">
+<style>
+  @font-face{font-family:"Thmanyah";src:url("fonts/thmanyah-sans-regular.woff2") format("woff2");font-weight:400;font-display:swap}
+  @font-face{font-family:"Thmanyah";src:url("fonts/thmanyah-sans-medium.woff2") format("woff2");font-weight:500 600;font-display:swap}
+  @font-face{font-family:"Thmanyah";src:url("fonts/thmanyah-sans-bold.woff2") format("woff2");font-weight:700 800;font-display:swap}
+  @font-face{font-family:"Thmanyah";src:url("fonts/thmanyah-sans-black.woff2") format("woff2");font-weight:900;font-display:swap}
+  @font-face{font-family:"Thmanyah Serif";src:url("fonts/thmanyah-serif-bold.woff2") format("woff2");font-weight:700 800;font-display:swap}
+  @font-face{font-family:"Thmanyah Serif";src:url("fonts/thmanyah-serif-black.woff2") format("woff2");font-weight:900;font-display:swap}
+  :root{
+    --shot:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20120%20152%22%3E%3Crect%20width%3D%22120%22%20height%3D%22152%22%20fill%3D%22%230e141b%22%2F%3E%3Crect%20x%3D%229%22%20y%3D%227%22%20width%3D%22102%22%20height%3D%22140%22%20rx%3D%226%22%20fill%3D%22%23000%22%20opacity%3D%22.35%22%2F%3E%3Crect%20x%3D%2210%22%20y%3D%226%22%20width%3D%22100%22%20height%3D%22140%22%20rx%3D%226%22%20fill%3D%22%23f5f7f9%22%2F%3E%3Ctext%20x%3D%2215%22%20y%3D%2218%22%20font-family%3D%22Arial%2C%20sans-serif%22%20font-size%3D%226.2%22%20font-weight%3D%22700%22%20fill%3D%22%231b2430%22%3ETrue%20%2F%20False%20Questions%3C%2Ftext%3E%3Crect%20x%3D%2215%22%20y%3D%2227.0%22%20width%3D%2282%22%20height%3D%222.4%22%20rx%3D%221.2%22%20fill%3D%22%233a434f%22%2F%3E%3Crect%20x%3D%2220%22%20y%3D%2231.6%22%20width%3D%2234%22%20height%3D%221.7%22%20rx%3D%22.8%22%20fill%3D%22%23aeb7c2%22%2F%3E%3Crect%20x%3D%2215%22%20y%3D%2238.4%22%20width%3D%2270%22%20height%3D%222.4%22%20rx%3D%221.2%22%20fill%3D%22%233a434f%22%2F%3E%3Crect%20x%3D%2220%22%20y%3D%2243.0%22%20width%3D%2234%22%20height%3D%221.7%22%20rx%3D%22.8%22%20fill%3D%22%23aeb7c2%22%2F%3E%3Crect%20x%3D%2215%22%20y%3D%2249.8%22%20width%3D%2286%22%20height%3D%222.4%22%20rx%3D%221.2%22%20fill%3D%22%233a434f%22%2F%3E%3Crect%20x%3D%2220%22%20y%3D%2254.4%22%20width%3D%2234%22%20height%3D%221.7%22%20rx%3D%22.8%22%20fill%3D%22%23aeb7c2%22%2F%3E%3Crect%20x%3D%2215%22%20y%3D%2261.2%22%20width%3D%2262%22%20height%3D%222.4%22%20rx%3D%221.2%22%20fill%3D%22%233a434f%22%2F%3E%3Crect%20x%3D%2220%22%20y%3D%2265.8%22%20width%3D%2234%22%20height%3D%221.7%22%20rx%3D%22.8%22%20fill%3D%22%23aeb7c2%22%2F%3E%3Crect%20x%3D%2215%22%20y%3D%2272.6%22%20width%3D%2280%22%20height%3D%222.4%22%20rx%3D%221.2%22%20fill%3D%22%233a434f%22%2F%3E%3Crect%20x%3D%2220%22%20y%3D%2277.2%22%20width%3D%2234%22%20height%3D%221.7%22%20rx%3D%22.8%22%20fill%3D%22%23aeb7c2%22%2F%3E%3Crect%20x%3D%2215%22%20y%3D%2284.0%22%20width%3D%2266%22%20height%3D%222.4%22%20rx%3D%221.2%22%20fill%3D%22%233a434f%22%2F%3E%3Crect%20x%3D%2220%22%20y%3D%2288.6%22%20width%3D%2234%22%20height%3D%221.7%22%20rx%3D%22.8%22%20fill%3D%22%23aeb7c2%22%2F%3E%3Crect%20x%3D%2215%22%20y%3D%2295.4%22%20width%3D%2284%22%20height%3D%222.4%22%20rx%3D%221.2%22%20fill%3D%22%233a434f%22%2F%3E%3Crect%20x%3D%2220%22%20y%3D%22100.0%22%20width%3D%2234%22%20height%3D%221.7%22%20rx%3D%22.8%22%20fill%3D%22%23aeb7c2%22%2F%3E%3Crect%20x%3D%2215%22%20y%3D%22106.8%22%20width%3D%2258%22%20height%3D%222.4%22%20rx%3D%221.2%22%20fill%3D%22%233a434f%22%2F%3E%3Crect%20x%3D%2220%22%20y%3D%22111.4%22%20width%3D%2234%22%20height%3D%221.7%22%20rx%3D%22.8%22%20fill%3D%22%23aeb7c2%22%2F%3E%3Crect%20x%3D%2215%22%20y%3D%22118.2%22%20width%3D%2276%22%20height%3D%222.4%22%20rx%3D%221.2%22%20fill%3D%22%233a434f%22%2F%3E%3Crect%20x%3D%2220%22%20y%3D%22122.8%22%20width%3D%2234%22%20height%3D%221.7%22%20rx%3D%22.8%22%20fill%3D%22%23aeb7c2%22%2F%3E%3Crect%20x%3D%2215%22%20y%3D%22129.6%22%20width%3D%2272%22%20height%3D%222.4%22%20rx%3D%221.2%22%20fill%3D%22%233a434f%22%2F%3E%3Crect%20x%3D%2220%22%20y%3D%22134.2%22%20width%3D%2234%22%20height%3D%221.7%22%20rx%3D%22.8%22%20fill%3D%22%23aeb7c2%22%2F%3E%3Ctext%20x%3D%2260%22%20y%3D%22142%22%20font-family%3D%22Arial%2C%20sans-serif%22%20font-size%3D%224%22%20fill%3D%22%238a94a0%22%20text-anchor%3D%22middle%22%3EPage%201%20of%201%3C%2Ftext%3E%3C%2Fsvg%3E");
+    --bg:#090d12;--surface:#121b24;--surface-2:#19232e;--border:#24313f;
+    --text:#eef3f8;--muted:#90a4b7;--faint:#5f7387;--teal:#2ec4b6;--teal-2:#43e0cf;--teal-dim:#17887e;--gold:#d8b079;
+    --font:"Thmanyah",system-ui,-apple-system,"Segoe UI",sans-serif;--display:"Thmanyah Serif","Thmanyah",serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth;overflow-x:hidden}
+  body{background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.75;overflow-x:hidden;position:relative}
+  body::before{content:"";position:fixed;inset:0;z-index:-2;
+    background:radial-gradient(1100px 680px at 82% -10%, rgba(46,196,182,.2), transparent 56%),
+               radial-gradient(820px 560px at 8% 4%, rgba(216,176,121,.08), transparent 54%),
+               radial-gradient(1000px 1000px at 50% 118%, rgba(46,196,182,.07), transparent 60%)}
+  body::after{content:"";position:fixed;inset:0;z-index:-1;opacity:.45;
+    background-image:radial-gradient(rgba(255,255,255,.04) 1px, transparent 1px);background-size:36px 36px;
+    mask-image:linear-gradient(to bottom,#000,transparent 72%)}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+  .brandrow{display:flex;align-items:center;gap:11px;padding:22px 0}
+  .brandrow img{width:38px;height:38px;border-radius:11px}
+  .brandrow span{font-family:var(--display);font-weight:800;font-size:19px}
+
+  /* HERO */
+  .hero{display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:30px;padding:30px 0 70px}
+  .chip{display:inline-flex;align-items:center;gap:8px;background:rgba(46,196,182,.1);border:1px solid rgba(46,196,182,.32);
+    color:var(--teal);font-weight:700;font-size:13px;padding:7px 15px;border-radius:999px;margin-bottom:22px}
+  .chip{margin-bottom:14px}
+  .chip .dot{width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 10px var(--teal)}
+  .priv{display:inline-flex;align-items:center;gap:8px;background:rgba(216,176,121,.08);border:1px solid rgba(216,176,121,.28);
+    color:var(--gold);font-weight:600;font-size:13px;padding:7px 15px;border-radius:999px;margin:0 0 22px}
+  .priv svg{width:15px;height:15px}
+  h1{font-family:var(--display);font-weight:900;font-size:56px;line-height:1.14;margin-bottom:18px}
+  h1 b{background:linear-gradient(120deg,var(--teal-2),var(--teal));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{color:var(--muted);font-size:17px;max-width:440px;margin-bottom:26px}
+  .meta{display:flex;gap:26px;flex-wrap:wrap}
+  .meta .m{display:flex;align-items:center;gap:9px;color:var(--text);font-weight:600;font-size:14.5px}
+  .meta .m svg{width:20px;height:20px;color:var(--teal)}
+
+  /* DEVICE MOCKUP */
+  .stage{position:relative;height:540px;display:flex;align-items:flex-end;justify-content:center;gap:40px}
+  .glow{position:absolute;width:360px;height:360px;border-radius:50%;background:radial-gradient(circle,rgba(46,196,182,.3),transparent 62%);filter:blur(26px)}
+  .phone{position:relative;width:258px;height:524px;border-radius:46px;background:linear-gradient(160deg,#1b2630,#0d141b);
+    border:1px solid #2b3a48;box-shadow:0 40px 90px rgba(0,0,0,.6),0 0 0 7px #05090d,inset 0 0 0 2px #0c1218;padding:12px}
+  .notch{position:absolute;top:16px;left:50%;transform:translateX(-50%);width:92px;height:24px;background:#05090d;border-radius:0 0 16px 16px;z-index:3}
+  .screen{width:100%;height:100%;border-radius:36px;overflow:hidden;background:linear-gradient(180deg,#0c141b,#0a1016);display:flex;flex-direction:column}
+  .sbar{height:40px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 20px 6px;color:#cfe0e6;font-size:12px;font-weight:700}
+  .appbar{display:flex;align-items:center;gap:9px;padding:10px 16px;border-bottom:1px solid rgba(255,255,255,.06)}
+  .appbar .lg{width:25px;height:25px;border-radius:7px;object-fit:cover;display:block}
+  .appbar b{font-size:13px}
+  .chatarea{flex:1;padding:14px 14px;display:flex;flex-direction:column;justify-content:flex-end;gap:9px;overflow:hidden}
+  .bub{max-width:82%;padding:9px 13px;border-radius:15px;font-size:12.5px;line-height:1.6;flex-shrink:0}
+  .bub.me{align-self:flex-start;background:linear-gradient(135deg,var(--teal),var(--teal-dim));color:#052521;border-bottom-right-radius:5px}
+  .bub.ai{align-self:flex-end;background:#1a2530;color:#dbe6ee;border-bottom-left-radius:5px}
+  .inbar{margin:10px;padding:9px 14px;border-radius:999px;background:#131d26;border:1px solid rgba(255,255,255,.07);
+    color:var(--faint);font-size:12px;display:flex;align-items:center;justify-content:space-between}
+  .inbar .snd{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,var(--teal),var(--teal-dim))}
+  .bub.img{padding:4px;max-width:84px}
+  .photo{width:72px;height:90px;border-radius:9px;background:var(--shot) center/cover;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+  /* code answer bubble */
+  .bub.code{align-self:flex-end;background:#0c131a;border:1px solid rgba(255,255,255,.08);color:#cdd8e2;padding:0;max-width:92%;overflow:hidden;border-bottom-left-radius:5px}
+  .bub.code .ch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 9px;border-bottom:1px solid rgba(255,255,255,.07);font-size:9px;color:var(--faint)}
+  .bub.code .ch svg{width:11px;height:11px}
+  .bub.code pre{margin:0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:9px;line-height:1.45;padding:6px 9px;direction:ltr;text-align:left;white-space:pre}
+  .wbub.img{padding:3px;max-width:44px}
+  .wphoto{width:38px;height:48px;border-radius:6px;background:var(--shot) center/cover}
+  .wbub.wcode{background:#0c131a;padding:3px 5px}
+  .wbub.wcode pre{margin:0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:5.6px;line-height:1.5;color:#cdd8e2;direction:ltr;text-align:center;white-space:pre}
+  /* watch */
+  .watchm{position:relative;width:120px;height:150px;margin-bottom:80px;z-index:4}
+  .wband{position:absolute;left:50%;transform:translateX(-50%);width:70px;height:30px;background:#2a3744;border-radius:10px}
+  .wband.top{top:-4px}.wband.bot{bottom:-4px}
+  .wbody{position:absolute;top:18px;left:50%;transform:translateX(-50%);width:104px;height:116px;border-radius:30px;
+    background:#0b1218;border:1.5px solid #324250;box-shadow:0 18px 40px rgba(0,0,0,.6);padding:9px;z-index:2}
+  .wscreen{width:100%;height:100%;border-radius:20px;overflow:hidden;background:linear-gradient(180deg,#0a1016,#0b1620);padding:7px;display:flex;flex-direction:column;gap:4px;justify-content:flex-end;align-items:stretch}
+  .wbub{font-size:8px;line-height:1.4;padding:4px 6px;border-radius:8px;max-width:100%}
+  .wbub.me{background:linear-gradient(135deg,var(--teal),var(--teal-dim));color:#052521;align-self:flex-start;border-bottom-right-radius:3px}
+  .wbub.ai{background:#1a2530;color:#dbe6ee;align-self:flex-end;border-bottom-left-radius:3px}
+  .wcrown{position:absolute;right:-4px;top:44px;width:5px;height:20px;border-radius:3px;background:#324250}
+
+  /* SECTIONS */
+  section{padding:54px 0}
+  .head{text-align:center;margin-bottom:38px}
+  .kick{font-family:var(--display);color:var(--gold);font-weight:800;font-size:16px;margin-bottom:10px}
+  h2{font-family:var(--display);font-weight:800;font-size:36px}
+  .sub{color:var(--muted);max-width:520px;margin:10px auto 0}
+
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .card{background:linear-gradient(180deg,var(--surface),rgba(18,27,36,.5));border:1px solid var(--border);border-radius:22px;padding:28px;transition:.25s}
+  .card:hover{transform:translateY(-5px);border-color:rgba(46,196,182,.45);box-shadow:0 24px 50px rgba(0,0,0,.35)}
+  .card .ic{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;color:var(--teal);margin-bottom:16px;
+    background:rgba(46,196,182,.12);border:1px solid rgba(46,196,182,.25)}
+  .card .ic svg{width:28px;height:28px}
+  .card h3{font-size:19px;margin-bottom:7px}
+  .card p{color:var(--muted);font-size:14.5px}
+
+  /* STEPS timeline */
+  .steps{max-width:640px;margin:0 auto;position:relative}
+  .steps::before{content:"";position:absolute;right:28px;top:14px;bottom:14px;width:2px;background:linear-gradient(var(--teal),rgba(46,196,182,.1))}
+  .step{display:flex;align-items:center;gap:18px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px 20px;margin-bottom:14px;position:relative;text-decoration:none;color:inherit;transition:.2s}
+  a.step:hover{border-color:var(--teal);background:var(--surface-2);transform:translateX(-4px)}
+  .step .n{flex:0 0 auto;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);
+    font-weight:900;font-size:18px;color:#04201d;background:linear-gradient(135deg,var(--teal),var(--teal-dim));box-shadow:0 0 0 5px var(--bg)}
+  .step h3{font-size:16.5px;flex:1;text-align:center}
+  .step .go{color:var(--faint)}
+  .step .go svg{width:18px;height:18px}
+
+  .contact{display:grid;grid-template-columns:1fr;gap:16px;max-width:440px;margin:0 auto}
+  .ccard{display:flex;align-items:center;gap:16px;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:22px;text-decoration:none;color:var(--text);transition:.2s}
+  .ccard:hover{border-color:var(--teal);background:var(--surface-2);transform:translateY(-3px)}
+  .ccard .ic{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;color:var(--teal);flex:0 0 auto;background:rgba(46,196,182,.12);border:1px solid rgba(46,196,182,.25)}
+  .ccard .ic svg{width:25px;height:25px}
+  .ccard>div:last-child{flex:1}
+  .ccard .lbl{color:var(--faint);font-size:12px;margin-bottom:3px;text-align:center}
+  .ccard .val{font-weight:700;font-size:16px;direction:ltr;text-align:center}
+
+  footer{text-align:center;color:var(--faint);font-size:13px;padding:46px 0 56px;border-top:1px solid var(--border);margin-top:36px}
+
+  /* typing dots */
+  .typing{display:inline-flex;gap:4px;align-items:center;padding:3px 2px}
+  .typing i{width:6px;height:6px;border-radius:50%;background:#9fb2c2;display:inline-block;animation:blink 1.3s infinite both}
+  .typing i:nth-child(2){animation-delay:.18s}.typing i:nth-child(3){animation-delay:.36s}
+  @keyframes blink{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-2px)}}
+  .wbub .typing i{width:4px;height:4px}
+
+  /* FAQ */
+  .faq{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+  .faq details{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;transition:.2s}
+  .faq details[open]{border-color:rgba(46,196,182,.4);background:var(--surface-2)}
+  .faq summary{list-style:none;cursor:pointer;padding:18px 20px;display:flex;align-items:center;justify-content:space-between;
+    font-weight:700;font-size:16px;gap:12px}
+  .faq summary::-webkit-details-marker{display:none}
+  .faq summary .q{flex:1}
+  .faq summary .cv{width:20px;height:20px;color:var(--teal);flex:0 0 auto;transition:transform .25s}
+  .faq details[open] summary .cv{transform:rotate(180deg)}
+  .faq .ans{padding:0 20px 18px;color:var(--muted);font-size:14.5px;line-height:1.8}
+
+  /* motion */
+  @media (prefers-reduced-motion:no-preference){
+    .anim{opacity:0;transform:translateY(26px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1)}
+    .anim.in{opacity:1;transform:none}
+    .stage{animation:floaty 6s ease-in-out infinite}
+    @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+    .glow{animation:pulse 5s ease-in-out infinite}
+    @keyframes pulse{0%,100%{opacity:.7;transform:scale(1)}50%{opacity:1;transform:scale(1.14)}}
+  }
+  @media(max-width:860px){
+    .hero{grid-template-columns:1fr;text-align:center;gap:26px;padding-top:16px}
+    .meta{justify-content:center}
+    h1{font-size:42px}.grid3{grid-template-columns:1fr;max-width:420px;margin:0 auto}
+    .contact{grid-template-columns:1fr}h2{font-size:29px}
+    /* تصغير الموكاب ليتّسع للجوال */
+    .stage{height:470px;gap:14px}
+    .phone{width:202px;height:410px;border-radius:38px;padding:9px}
+    .notch{width:76px;height:20px}
+    .watchm{width:98px;height:124px;margin-bottom:54px}
+    .wbody{width:86px;height:98px;top:16px;padding:7px}
+    /* محتوى المحادثة داخل الموكاب المصغّر */
+    .sbar{height:32px;font-size:10.5px;padding:0 15px 5px}
+    .appbar{padding:8px 13px}.appbar b{font-size:11.5px}.appbar .lg{width:21px;height:21px;font-size:9.5px}
+    .chatarea{padding:11px 10px;gap:8px}
+    .bub{font-size:11px;padding:7px 10px;border-radius:13px}
+    .bub.img{max-width:72px;padding:3px}.photo{width:60px;height:76px}
+    .bub.code .ch{font-size:8px;padding:4px 7px}.bub.code pre{font-size:8px;padding:5px 7px;line-height:1.4}
+    .inbar{font-size:10.5px;padding:7px 11px;margin:8px}.inbar .snd{width:21px;height:21px}
+    .wbub{font-size:7px}.wbub.img{max-width:40px}.wbub.img .wphoto{width:32px;height:40px}
+    .wbub.wcode pre{font-size:5px}
+  }
+</style></head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <div class="htext">
+      <div class="chip"><span class="dot"></span> متوفّر عبر TestFlight</div><br>
+      <h1>ChatGPT<br><b>على جوالك وساعتك</b></h1>
+      <div class="meta">
+        <div class="m"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="3"/><line x1="10.5" y1="18.5" x2="13.5" y2="18.5"/></svg> آيفون</div>
+        <div class="m"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="6" width="8" height="12" rx="2.5"/><path d="M9.5 6 10 2.8h4l.5 3.2M9.5 18l.5 3.2h4l.5-3.2"/></svg> Apple Watch</div>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="glow"></div>
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="screen">
+          <div class="sbar"><span>9:41</span><span>●●●</span></div>
+          <div class="appbar"><img class="lg" src="icon.png" alt=""><b>AboFahad</b></div>
+          <div class="chatarea" id="chat">
+            <div class="bub me">برسلك ورقة عمل وابيك تحلها لي</div>
+            <div class="bub ai">أرسل ورقة العمل وبحلّها لك بإجابات واضحة ومرتبة.</div>
+            <div class="bub me img"><div class="photo"></div></div>
+            <div class="bub ai code"><div class="ch"><span>Plain text</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M6 15V6a2.5 2.5 0 0 1 2.5-2.5H17"/></svg></div><pre>Q1.  False    Q6.  True
+Q2.  True     Q7.  True
+Q3.  True     Q8.  False
+Q4.  False    Q9.  False
+Q5.  False    Q10. True</pre></div>
+          </div>
+          <div class="inbar"><span>اكتب رسالة…</span><span class="snd"></span></div>
+        </div>
+      </div>
+      <div class="watchm">
+        <div class="wband top"></div><div class="wband bot"></div>
+        <div class="wbody"><div class="wcrown"></div>
+          <div class="wscreen" id="wrist">
+            <div class="wbub me img"><div class="wphoto"></div></div>
+            <div class="wbub ai wcode"><pre>1F 2T 3T 4F 5F
+6T 7T 8F 9F 10T</pre></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section>
+    <div class="head anim"><div class="kick">كيف تبدأ</div></div>
+    <div class="steps">
+      <a class="step anim" href="mailto:Info@AboFahad.net?subject=%D8%AD%D8%B3%D8%A7%D8%A8%D9%8A%20%D9%81%D9%8A%20%D8%A2%D8%A8%D9%84&body=%D8%AD%D8%B3%D8%A7%D8%A8%D9%8A%20%D9%81%D9%8A%20%D8%A2%D8%A8%D9%84%3A%20"><div class="n">١</div><h3>أرسل إيميلك Apple ID</h3><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></span></a>
+      <div class="step anim"><div class="n">٢</div><h3>اقبل الدعوة اللي بتوصلك على الإيميل من App Store Connect</h3></div>
+      <a class="step anim" href="https://apps.apple.com/app/testflight/id899247664" target="_blank"><div class="n">٣</div><h3>نزّل تطبيق TestFlight من App Store</h3><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></span></a>
+      <div class="step anim"><div class="n">٤</div><h3>افتح دعوة AboFahad داخل TestFlight وثبّت التطبيق</h3></div>
+      <div class="step anim"><div class="n">٥</div><h3>افتح تطبيق Watch في جوالك ثم التطبيقات المتوفرة ثم ثبّت AboFahad</h3></div>
+      <div class="step anim"><div class="n">٦</div><h3>افتح التطبيق AboFahad اكتب اسمك وفعّل الإشعارات وأرسل الطلب</h3></div>
+      <div class="step anim"><div class="n">٧</div><h3>انتظر التفعيل وبيوصلك إشعار أول ما يتفعّل حسابك</h3></div>
+      <div class="step anim"><div class="n">٨</div><h3>سجّل دخولك في ChatGPT داخل تطبيق AboFahad بنفس حسابك</h3></div>
+      <div class="step anim"><div class="n">٩</div><h3>استخدم ChatGPT الأصلي من جوالك وقلّب محادثاتك من ساعتك</h3></div>
+      <div class="step anim"><div class="n">١٠</div><h3>تنبيه: لا تحذف تطبيق AboFahad هو اللي يوصّل المحادثات للساعة</h3></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="head anim"><div class="kick">الأسئلة الشائعة</div></div>
+    <div class="faq">
+      <details class="anim"><summary><span class="q">وش هو AboFahad؟</span><svg class="cv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="ans">تطبيق يخليك تستخدم ChatGPT من جوالك ويعكس تلقائي على ساعة آبل ومحادثتك تتزامن بين الجهازين تلقائياً.</div></details>
+      <details class="anim"><summary><span class="q">هل هو آمن على حسابي؟</span><svg class="cv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="ans">تدخل بحسابك مباشرة وما نحفظ كلمة مرورك.</div></details>
+      <details class="anim"><summary><span class="q">كيف توصلني التحديثات؟</span><svg class="cv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div class="ans">التحديثات تجيك تلقائياً عبر TestFlight ويوصلك تنبيه أول ما ينزل إصدار جديد.</div></details>
+    </div>
+  </section>
+
+  <section>
+    <div class="head anim"><div class="kick">التواصل</div><h2>تبي دعوة أو عندك أستفسار ؟</h2></div>
+    <div class="contact">
+      <a class="ccard anim" href="mailto:Info@AboFahad.net"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/></svg></div><div><div class="lbl">البريد</div><div class="val">Info@AboFahad.net</div></div></a>
+    </div>
+  </section>
+
+</div>
+<footer>© جميع الحقوق محفوظة لـ AboFahad</footer>
+<script>
+(function(){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.15});
+document.querySelectorAll('.anim').forEach(function(el,i){el.style.transitionDelay=((i%3)*0.08)+'s';io.observe(el)})})();
+
+/* live typing chat */
+(function(){
+  var chat=document.getElementById('chat'), wrist=document.getElementById('wrist');
+  if(!chat||!wrist) return;
+  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  if(reduce) return; /* keep static bubbles */
+  var photo='<div class="photo"></div>', wphoto='<div class="wphoto"></div>';
+  var copy='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M6 15V6a2.5 2.5 0 0 1 2.5-2.5H17"/></svg>';
+  var answers='<div class="ch"><span>Plain text</span>'+copy+'</div><pre>Q1.  False    Q6.  True\nQ2.  True     Q7.  True\nQ3.  True     Q8.  False\nQ4.  False    Q9.  False\nQ5.  False    Q10. True</pre>';
+  var wans='<pre>1F 2T 3T 4F 5F\n6T 7T 8F 9F 10T</pre>';
+  var steps=[
+    {k:'me',h:'برسلك ورقة عمل وابيك تحلها لي'},
+    {k:'ai',typing:1,h:'أرسل ورقة العمل وبحلّها لك بإجابات واضحة ومرتبة.'},
+    {k:'me',img:1},
+    {k:'ai',typing:1,code:1,h:answers,wans:1}
+  ];
+  function add(el,cls,html){var d=document.createElement('div');d.className=cls;d.innerHTML=html;el.appendChild(d);return d;}
+  function wait(ms){return new Promise(function(r){setTimeout(r,ms)});}
+  async function run(){
+    chat.innerHTML=''; wrist.innerHTML='';
+    for(var i=0;i<steps.length;i++){
+      var s=steps[i];
+      if(s.typing){
+        var t=add(chat,'bub ai','<span class="typing"><i></i><i></i><i></i></span>');
+        await wait(s.code?1400:1100);
+        t.className='bub ai'+(s.code?' code':'');
+        t.innerHTML=s.h;
+      } else {
+        add(chat,'bub '+s.k+(s.img?' img':''), s.img?photo:s.h);
+      }
+      if(s.img){ add(wrist,'wbub me img', wphoto); }
+      if(s.wans){ add(wrist,'wbub ai wcode', wans); }
+      await wait(s.typing?850:700);
+    }
+    await wait(3200);
+    run();
+  }
+  run();
+})();
+</script>
+</body></html>

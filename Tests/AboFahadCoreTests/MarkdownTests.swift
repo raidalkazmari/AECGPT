@@ -1,5 +1,5 @@
 import XCTest
-@testable import AECGPTCore
+@testable import AboFahadCore
 
 final class MarkdownTests: XCTestCase {
 

@@ -28,7 +28,7 @@ final class PhoneBridge: NSObject, ObservableObject {
                                                   injectionTime: .atDocumentEnd,
                                                   forMainFrameOnly: true))
         }
-        controller.add(handler, name: "aecgpt")
+        controller.add(handler, name: "abofahad")
 
         let config = WKWebViewConfiguration()
         config.userContentController = controller
@@ -54,8 +54,38 @@ final class PhoneBridge: NSObject, ObservableObject {
                                                name: UIApplication.didEnterBackgroundNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(willEnterForeground),
                                                name: UIApplication.willEnterForegroundNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(onActivated),
+                                               name: .abofahadActivated, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(onDeactivated),
+                                               name: .abofahadDeactivated, object: nil)
 
+        // لا نحمّل ChatGPT ولا نفتح تسجيل الدخول قبل التفعيل
+        if Activation.shared.isActivated { loadStart() }
+    }
+
+    @objc private func onActivated() {
         loadStart()
+        // resend يكتشف أننا كنا مقفولين فيفك القفل ويجلب آخر محادثة
+        WatchLink.shared.resend()
+    }
+
+    /// الصفحة فاضية (about:blank) أو لم تُحمّل بعد
+    private var isBlank: Bool {
+        let s = webView.url?.absoluteString
+        return s == nil || s == "about:blank"
+    }
+
+    /// عند عودة التطبيق للواجهة: يضمن تحميل ChatGPT إن كنا مفعّلين والصفحة فاضية
+    func ensureLoadedIfActive() {
+        guard Activation.shared.isActivated else { return }
+        if isBlank || needsReload { loadStart() }
+    }
+
+    @objc private func onDeactivated(_ note: Notification) {
+        // مسح الجلسة والصفحة عند الإيقاف أو الحذف
+        if let blank = URL(string: "about:blank") { webView.load(URLRequest(url: blank)) }
+        let kind = (note.userInfo?["kind"] as? String) ?? WatchLink.gateKind()
+        WatchLink.shared.sendGate(kind: kind)
     }
 
     /// يفتح آخر محادثة كانت مفتوحة
@@ -65,10 +95,10 @@ final class PhoneBridge: NSObject, ObservableObject {
         webView.load(URLRequest(url: url))
     }
 
-    /// يعيد التحميل: الصفحة الحالية إن وُجدت، وإلا آخر محادثة
+    /// يعيد التحميل: الصفحة الحالية إن وُجدت، وإلا آخر محادثة (ولا نعيد تحميل about:blank)
     private func recover() {
         needsReload = false
-        if webView.url != nil { webView.reload() } else { loadStart() }
+        if !isBlank { webView.reload() } else { loadStart() }
     }
 
     /// فشل التحميل (غالبًا انقطاع النت): يحاول مرة ثانية كل 5 ثوانٍ ما دام التطبيق مفتوحًا
@@ -195,15 +225,15 @@ final class PhoneBridge: NSObject, ObservableObject {
     @objc private func didEnterBackground() {
         WatchLink.shared.resend()
         guard backgroundTask == .invalid else { return }
-        backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "AECGPT.sync") { [weak self] in
+        backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "AboFahad.sync") { [weak self] in
             Task { @MainActor in self?.endBackgroundTask() }
         }
     }
 
     @objc private func willEnterForeground() {
         endBackgroundTask()
-        // إذا تعطلت الصفحة وأنت خارج التطبيق، تُصلَح قبل أن تراها
-        if needsReload || webView.url == nil { recover() }
+        // إذا تعطلت الصفحة أو بقيت فاضية (بعد إعادة التفعيل)، تُصلَح قبل أن تراها
+        if Activation.shared.isActivated, needsReload || isBlank { recover() }
         WatchLink.shared.resend()
     }
 

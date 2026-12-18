@@ -1,8 +1,8 @@
 # ملف إعداد المشروع. GitHub يحوّله تلقائيًا إلى مشروع Xcode (عبر XcodeGen).
-name: AECGPT
+name: AboFahad
 
 options:
-  bundleIdPrefix: com.aecgpt
+  bundleIdPrefix: com.abofahad
   createIntermediateGroups: true
   deploymentTarget:
     iOS: "16.0"
@@ -16,7 +16,7 @@ settings:
     ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 
 targets:
-  AECGPT:
+  AboFahad:
     type: application
     platform: iOS
     sources:
@@ -29,7 +29,7 @@ targets:
     info:
       path: iOS/Info.plist
       properties:
-        CFBundleDisplayName: AECGPT
+        CFBundleDisplayName: AboFahad
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
@@ -44,13 +44,26 @@ targets:
         NSPhotoLibraryAddUsageDescription: "لحفظ الصور التي ينشئها ChatGPT في الصور."
         NSLocationWhenInUseUsageDescription: "إذا طلب ChatGPT موقعك للإجابة عن سؤال."
         ITSAppUsesNonExemptEncryption: false
+        # إشعار صامت من اللوحة (إيقاف/حذف/تفعيل) يخلي التطبيق يتحدّث فورًا
+        UIBackgroundModes:
+          - remote-notification
+        # خطوط ثمانية لشاشات التطبيق (iOS/Fonts)
+        UIAppFonts:
+          - ThmanyahSans-Regular.otf
+          - ThmanyahSans-Bold.otf
+          - ThmanyahSans-Black.otf
+          - ThmanyahSerifDisplay-Black.otf
+    entitlements:
+      path: iOS/AboFahad.entitlements
+      properties:
+        aps-environment: production
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.aecgpt.app
+        PRODUCT_BUNDLE_IDENTIFIER: com.abofahad.friends
         TARGETED_DEVICE_FAMILY: "1"
     dependencies:
       # تطبيق الساعة مدمج داخل تطبيق الجوال، فيُثبَّت معه تلقائيًا
-      - target: AECGPTWatch
+      - target: AboFahadWatch
         embed: true
         codeSign: false
         copy:
@@ -58,7 +71,7 @@ targets:
           subpath: $(CONTENTS_FOLDER_PATH)/Watch
     scheme: {}
 
-  AECGPTWatch:
+  AboFahadWatch:
     type: application
     platform: watchOS
     sources:
@@ -67,13 +80,18 @@ targets:
     info:
       path: Watch/Info.plist
       properties:
-        CFBundleDisplayName: AECGPT
+        CFBundleDisplayName: AboFahad
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         WKApplication: true
-        WKCompanionAppBundleIdentifier: com.aecgpt.app
+        WKCompanionAppBundleIdentifier: com.abofahad.friends
+        UIAppFonts:
+          - ThmanyahSans-Bold.ttf
+          - ThmanyahSans-Regular.otf
+          - ThmanyahSans-Black.otf
+          - ThmanyahSerifDisplay-Black.otf
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.aecgpt.app.watchkitapp
+        PRODUCT_BUNDLE_IDENTIFIER: com.abofahad.friends.watchkitapp
         TARGETED_DEVICE_FAMILY: "4"
         SKIP_INSTALL: YES

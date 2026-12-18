@@ -1,9 +1,11 @@
-name: Build AECGPT
+name: Build AboFahad
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
+    paths-ignore:
+      - "admin/**"
 
 jobs:
   test:
@@ -18,7 +20,7 @@ jobs:
         run: swift test 2>&1 | tail -80
 
   build:
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 45
 
     steps:
@@ -37,11 +39,11 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild archive \
-            -project AECGPT.xcodeproj \
-            -scheme AECGPT \
+            -project AboFahad.xcodeproj \
+            -scheme AboFahad \
             -configuration Release \
             -destination 'generic/platform=iOS' \
-            -archivePath "$RUNNER_TEMP/AECGPT.xcarchive" \
+            -archivePath "$RUNNER_TEMP/AboFahad.xcarchive" \
             -quiet \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
@@ -50,22 +52,26 @@ jobs:
 
       - name: Verify app contents
         run: |
-          APP="$RUNNER_TEMP/AECGPT.xcarchive/Products/Applications/AECGPT.app"
+          APP="$RUNNER_TEMP/AboFahad.xcarchive/Products/Applications/AboFahad.app"
           test -d "$APP" || { echo "::error::iPhone app was not produced"; exit 1; }
           test -f "$APP/bridge.js" || { echo "::error::bridge.js missing from app"; exit 1; }
-          test -d "$APP/Watch/AECGPTWatch.app" || { echo "::error::Watch app is not embedded"; exit 1; }
+          test -d "$APP/Watch/AboFahadWatch.app" || { echo "::error::Watch app is not embedded"; exit 1; }
           echo "✅ iPhone app + Watch app are OK"
 
       - name: Package IPA
         run: |
           mkdir -p out/Payload
-          cp -R "$RUNNER_TEMP/AECGPT.xcarchive/Products/Applications/AECGPT.app" out/Payload/
-          cd out && zip -qry AECGPT.ipa Payload
+          cp -R "$RUNNER_TEMP/AboFahad.xcarchive/Products/Applications/AboFahad.app" out/Payload/
+          cd out && zip -qry AboFahad.ipa Payload
+
+      - name: Rename IPA for the branch
+        run: |
+          if [ "${GITHUB_REF_NAME}" = "friends" ]; then mv out/AboFahad.ipa out/AboFahad-Friends.ipa; fi
 
       - uses: actions/upload-artifact@v4
         with:
-          name: AECGPT-ipa
-          path: out/AECGPT.ipa
+          name: ${{ github.ref_name == 'friends' && 'AboFahad-Friends-ipa' || 'AboFahad-ipa' }}
+          path: out/AboFahad*.ipa
           retention-days: 30
 
       - uses: actions/upload-artifact@v4
