@@ -290,3 +290,15 @@ input[type="password"]::-webkit-credentials-auto-fill-button { margin-inline-sta
 @media (max-width: 640px) { .log-top { flex-direction: column; align-items: stretch; } .log-top .chips { width: 100%; } #log-count { text-align: center; } }
 .log-top .chips { max-width: none; flex: 0 1 auto; }
 @media (max-width: 640px) { .log-top .chips { gap: 2px; padding: 3px; } .log-top .chips .chip { padding: 0 7px; font-size: 12.5px; flex: 1 0 auto; } }
+
+/* خانة البحث: إطار واحد للخانة كلها بدل إطار داخلي */
+.search input:focus, .search input:focus-visible { outline: none !important; box-shadow: none !important; }
+.search:focus-within { box-shadow: inset 0 0 0 1.5px var(--vi), 0 0 0 4px rgba(var(--vi-rgb), .15); }
+/* iOS يكبّر الصفحة إذا خط الخانة أصغر من 16، فتنزاح النافذة */
+@media (max-width: 1000px) { input, select, textarea, .input, .search input { font-size: 16px !important; } }
+/* فلاتر TestFlight في سطر واحد */
+.tf-filter { flex-wrap: nowrap; gap: 2px; padding: 3px; border-radius: 13px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); overflow-x: auto; scrollbar-width: none; }
+.tf-filter::-webkit-scrollbar { display: none; }
+.tf-filter .chip { flex: 1 0 auto; height: 34px; padding: 0 10px; font-size: 13px; box-shadow: none; background: none; }
+.tf-filter .chip.on { background: rgba(var(--vi-rgb), .18); color: var(--vi); box-shadow: inset 0 0 0 1px rgba(var(--vi-rgb), .4); }
+html, body { overflow-x: clip; }
