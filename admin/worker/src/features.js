@@ -30,6 +30,7 @@ export async function ensureExtraSchema(env) {
   await add("email", "TEXT");              // إيميل TestFlight
   await add("reminded_ver", "TEXT");       // آخر إصدار ذكّرته القواعد فيه
   await add("seq", "INTEGER");             // رقم المستخدم التسلسلي (ABF001)
+  await add("consent_at", "INTEGER");      // وافق على الخصوصية والشروط من التطبيق
   const stmts = [
     "CREATE TABLE IF NOT EXISTS groups (id TEXT PRIMARY KEY, name TEXT, color TEXT, features TEXT, created_at INTEGER)",
     "CREATE TABLE IF NOT EXISTS rules (id TEXT PRIMARY KEY, kind TEXT, days INTEGER, action TEXT, enabled INTEGER DEFAULT 1, created_at INTEGER)",
@@ -50,6 +51,8 @@ export async function ensureExtraSchema(env) {
   const { results: irc } = await env.DB.prepare("PRAGMA table_info(invite_requests)").all();
   if (!irc.some((c) => c.name === "first")) await env.DB.prepare("ALTER TABLE invite_requests ADD COLUMN first TEXT").run();
   if (!irc.some((c) => c.name === "last")) await env.DB.prepare("ALTER TABLE invite_requests ADD COLUMN last TEXT").run();
+  if (!irc.some((c) => c.name === "consent_at")) await env.DB.prepare("ALTER TABLE invite_requests ADD COLUMN consent_at INTEGER").run();
+  if (!irc.some((c) => c.name === "policy_ver")) await env.DB.prepare("ALTER TABLE invite_requests ADD COLUMN policy_ver TEXT").run();
   await backfillSeq(env);
 }
 
@@ -1138,6 +1141,8 @@ export async function ownerApi(env, h, request, url, body) {
 
 // ---------------------------------------------------------------- طلبات الدعوة من الموقع
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+// تاريخ نسخة صفحة الخصوصية والشروط: غيّره كل ما تغيّرت الصفحة
+export const POLICY_VER = "2026-12-18";
 // عام: نموذج «طلب دعوة» في الموقع
 export async function inviteRequest(env, h, request, body) {
   const en = body.lang === "en";
@@ -1149,6 +1154,7 @@ export async function inviteRequest(env, h, request, body) {
   if (!first) return json({ error: en ? "Please enter your first name" : "يرجى كتابة الاسم الأول" }, 400);
   if (body.first !== undefined && !last) return json({ error: en ? "Please enter your last name" : "يرجى كتابة اسم العائلة" }, 400);
   if (!EMAIL_RE.test(email)) return json({ error: en ? "Please enter a valid email" : "يرجى كتابة بريد إلكتروني صحيح" }, 400);
+  if (body.consent !== true) return json({ error: en ? "Please agree to the Privacy Policy and Terms" : "يرجى الموافقة على سياسة الخصوصية والشروط" }, 400);
   const ip = request.headers.get("cf-connecting-ip") || "";
   const old = await env.DB.prepare("SELECT status FROM invite_requests WHERE email=?").bind(email).first();
   if (old) return json({ ok: true, status: old.status }); // نفس الإيميل: ما نكرر
@@ -1156,8 +1162,9 @@ export async function inviteRequest(env, h, request, body) {
   const key = "invite:" + ip;
   if ((await h.countEvents(env, key, 3600000)) >= 3) return json({ error: en ? "Too many requests, try again in an hour" : "طلبات كثيرة، حاول بعد ساعة" }, 429);
   await h.addEvent(env, key);
-  await env.DB.prepare("INSERT INTO invite_requests(id,name,first,last,email,ip,status,created_at) VALUES(?,?,?,?,?,?,?,?)")
-    .bind(uid(), name, first, last, email, ip, "pending", Date.now()).run();
+  const now = Date.now();
+  await env.DB.prepare("INSERT INTO invite_requests(id,name,first,last,email,ip,status,created_at,consent_at,policy_ver) VALUES(?,?,?,?,?,?,?,?,?,?)")
+    .bind(uid(), name, first, last, email, ip, "pending", now, now, POLICY_VER).run();
   const owner = await h.meta(env, "notify_license");
   if (owner && Push.pushConfigured(env))
     await deliver(env, h.meta, await tokensOf(env, [owner]), { title: "طلب دعوة جديد", body: `${name} يطلب دعوة لتطبيق AboFahad` });
@@ -1249,7 +1256,7 @@ export async function ownerInvites(env, h, request, url, body) {
     catch (e) { return json({ error: e.message }, 400); }
   }
   if (path === "/api/invites" && M === "GET") {
-    const { results } = await env.DB.prepare("SELECT id,name,first,last,email,status,created_at,decided_at,license_id FROM invite_requests ORDER BY created_at DESC LIMIT 200").all();
+    const { results } = await env.DB.prepare("SELECT id,name,first,last,email,status,created_at,decided_at,license_id,consent_at,policy_ver FROM invite_requests ORDER BY created_at DESC LIMIT 200").all();
     return json({ invites: results });
   }
   if (path === "/api/invites/approve" && M === "POST") {

@@ -108,6 +108,8 @@ final class Activation: ObservableObject {
             "device": Self.deviceCode(),
             "email": trimmed,
             "version": FriendsConfig.appVersion,
+            // بالمتابعة من شاشة الإشعارات يوافق على الخصوصية والشروط
+            "consent": true,
         ])
         req.timeoutInterval = 15
         guard let (data, resp) = try? await URLSession.shared.data(for: req) else { throw RequestError.network }

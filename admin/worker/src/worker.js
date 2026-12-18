@@ -295,6 +295,7 @@ async function api(request, env, url) {
     // النسخ الجديدة ترسل الإيميل بدل الاسم: الاسم يجي من طلب الدعوة
     const name = ((body.name || "").toString().trim() || (email ? email.split("@")[0] : "")).slice(0, 40);
     const version = (body.version || "").toString().trim().slice(0, 20);
+    const consent = body.consent === true ? Date.now() : null;
     if (!/^ABF(-[A-Z2-9]{4}){4}$/.test(device)) return json({ error: "bad device" }, 400, cors);
     const now = Date.now();
     // سجل محذوف مؤقتاً لنفس الجهاز: نشيله نهائياً قبل الطلب الجديد
@@ -302,8 +303,8 @@ async function api(request, env, url) {
     const existing = await env.DB.prepare("SELECT id,status FROM licenses WHERE device=?").bind(device).first();
     if (existing) {
       // طلب موجود: نحدّث الاسم والإصدار فقط، وما نغيّر حالته
-      await env.DB.prepare("UPDATE licenses SET name=COALESCE(NULLIF(?,''),name), version=COALESCE(NULLIF(?,''),version) WHERE id=?")
-        .bind(name, version, existing.id).run();
+      await env.DB.prepare("UPDATE licenses SET name=COALESCE(NULLIF(?,''),name), version=COALESCE(NULLIF(?,''),version), consent_at=COALESCE(consent_at, ?) WHERE id=?")
+        .bind(name, version, consent, existing.id).run();
       let st = existing.status;
       if (st === "pending") {
         const m = email ? await F.matchInvite(env, helpers(), existing.id, email) : await F.matchDevice(env, helpers(), existing.id, device);
@@ -320,8 +321,8 @@ async function api(request, env, url) {
     const wmRow = await env.DB.prepare("SELECT COUNT(*) AS n FROM licenses").first();
     const watermark = (wmRow.n || 0) + 1;
     await env.DB.prepare(
-      "INSERT INTO licenses(id,name,device,watermark,note,status,issued_at,last_seen,last_ip,checks,version) VALUES(?,?,?,?,?,?,?,?,?,?,?)"
-    ).bind(id, name, device, watermark, "", "pending", now, now, request.headers.get("cf-connecting-ip") || "", 0, version).run();
+      "INSERT INTO licenses(id,name,device,watermark,note,status,issued_at,last_seen,last_ip,checks,version,consent_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)"
+    ).bind(id, name, device, watermark, "", "pending", now, now, request.headers.get("cf-connecting-ip") || "", 0, version, consent).run();
     const code = await F.userCode(env, id);
     // النسخ القديمة: إيميل لدعوة وافقت عليها ← تفعيل تلقائي
     // النسخ الجديدة بدون إيميل: نربطه بالدعوة اللي وافقت عليها وما انربطت (TestFlight هو الحماية)
@@ -490,11 +491,15 @@ async function api(request, env, url) {
   // قائمة التراخيص + إحصائيات
   if (path === "/api/licenses" && request.method === "GET") {
     const { results } = await env.DB.prepare(
-      "SELECT id,name,device,watermark,status,issued_at,activated_at,last_seen,checks,version,expires_at,expired,group_id,info,health,email,seq FROM licenses WHERE deleted_at IS NULL ORDER BY issued_at DESC"
+      "SELECT id,name,device,watermark,status,issued_at,activated_at,last_seen,checks,version,expires_at,expired,group_id,info,health,email,seq,consent_at FROM licenses WHERE deleted_at IS NULL ORDER BY issued_at DESC"
     ).all();
     for (const r of results) {
       r.code = F.codeOf(r.seq);
       r.invited = r.email ? !!(await env.DB.prepare("SELECT 1 AS x FROM invite_requests WHERE email=? AND status='approved'").bind(r.email).first()) : false;
+      // الموافقة على الخصوصية والشروط: من طلب الدعوة في الموقع، أو من التطبيق
+      const cs = await env.DB.prepare("SELECT consent_at,policy_ver FROM invite_requests WHERE consent_at IS NOT NULL AND (license_id=? OR (email<>'' AND email=?)) ORDER BY consent_at DESC LIMIT 1").bind(r.id, r.email || "").first();
+      r.consent = cs ? { site: cs.consent_at, ver: cs.policy_ver } : null;
+      if (r.consent_at) r.consent = { ...(r.consent || {}), app: r.consent_at };
       r.info = r.info ? JSON.parse(r.info) : null;
       r.issues = F.healthIssues({ ...r, health: r.health });
       r.health = r.health ? JSON.parse(r.health) : null;
