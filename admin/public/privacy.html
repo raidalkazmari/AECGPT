@@ -69,9 +69,10 @@ h3:first-of-type{margin-top:6px}
 .rows b{font-weight:700;font-size:15px}
 .rows span{color:var(--info);font-size:15px}
 .list{list-style:none;display:flex;flex-direction:column;gap:10px}
-.list li{position:relative;padding-inline-start:22px;color:var(--info)}
+.list li{position:relative;padding-inline-start:22px;color:var(--info);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .list li::before{content:"";position:absolute;inset-inline-start:2px;top:.75em;width:8px;height:8px;border-radius:4px;background:var(--mint);box-shadow:0 0 8px rgba(var(--mrgb),.6)}
 .list li b{color:var(--text);font-weight:700}
+@media (max-width:430px){.list li{font-size:clamp(12.5px,3.55vw,15px);letter-spacing:-.1px}}
 .never{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .never div{padding:18px;border-radius:18px;background:var(--panel2);box-shadow:inset 0 0 0 1px var(--line)}
 .never .x{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;color:var(--mint);background:rgba(var(--mrgb),.1);margin-bottom:10px}
@@ -172,12 +173,12 @@ html[lang=ar] nav[data-l=ar],html[lang=en] nav[data-l=en]{flex-direction:column}
 
       <section class="sec" id="s4"><div class="sh"><span class="n">٤</span><h2>استخدام البيانات</h2></div>
         <ul class="list">
-          <li>تفعيل حسابك وإرسال دعوة TestFlight إليك</li>
-          <li>إرسال الإشعارات ومنها التذكير بالتحديثات</li>
+          <li>تفعيل حسابك وإرسال دعوة TestFlight</li>
+          <li>إرسال الإشعارات وتذكير التحديثات</li>
           <li>تقديم الدعم الفني ومعالجة الأعطال</li>
-          <li>متابعة الإصدارات المثبتة لضمان عمل التطبيق بشكل صحيح</li>
+          <li>متابعة الإصدارات لضمان عمل التطبيق</li>
+          <li>لا نبيع بياناتك ولا نستخدمها للإعلانات</li>
         </ul>
-        <p style="margin-top:14px">لا نبيع بياناتك ولا نستخدمها لأغراض إعلانية</p>
       </section>
 
       <section class="sec" id="s5"><div class="sh"><span class="n">٥</span><h2>مزوّدو الخدمات</h2></div>
@@ -192,9 +193,10 @@ html[lang=ar] nav[data-l=ar],html[lang=en] nav[data-l=en]{flex-direction:column}
 
       <section class="sec" id="s6"><div class="sh"><span class="n">٦</span><h2>مدة الاحتفاظ</h2></div>
         <ul class="list">
-          <li><b>سجل أيام النشاط</b> يُحذف تلقائياً بعد ٦٠ يوماً</li>
-          <li><b>بيانات الحساب</b> تبقى ما دام حسابك قائماً وتُحذف عند حذف الحساب</li>
-          <li>حذف التطبيق من جوالك لا يحذف بيانات حسابك تلقائياً ويمكنك طلب حذفها</li>
+          <li><b>أيام النشاط</b> تُحذف تلقائياً بعد ٦٠ يوماً</li>
+          <li><b>بيانات الحساب</b> تُحذف عند حذف حسابك</li>
+          <li>حذف التطبيق لا يحذف بيانات حسابك</li>
+          <li>يمكنك طلب حذف بياناتك في أي وقت</li>
         </ul>
       </section>
 
@@ -205,10 +207,10 @@ html[lang=ar] nav[data-l=ar],html[lang=en] nav[data-l=en]{flex-direction:column}
 
       <section class="sec" id="s8"><div class="sh"><span class="n">٨</span><h2>شروط الاستخدام</h2></div>
         <ul class="list">
-          <li>التطبيق تجريبي ويُوزَّع عبر TestFlight وقد تتغيّر بعض مزاياه أو تتوقف</li>
-          <li>يحق لصاحب التطبيق إيقاف أي حساب أو إلغاؤه</li>
-          <li>تطبيق AboFahad مستقل ولا يتبع OpenAI ولا Apple</li>
-          <li>يخضع استخدامك لـ ChatGPT لشروط OpenAI</li>
+          <li>التطبيق تجريبي وقد تتغيّر مزاياه أو تتوقف</li>
+          <li>لصاحب التطبيق إيقاف أي حساب أو إلغاؤه</li>
+          <li>AboFahad مستقل ولا يتبع OpenAI ولا Apple</li>
+          <li>استخدامك لـ ChatGPT يخضع لشروط OpenAI</li>
         </ul>
       </section>
 
@@ -252,12 +254,12 @@ html[lang=ar] nav[data-l=ar],html[lang=en] nav[data-l=en]{flex-direction:column}
 
       <section class="sec" id="e4"><div class="sh"><span class="n">4</span><h2>How we use data</h2></div>
         <ul class="list">
-          <li>Activating your account and sending your TestFlight invite</li>
-          <li>Sending notifications including update reminders</li>
+          <li>Activating your account and TestFlight invite</li>
+          <li>Sending notifications and update reminders</li>
           <li>Providing support and fixing errors</li>
-          <li>Tracking installed versions so the app keeps working correctly</li>
+          <li>Tracking versions so the app keeps working</li>
+          <li>We never sell your data or use it for ads</li>
         </ul>
-        <p style="margin-top:14px">We do not sell your data or use it for advertising</p>
       </section>
 
       <section class="sec" id="e5"><div class="sh"><span class="n">5</span><h2>Service providers</h2></div>
@@ -272,9 +274,10 @@ html[lang=ar] nav[data-l=ar],html[lang=en] nav[data-l=en]{flex-direction:column}
 
       <section class="sec" id="e6"><div class="sh"><span class="n">6</span><h2>Retention</h2></div>
         <ul class="list">
-          <li><b>Activity days</b> are deleted automatically after 60 days</li>
-          <li><b>Account data</b> is kept while your account exists and deleted when the account is deleted</li>
-          <li>Deleting the app from your iPhone does not delete your account data automatically and you can ask us to delete it</li>
+          <li><b>Activity days</b> are deleted after 60 days</li>
+          <li><b>Account data</b> is deleted with your account</li>
+          <li>Deleting the app keeps your account data</li>
+          <li>You can ask us to delete your data anytime</li>
         </ul>
       </section>
 
@@ -285,10 +288,10 @@ html[lang=ar] nav[data-l=ar],html[lang=en] nav[data-l=en]{flex-direction:column}
 
       <section class="sec" id="e8"><div class="sh"><span class="n">8</span><h2>Terms of use</h2></div>
         <ul class="list">
-          <li>The app is a beta distributed through TestFlight and some features may change or stop</li>
-          <li>The app owner may suspend or cancel any account</li>
-          <li>AboFahad is independent and is not affiliated with OpenAI or Apple</li>
-          <li>Your use of ChatGPT is subject to OpenAI's terms</li>
+          <li>The app is a beta and features may change</li>
+          <li>The owner may suspend or cancel any account</li>
+          <li>Not affiliated with OpenAI or Apple</li>
+          <li>ChatGPT use is subject to OpenAI's terms</li>
         </ul>
       </section>
 
@@ -298,7 +301,7 @@ html[lang=ar] nav[data-l=ar],html[lang=en] nav[data-l=en]{flex-direction:column}
     </div>
   </div>
 </div>
-<footer><a href="/"><span data-l="ar">الصفحة الرئيسية</span><span data-l="en">Home</span></a><span><span data-l="ar">© جميع الحقوق محفوظة لـ AboFahad</span><span data-l="en">© All rights reserved AboFahad</span></span></footer>
+<footer><a href="/"><span data-l="ar">الصفحة الرئيسية</span><span data-l="en">Home</span></a><span><span data-l="ar">© 2027 جميع الحقوق محفوظة لـ AboFahad</span><span data-l="en">© 2027 All rights reserved AboFahad</span></span></footer>
 
 <script>
 {

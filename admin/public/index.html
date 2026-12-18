@@ -213,18 +213,19 @@ footer{position:relative;z-index:1;display:flex;flex-direction:column;gap:8px;al
   <section class="blk" id="start">
     <h2 data-i="start">ابدأ الآن</h2>
     <div class="prog"><div class="bar2"><i id="pbar"></i></div><b id="ptxt">0 من 6</b></div>
-    <div class="notios" id="notios" data-i="notios">افتح هذه الصفحة من جوال آيفون لإكمال الخطوات</div>
+    <div class="notios" id="notios" data-i="notios">يُرجى فتح هذه الصفحة من جهاز iPhone لإكمال الخطوات</div>
     <div class="flow" id="flow">
 
       <div class="st2" data-k="tf"><div class="ic2"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 20h14"/></svg></div>
         <div class="card2"><div class="hd2"><div style="flex:1"><small data-i="s1">الخطوة ١</small><h3 data-i="h1t">ثبّت تطبيق <span class="tfname">TestFlight</span></h3></div><button type="button" class="chk">تم</button></div>
-          <a class="applist" href="https://apps.apple.com/app/testflight/id899247664" target="_blank" rel="noopener"><span class="al-tile">β</span><span class="al-meta"><b dir="ltr" style="text-align:right">TestFlight</b><span class="al-sub" data-i="free">مجاني <i>·</i> <bdi>Apple</bdi></span></span><span class="al-get" data-i="get">تحميل</span></a>
+          <a class="applist" href="https://apps.apple.com/app/testflight/id899247664" target="_blank" rel="noopener"><span class="al-tile tfi"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 10.5 13.5"/><path d="M21 3 14.5 21l-4-7.5L3 9.5z"/></svg></span><span class="al-meta"><b dir="ltr" style="text-align:right">TestFlight</b><span class="al-sub" data-i="free">مجاني <i>·</i> <bdi>Apple</bdi></span></span><span class="al-get" data-i="get">تحميل</span></a>
         </div></div>
 
       <div class="st2" data-k="auto"><div class="ic2"><svg class="i" viewBox="0 0 24 24"><rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l.6-3h4.8l.6 3M9 18l.6 3h4.8l.6-3"/></svg></div>
         <div class="card2"><div class="hd2"><div style="flex:1"><small data-i="s2">الخطوة ٢</small><h3 data-i="h2t">فعّل التثبيت التلقائي على ساعتك</h3></div><button type="button" class="chk">تم</button></div>
-          <a class="applist" id="openwatch" href="bridge://"><span class="al-tile wt"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l.6-3h4.8l.6 3M9 18l.6 3h4.8l.6-3"/></svg></span><span class="al-meta"><b dir="ltr" style="text-align:right">Watch</b><span class="al-sub" data-i="onph">مثبّت على جوالك</span></span><span class="al-get" data-i="open">فتح</span></a>
-          <div class="path"><span data-i="gen">عام</span><i class="ar" data-i="arr">←</i><span><t data-i="autoi">تثبيت التطبيقات تلقائياً</t> <i class="tog"></i></span></div>
+          <a class="applist" id="openwatch" href="itms-watchs://"><span class="al-tile wt"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l.6-3h4.8l.6 3M9 18l.6 3h4.8l.6-3"/></svg></span><span class="al-meta"><b dir="ltr" style="text-align:right">Watch</b><span class="al-sub" data-i="onph">مثبّت على جوالك</span></span><span class="al-get" data-i="open">فتح</span></a>
+          <div class="owhint" id="owhint" data-i="owhint">افتح تطبيق Watch من الشاشة الرئيسية في جوالك</div>
+          <div class="path"><span data-i="mywatch">ساعتي</span><i class="ar" data-i="arr">←</i><span data-i="gen">عام</span><i class="ar" data-i="arr">←</i><span><t data-i="autoi">تثبيت التطبيقات تلقائياً</t> <i class="tog"></i></span></div>
         </div></div>
 
       <div class="st2" data-k="req" id="join"><div class="ic2"><svg class="i" viewBox="0 0 24 24"><path d="M21 3 10.5 13.5"/><path d="M21 3 14.5 21l-4-7.5L3 9.5z"/></svg></div>
@@ -267,7 +268,7 @@ footer{position:relative;z-index:1;display:flex;flex-direction:column;gap:8px;al
     <p class="nores" id="nores" data-i="nores">لا توجد نتائج</p>
   </section>
 </main>
-<footer><a href="/privacy" data-i="priv">الخصوصية والشروط</a><span data-i="copy">© جميع الحقوق محفوظة لـ AboFahad</span><a class="fmail" href="mailto:Info@AboFahad.net" dir="ltr">Info@AboFahad.net</a></footer>
+<footer><a href="/privacy" data-i="priv">الخصوصية والشروط</a><a class="fmail" href="mailto:Info@AboFahad.net" dir="ltr">Info@AboFahad.net</a><span data-i="copy">© 2027 جميع الحقوق محفوظة لـ AboFahad</span></footer>
 
 <script>
 {
@@ -294,10 +295,10 @@ let LANG = "ar"; try { LANG = localStorage.getItem("abofahad_lang") === "en" ? "
 let FAQ = FAQ_AR;
 const EN = {
   pill: "Available on TestFlight", h1: "Ask on iPhone. <b>Answer on Watch.</b>", iphone: "iPhone",
-  start: "Get started", notios: "Open this page on an iPhone to complete the steps",
+  start: "Get started", notios: "Please open this page on an iPhone to complete the steps",
   s1: "Step 1", s2: "Step 2", s3: "Step 3", s4: "Step 4", s5: "Step 5", s6: "Step 6",
   h1t: 'Install <span class="tfname">TestFlight</span>', free: "Free <i>·</i> <bdi>Apple</bdi>", get: "Get",
-  h2t: "Turn on automatic install on your Watch", onph: "On your iPhone", open: "Open", gen: "General", arr: "→", autoi: "Automatic App Install",
+  h2t: "Turn on automatic install on your Watch", onph: "On your iPhone", open: "Open", mywatch: "My Watch", owhint: "Open the Watch app from your iPhone Home Screen", gen: "General", arr: "→", autoi: "Automatic App Install",
   h3t: "Request an invite", fn: "First name", ln: "Last name", em: "Apple Account email", send: "Send request",
   sent: "Request sent", sentm: "You will receive the invite by email once your request is approved",
   h4t: "Accept both invitations in your email", inv1: "First invitation", inv1b: "Join the team", inv1s: "from App Store Connect",
@@ -305,7 +306,7 @@ const EN = {
   h5t: "Install AboFahad", h5s: "from TestFlight, and it will install on your Watch automatically",
   h6t: "Open AboFahad", h6s: "and sign in to ChatGPT",
   fin: "You are all set", finm: "Keep using the original ChatGPT app and let AboFahad bring your conversations to your Watch",
-  faq: "FAQ", nores: "No results", priv: "Privacy & Terms", copy: "© All rights reserved AboFahad",
+  faq: "FAQ", nores: "No results", priv: "Privacy & Terms", copy: "© 2027 All rights reserved AboFahad",
 };
 const MSG = { ar: { of: "من", done: "تم", errF: "يرجى كتابة الاسم الأول", errL: "يرجى كتابة اسم العائلة", errE: "يرجى كتابة بريد إلكتروني صحيح", q: "ابحث في الأسئلة" },
   en: { of: "of", done: "Done", errF: "Please enter your first name", errL: "Please enter your last name", errE: "Please enter a valid email", q: "Search questions" } };
@@ -487,6 +488,8 @@ footer a.fmail{color:var(--muted);font-weight:600;font-size:14px;padding:6px 12p
 .sub2{font-size:14px}
 }
 #openwatch{margin-bottom:0}
+.owhint{display:none;margin:10px 0 0;font-size:13px;color:var(--mute);text-align:center}.owhint.on{display:block}
+.al-tile.tfi{background:linear-gradient(160deg,#6CC4FF 0%,#2B8CFF 45%,#1257D6 100%)}.al-tile.tfi svg{transform:translate(-1px,1px)}
 .path{flex-wrap:nowrap}.path span{white-space:nowrap}@media (max-width:360px){.path{gap:5px}.path span{padding:0 9px;font-size:12px;gap:6px}.tog{width:34px;height:21px}.tog::after{width:15px;height:15px}}
 .lang{height:42px;min-width:42px;padding:0 10px;display:flex;align-items:center;justify-content:center;color:var(--info);font-weight:800;font-size:14.5px;letter-spacing:.5px}
 .lang:hover{color:var(--mint)}
@@ -526,5 +529,20 @@ t{display:contents}
 [dir=ltr] .done2 b{font-family:-apple-system,"SF Pro Display",system-ui,sans-serif}
 .done2 span{max-width:660px;text-wrap:balance}
 </style>
+<script>
+(() => {
+  const a = document.getElementById("openwatch"), h = document.getElementById("owhint");
+  if (!a) return;
+  a.addEventListener("click", (e) => {
+    e.preventDefault();
+    let left = false;
+    const off = () => { left = true; };
+    document.addEventListener("visibilitychange", off, { once: true });
+    window.addEventListener("pagehide", off, { once: true });
+    try { location.href = a.getAttribute("href"); } catch {}
+    setTimeout(() => { if (!left && !document.hidden) h.classList.add("on"); }, 1800);
+  });
+})();
+</script>
 </body>
 </html>
