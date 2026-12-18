@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>try{if(localStorage.getItem("abofahad_theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
+<script>try{if(localStorage.getItem("abofahad_theme")==="light")document.documentElement.dataset.theme="light";var t=+localStorage.getItem("abofahad_last");if(t&&Date.now()-t>18e5)localStorage.removeItem("abofahad_token")}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
@@ -85,7 +85,12 @@
         <button type="button" class="lg-eye" id="lg-eye" aria-label="إظهار كلمة المرور"></button>
       </div>
       <div class="lg-caps" id="lg-caps">⇪ الحروف الكبيرة شغّالة</div>
-      <input id="login-2fa" class="input center mono hidden" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="رمز التحقق" maxlength="6" aria-label="رمز التحقق">
+      <div class="otp hidden" id="otp">
+        <label for="login-2fa">رمز التحقق</label>
+        <div class="otp-row" id="otp-row"><i></i><i></i><i></i><i></i><i></i><i></i>
+          <input id="login-2fa" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6" aria-label="رمز التحقق">
+        </div>
+      </div>
       <button id="login-btn" class="btn btn-primary btn-lg">دخول</button>
       <div id="login-err" class="error" role="alert"></div>
     </div>
@@ -106,7 +111,7 @@
     </nav>
     <div class="side-foot">
       <button type="button" class="sf sq" id="theme-btn" onclick="toggleTheme()" aria-label="المظهر"></button>
-      <button type="button" class="sf" id="sf-settings" onclick="openSettings()"><svg class="ico" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><span>الإعدادات</span></button>
+      <button type="button" class="sf" id="sf-settings" onclick="toggleSettings()"><svg class="ico" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><span>الإعدادات</span></button>
       <button type="button" class="sf sq" onclick="logout()" aria-label="خروج"><svg class="ico" viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M9 8l-4 4 4 4M5 12h10"/></svg></button>
     </div>
   </aside>
@@ -117,7 +122,7 @@
       <h1 id="page-title">الرئيسية</h1>
       <span class="grow"></span>
       <button type="button" class="ai-btn" onclick="openAssistant()"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg><span>المساعد</span></button>
-      <button type="button" class="sf sq mob" onclick="openSettings()" aria-label="الإعدادات"><svg class="ico" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      <button type="button" class="sf sq mob" id="m-set" onclick="toggleSettings()" aria-label="الإعدادات"><svg class="ico" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
     </header>
 
     <!-- الرئيسية -->
@@ -142,7 +147,7 @@
           <div class="dch"><h3>الإصدارات</h3></div>
           <div class="ddonut" id="ddonut"></div>
           <small class="dsm">أحدث إصدار</small>
-          <div class="dverh"><span class="dbig" id="dver-latest">—</span><span class="dpill" id="dver-n"></span></div>
+          <div class="dverh"><span class="dbig" id="dver-latest">—</span></div>
           <div class="dbrk" id="dver-list"></div>
         </section>
         <div class="dcol-side">
@@ -207,6 +212,7 @@
           <button class="chip" data-f="active">فعّال</button>
           <button class="chip" data-f="revoked">موقوف</button>
         </div>
+        <button type="button" class="btn btn-soft tb-btn" onclick="exportUsers()"><svg class="ico" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19h14"/></svg>تصدير Excel</button>
       </div>
       <div id="licenses" class="urows"></div>
     </section>
@@ -257,7 +263,9 @@
     </section>
 
     <section class="view" id="v-log">
-      <section class="card"><div id="log-full" class="log-list"></div></section>
+      <section class="card">
+        <div class="log-top"><span id="log-count"></span><button type="button" class="btn btn-soft tb-btn danger" id="log-clear" onclick="clearLog()"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>مسح السجل</button></div>
+        <div id="log-full" class="log-list"></div></section>
     </section>
   </main>
 </div>
@@ -272,5 +280,6 @@
 <script src="shell.js"></script>
 <script src="polish.js"></script>
 <script src="dash.js"></script>
+<script src="fixes.js"></script>
 </body>
 </html>

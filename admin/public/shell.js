@@ -65,9 +65,15 @@
   window.goTo = (k) => { if (location.hash === "#" + k) route(); else location.hash = k; };
 
   async function loadFullLog() {
-    try { const r = await api("/log"); $("log-full").innerHTML = logRows(r.log || []); }
+    try {
+      const r = await api("/log"), n = (r.log || []).length;
+      $("log-full").innerHTML = logRows(r.log || []) || `<div class="dsm log-empty">السجل فارغ</div>`;
+      if ($("log-count")) $("log-count").textContent = n ? (n >= 200 ? "آخر 200 عملية" : n === 1 ? "عملية واحدة" : n + " عملية") : "";
+      if ($("log-clear")) $("log-clear").disabled = !n;
+    }
     catch (e) { toast(e.message, "bad"); }
   }
+  window.loadFullLog = loadFullLog;
 
   // التنبيهات الذكية: كل تنبيه يوديك لمكانه
   window.alertClick = (kind) => {
