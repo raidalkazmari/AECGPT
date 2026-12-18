@@ -42,6 +42,8 @@
     phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
     watch: '<rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l.6-3h4.8l.6 3M9 18l.6 3h4.8l.6-3"/>',
   };
+  // نضيفها لأيقونات اللوحة الأصلية (تستخدمها tile و icon)
+  try { Object.assign(ICONS, EXTRA_ICONS); } catch {}
   window.icon = ((orig) => (n, c) => EXTRA_ICONS[n] ? `<svg class="ico ${c || ""}" viewBox="0 0 24 24">${EXTRA_ICONS[n]}</svg>` : orig(n, c))(window.icon);
   const icon = (n, c) => window.icon(n, c);
   applyTheme(currentTheme());
@@ -476,10 +478,11 @@
         <div class="rule-text">إذا <b>${RULE_KIND[r.kind]}</b> ${r.kind === "old_version" ? "" : `<b>${r.days} يوم</b>`} ← <b>${RULE_ACT[r.action]}</b></div>
         <button class="pill" data-del="${r.id}">${icon("trash")}</button></div>`).join("") || `<div class="log-empty">ما فيه قواعد</div>`}</div>
       <div class="rule-new">
-        <span>إذا</span>
+        <label>إذا</label>
         <select id="r-kind" class="input">${Object.entries(RULE_KIND).map(([k, t]) => `<option value="${k}">${t}</option>`).join("")}</select>
+        <label>لمدة</label>
         <select id="r-days" class="input">${[1, 3, 7, 14, 30].map((d) => `<option value="${d}" ${d === 7 ? "selected" : ""}>${d} يوم</option>`).join("")}</select>
-        <span>←</span>
+        <label>سوّ</label>
         <select id="r-act" class="input">${Object.entries(RULE_ACT).map(([k, t]) => `<option value="${k}">${t}</option>`).join("")}</select>
       </div>
       <div class="modal-actions"><button class="btn btn-primary" id="r-add">${icon("plus")}إضافة</button>${back}</div>`, "القواعد");
