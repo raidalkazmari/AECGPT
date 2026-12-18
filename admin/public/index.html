@@ -234,7 +234,8 @@ footer{position:relative;z-index:1;display:flex;flex-direction:column;gap:8px;al
             <div><label for="jn" data-i="fn">الاسم الأول</label><input id="jn" autocomplete="given-name"></div>
             <div><label for="jl" data-i="ln">اسم العائلة</label><input id="jl" autocomplete="family-name"></div>
             <div class="w"><label for="je" data-i="em">البريد الإلكتروني لحساب Apple</label><input id="je" class="ltr" type="email" inputmode="email" autocomplete="email" placeholder="name@icloud.com"></div>
-            <div class="w"><button type="submit" class="go2"><svg class="i" viewBox="0 0 24 24"><path d="M21 3 10.5 13.5"/><path d="M21 3 14.5 21l-4-7.5L3 9.5z"/></svg><t data-i="send">إرسال الطلب</t></button></div>
+            <label class="w agree" for="jc"><input type="checkbox" id="jc"><i class="box"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span><t data-i="agree1">أوافق على</t> <a href="/privacy" target="_blank" data-i="agree2">سياسة الخصوصية والشروط</a></span></label>
+            <div class="w"><button type="submit" class="go2" disabled><svg class="i" viewBox="0 0 24 24"><path d="M21 3 10.5 13.5"/><path d="M21 3 14.5 21l-4-7.5L3 9.5z"/></svg><t data-i="send">إرسال الطلب</t></button></div>
           </form>
           <div class="er" id="jer" role="alert"></div>
           <div class="sentbox"><div class="ok"><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div><b data-i="sent">تم إرسال طلبك</b><span id="jmsg" data-i="sentm">ستصلك الدعوة بعد الموافقة على طلبك</span><bdi id="jmail" class="jmail" dir="ltr"></bdi></div></div>
@@ -298,7 +299,7 @@ const EN = {
   start: "Get started", notios: "Please open this page on an iPhone to complete the steps",
   s1: "Step 1", s2: "Step 2", s3: "Step 3", s4: "Step 4", s5: "Step 5", s6: "Step 6",
   h1t: 'Install <span class="tfname">TestFlight</span>', free: "Free <i>·</i> <bdi>Apple</bdi>", get: "Get",
-  h2t: "Turn on automatic install on your Watch", onph: "On your iPhone", open: "Open", mywatch: "My Watch", owhint: "Open the Watch app from your iPhone Home Screen", gen: "General", arr: "→", autoi: "Automatic App Install",
+  h2t: "Turn on automatic install on your Watch", onph: "On your iPhone", open: "Open", mywatch: "My Watch", agree1: "I agree to the", agree2: "Privacy Policy and Terms", owhint: "Open the Watch app from your iPhone Home Screen", gen: "General", arr: "→", autoi: "Automatic App Install",
   h3t: "Request an invite", fn: "First name", ln: "Last name", em: "Apple Account email", send: "Send request",
   sent: "Request sent", sentm: "You will receive the invite by email once your request is approved",
   h4t: "Accept both invitations in your email", inv1: "First invitation", inv1b: "Join the team", inv1s: "from App Store Connect",
@@ -308,8 +309,8 @@ const EN = {
   fin: "You are all set", finm: "Keep using the original ChatGPT app and let AboFahad bring your conversations to your Watch",
   faq: "FAQ", nores: "No results", priv: "Privacy & Terms", copy: "© 2027 All rights reserved AboFahad",
 };
-const MSG = { ar: { of: "من", done: "تم", errF: "يرجى كتابة الاسم الأول", errL: "يرجى كتابة اسم العائلة", errE: "يرجى كتابة بريد إلكتروني صحيح", q: "ابحث في الأسئلة" },
-  en: { of: "of", done: "Done", errF: "Please enter your first name", errL: "Please enter your last name", errE: "Please enter a valid email", q: "Search questions" } };
+const MSG = { ar: { of: "من", done: "تم", errF: "يرجى كتابة الاسم الأول", errL: "يرجى كتابة اسم العائلة", errE: "يرجى كتابة بريد إلكتروني صحيح", errC: "يرجى الموافقة على سياسة الخصوصية والشروط", q: "ابحث في الأسئلة" },
+  en: { of: "of", done: "Done", errF: "Please enter your first name", errL: "Please enter your last name", errE: "Please enter a valid email", errC: "Please agree to the Privacy Policy and Terms", q: "Search questions" } };
 const T = (k) => MSG[LANG][k];
 $("fq").oninput = (e) => {
   const q = e.target.value.trim().toLowerCase();
@@ -357,16 +358,18 @@ $("lang").onclick = () => { LANG = LANG === "en" ? "ar" : "en"; applyLang(); };
 if (!/iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) $("notios").classList.add("on");
 
 // طلب الدعوة: يوصل للوحة، والدعوة تنرسل بعد الموافقة
+$("jc").addEventListener("change", () => { document.querySelector(".go2").disabled = !$("jc").checked; if ($("jc").checked) $("jer").textContent = ""; });
 $("jf").addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = $("jn").value.trim(), l = $("jl").value.trim(), m = $("je").value.trim();
   if (!f) return ($("jer").textContent = T("errF"), $("jn").focus());
   if (!l) return ($("jer").textContent = T("errL"), $("jl").focus());
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)) return ($("jer").textContent = T("errE"), $("je").focus());
+  if (!$("jc").checked) return ($("jer").textContent = T("errC"));
   $("jer").textContent = "";
   const btn = document.querySelector(".go2"); btn.disabled = true;
   try {
-    const r = await fetch("/api/invite-request", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ first: f, last: l, email: m, lang: LANG }) });
+    const r = await fetch("/api/invite-request", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ first: f, last: l, email: m, lang: LANG, consent: $("jc").checked }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) { $("jer").textContent = d.error || (LANG === "en" ? "Could not send the request" : "تعذّر إرسال الطلب"); btn.disabled = false; return; }
     $("jmail").textContent = m;
@@ -488,6 +491,15 @@ footer a.fmail{color:var(--muted);font-weight:600;font-size:14px;padding:6px 12p
 .sub2{font-size:14px}
 }
 #openwatch{margin-bottom:0}
+.frm .agree{display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;font-size:14px;font-weight:600;color:var(--info);margin:6px 0 2px;user-select:none}
+.agree input{position:absolute;opacity:0;width:1px;height:1px}
+.agree .box{flex:none;width:22px;height:22px;border-radius:7px;display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px var(--line);background:rgba(255,255,255,.03);transition:background .15s,box-shadow .15s}
+.agree .box svg{width:14px;height:14px;fill:none;stroke:#04261F;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:0;transform:scale(.6);transition:.15s}
+.agree input:checked+.box{background:var(--mint);box-shadow:none}
+.agree input:checked+.box svg{opacity:1;transform:none}
+.agree input:focus-visible+.box{outline:2px solid var(--mint);outline-offset:2px}
+.agree a{color:var(--mint);font-weight:700}
+.go2:disabled{opacity:.45;cursor:not-allowed}
 .owhint{display:none;margin:10px 0 0;font-size:13px;color:var(--mute);text-align:center}.owhint.on{display:block}
 .al-tile.tfi{background:linear-gradient(160deg,#6CC4FF 0%,#2B8CFF 45%,#1257D6 100%)}.al-tile.tfi svg{transform:translate(-1px,1px)}
 .path{flex-wrap:nowrap}.path span{white-space:nowrap}@media (max-width:360px){.path{gap:5px}.path span{padding:0 9px;font-size:12px;gap:6px}.tog{width:34px;height:21px}.tog::after{width:15px;height:15px}}

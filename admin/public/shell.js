@@ -146,6 +146,7 @@
         <div class="w"><small>الساعة</small><b>${watch}</b></div>
         ${l.email ? `<div class="w"><small>البريد الإلكتروني</small><b dir="ltr">${esc(l.email)}</b></div>` : ""}
         <div class="w"><small>تفعّل</small><b>${l.activated_at ? fmtDate(l.activated_at) : "—"}</b></div>
+        <div class="w"><small>الموافقة على الخصوصية والشروط</small><b>${l.consent ? [l.consent.site ? "من الموقع " + fmtDate(l.consent.site) : "", l.consent.app ? "من التطبيق " + fmtDate(l.consent.app) : ""].filter(Boolean).join(" · ") : "لم تُسجّل"}</b></div>
         <div class="w"><small>رقم الجهاز</small><b dir="ltr" class="copy" onclick="copyText('${l.device}','نُسخ رقم الجهاز')">${esc(l.device)}</b></div>
       </div></section>
       <section class="card u-card"><h2 class="sec-title">الإجراءات</h2>
@@ -215,7 +216,7 @@
     $("inv-count").textContent = pending.length || "";
     $("invites").innerHTML = pending.map((x) => `<div class="inv-row">
         <div class="avatar gold">${esc(first(x.name))}</div>
-        <div class="who"><b>${esc(x.name)}</b><small><span class="mail">${esc(x.email)}</span> · ${relTime(x.created_at)}</small></div>
+        <div class="who"><b>${esc(x.name)}</b><small><span class="mail">${esc(x.email)}</span> · ${relTime(x.created_at)}${x.consent_at ? " · وافق على الشروط" : ""}</small></div>
         <div class="acts2"><button type="button" class="mini no" onclick="inviteNo('${x.id}')">رفض</button>
         <button type="button" class="mini ok" onclick="inviteOk('${x.id}', this)">موافقة وإرسال الدعوة</button></div>
       </div>`).join("");

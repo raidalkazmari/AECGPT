@@ -51,7 +51,8 @@ struct ActivationView: View {
                      accent: Theme.gold,
                      title: "فعّل الإشعارات",
                      message: "يتطلّب التطبيق تفعيل الإشعارات لتصلك التحديثات والتنبيهات المهمة",
-                     button: notifDenied ? "فتح الإعدادات" : (busy ? "جاري التفعيل…" : "تفعيل الإشعارات")) {
+                     button: notifDenied ? "فتح الإعدادات" : (busy ? "جاري التفعيل…" : "تفعيل الإشعارات"),
+                     consent: true) {
             if notifDenied {
                 if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
             } else {
@@ -103,7 +104,7 @@ struct ActivationView: View {
 
     /// شاشة حالة: العنوان والوصف في النص بين الأيقونة والزر
     private func statusScreen(icon: String, accent: Color, title: String, message: String?,
-                              button: String, action: @escaping () -> Void) -> some View {
+                              button: String, consent: Bool = false, action: @escaping () -> Void) -> some View {
         VStack(spacing: 0) {
             top(icon: icon, accent: accent)
             Spacer(minLength: 16)
@@ -128,7 +129,20 @@ struct ActivationView: View {
             .padding(.horizontal, 24)
             Spacer(minLength: 16)
             bottomButton(button, busy: busy, action: action)
+            if consent { consentNote }
         }
+    }
+
+    /// تحت زر الإشعارات: بالمتابعة يوافق على الخصوصية والشروط
+    private var consentNote: some View {
+        Text("بالمتابعة فإنك توافق على [سياسة الخصوصية والشروط](https://abofahad.net/privacy)")
+            .font(Theme.sans(13))
+            .foregroundStyle(Theme.muted)
+            .tint(Theme.mint)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 24)
+            .padding(.top, 8)
+            .padding(.bottom, 4)
     }
 
     @ViewBuilder
