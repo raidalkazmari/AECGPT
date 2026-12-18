@@ -53,6 +53,7 @@ jobs:
           test -d "$APP" || { echo "::error::iPhone app was not produced"; exit 1; }
           test -f "$APP/bridge.js" || { echo "::error::bridge.js missing from app"; exit 1; }
           test -d "$APP/Watch/AboFahadWatch.app" || { echo "::error::Watch app is not embedded"; exit 1; }
+          test -d "$APP/Watch/AboFahadWatch.app/PlugIns/AboFahadWatchWidget.appex" || { echo "::error::Watch widget is not embedded"; exit 1; }
           echo "✅ iPhone app + Watch app are OK"
 
       - name: Package IPA

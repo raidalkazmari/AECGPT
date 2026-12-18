@@ -19,6 +19,7 @@ workflows:
       vars:
         APP_ID: com.abofahad.friends
         WATCH_ID: com.abofahad.friends.watchkitapp
+        WIDGET_ID: com.abofahad.friends.watchkitapp.widget
     triggering:
       events:
         - push
@@ -30,15 +31,18 @@ workflows:
         script: brew install xcodegen
       - name: Generate Xcode project
         script: xcodegen generate
-      - name: Fetch App Store signing files (app + watch)
+      - name: Fetch App Store signing files (app + watch + widget)
         script: |
           set -e
           keychain initialize
           app-store-connect create-bundle-id "$APP_ID"   --name "AboFahad Friends"     --platform IOS || true
           app-store-connect create-bundle-id "$WATCH_ID" --name "AboFahad Friends Watch" --platform IOS || true
+          app-store-connect create-bundle-id "$WIDGET_ID" --name "AboFahad Watch Widget" --platform IOS || true
           app-store-connect fetch-signing-files "$APP_ID" \
             --type IOS_APP_STORE --certificate-key=@env:CERTIFICATE_PRIVATE_KEY --create
           app-store-connect fetch-signing-files "$WATCH_ID" \
+            --type IOS_APP_STORE --certificate-key=@env:CERTIFICATE_PRIVATE_KEY --create
+          app-store-connect fetch-signing-files "$WIDGET_ID" \
             --type IOS_APP_STORE --certificate-key=@env:CERTIFICATE_PRIVATE_KEY --create
           keychain add-certificates
           xcode-project use-profiles

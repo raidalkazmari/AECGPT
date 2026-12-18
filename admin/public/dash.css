@@ -278,3 +278,15 @@ input[type="password"]::-webkit-credentials-auto-fill-button { margin-inline-sta
 .dbars2 i#dh-bad { background: var(--red); }
 .dbars2[data-lv="mid"] i#dh-ok { background: var(--or); }
 .dbars2[data-lv="none"] i#dh-ok { background: var(--soft); }
+@media (display-mode: standalone) {
+  .main { padding-top: calc(16px + env(safe-area-inset-top)); }
+  .gate { padding-top: env(safe-area-inset-top); }
+}
+.dseg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--field-line); }
+.dseg button { height: 26px; padding: 0 10px; border-radius: 7px; font-size: 12px; font-weight: 700; color: var(--label); background: none; border: 0; cursor: pointer; font-family: inherit; }
+.dseg button.on { background: rgba(var(--vi-rgb), .18); color: var(--vi); }
+.log-top .chips { display: flex; flex-wrap: nowrap; grid-template-columns: none; width: auto; overflow-x: auto; scrollbar-width: none; }
+.log-top .chips .chip { flex: none; padding: 0 14px; }
+@media (max-width: 640px) { .log-top { flex-direction: column; align-items: stretch; } .log-top .chips { width: 100%; } #log-count { text-align: center; } }
+.log-top .chips { max-width: none; flex: 0 1 auto; }
+@media (max-width: 640px) { .log-top .chips { gap: 2px; padding: 3px; } .log-top .chips .chip { padding: 0 7px; font-size: 12.5px; flex: 1 0 auto; } }

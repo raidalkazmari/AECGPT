@@ -11,6 +11,11 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="admin.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AboFahad">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="shell.css">
 <link rel="stylesheet" href="polish.css">
@@ -78,7 +83,7 @@
     </div>
     <div class="lg-name"><img src="wordmark.svg" alt="ABOFAHAD"><span>لوحة الإدارة</span></div>
     <div class="lg-form">
-      <button id="face-login" class="btn btn-primary btn-lg hidden"><svg class="ico" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 9.5v1M15 9.5v1M12 9.5v3.5h-1M9.5 16a4 4 0 0 0 5 0"/></svg>الدخول بـ Face ID</button>
+      <button id="face-login" class="btn btn-primary btn-lg hidden"><svg class="ico" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 9.5v1M15 9.5v1M12 9.5v3.5h-1M9.5 16a4 4 0 0 0 5 0"/></svg><span id="bio-lbl">الدخول بـ Face ID</span></button>
       <div class="lg-or hidden" id="lg-or">أو بكلمة المرور</div>
       <div class="lg-pw" id="lg-pw">
         <input id="login-pw" class="input" type="password" placeholder="كلمة المرور" autocomplete="current-password" aria-label="كلمة المرور">
@@ -136,7 +141,7 @@
             <div class="card dstat" onclick="goTo('users')"><div class="dh"><span class="dchip red"><svg class="ico" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></span>موقوف</div><div class="dv"><b id="st-revoked">0</b><span>حساب</span></div></div>
           </div>
           <section class="card dact">
-            <div class="dch"><h3>النشاط</h3><span class="dpick">آخر ٧ أيام</span></div>
+            <div class="dch"><h3>النشاط</h3><div class="dseg" id="dseg"><button type="button" class="on" data-span="7">7 أيام</button><button type="button" data-span="30">30 يوم</button></div></div>
             <div class="dact-h"><div><small>فتحوا التطبيق هذا الأسبوع</small><div class="dbig" id="wk-n"></div></div>
               <div class="dleg"><span><i class="or"></i>فتحوا التطبيق</span><span><i class="vi"></i>انضموا</span></div></div>
             <div class="dchart" id="dchart"></div>
@@ -264,7 +269,7 @@
 
     <section class="view" id="v-log">
       <section class="card">
-        <div class="log-top"><span id="log-count"></span><button type="button" class="btn btn-soft tb-btn danger" id="log-clear" onclick="clearLog()"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>مسح السجل</button></div>
+        <div class="log-top"><div class="chips" id="log-f"><button class="chip on" data-lf="all">الكل</button><button class="chip" data-lf="users">المستخدمين</button><button class="chip" data-lf="push">الإشعارات</button><button class="chip" data-lf="tf">TestFlight</button><button class="chip" data-lf="sec">الأمان</button></div><span id="log-count"></span><button type="button" class="btn btn-soft tb-btn danger" id="log-clear" onclick="clearLog()"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>مسح السجل</button></div>
         <div id="log-full" class="log-list"></div></section>
     </section>
   </main>

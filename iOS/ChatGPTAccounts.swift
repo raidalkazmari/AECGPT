@@ -205,7 +205,7 @@ struct AccountsSheet: View {
                     Spacer()
                     if model.busy { ProgressView().tint(Theme.mint) }
                 }
-                Text("بدّل بين حساباتك، والساعة تعرض محادثات الحساب المختار.")
+                Text("اختر الحساب الذي تظهر محادثاته على ساعتك")
                     .font(Theme.sans(15)).foregroundStyle(Theme.muted)
 
                 VStack(spacing: 10) {

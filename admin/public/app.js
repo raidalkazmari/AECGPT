@@ -1,3 +1,12 @@
+// اسم الدخول الحيوي حسب الجهاز
+window.BIO = (() => {
+  const u = navigator.userAgent || "";
+  if (/iPhone|iPad|iPod/.test(u) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) return "Face ID";
+  if (/Macintosh|Mac OS X/.test(u)) return "Touch ID";
+  if (/Windows/.test(u)) return "Windows Hello";
+  if (/Android/.test(u)) return "البصمة";
+  return "مفتاح المرور";
+})();
 // لوحة تحكم AboFahad — واجهة المالك
 const $ = (id) => document.getElementById(id);
 let TOKEN = localStorage.getItem("abofahad_token") || "";
@@ -516,10 +525,15 @@ async function openSecurity() {
     <div class="sec-opts">
       ${opt("so-2fa", "shield", "التحقق بخطوتين", st.enabled ? "مُفعّل ✓" : "غير مُفعّل")}
       ${opt("so-pw", "lock", "تغيير كلمة المرور", "يسجّل خروج كل الأجهزة")}
+      ${opt("so-out", "x", "خروج من كل الأجهزة", "يبقى هذا الجهاز فقط")}
     </div>
     <div class="modal-actions one"><button class="btn btn-soft" onclick="closeModal()">إغلاق</button></div>`, "الأمان");
   $("so-2fa").onclick = open2FA;
   $("so-pw").onclick = openPassword;
+  $("so-out").onclick = () => confirmModal("خروج من كل الأجهزة؟", "يطلع أي جهاز داخل اللوحة الآن ويبقى هذا الجهاز", "x", async () => {
+    try { const r = await api("/logout-all", "POST", {}); TOKEN = r.token; localStorage.setItem("abofahad_token", TOKEN); toast("سُجّل خروج كل الأجهزة الأخرى ✓"); }
+    catch (e) { toast(e.message, "bad"); }
+  });
 }
 let TWOFA_ON = false;
 
@@ -585,6 +599,9 @@ const LOG_KIND = {
   tf_resend: ["send", "", (n) => "أعدت إرسال دعوة " + n],
   tf_pause: ["pause", "gold", (n) => "أوقفت " + n + " في TestFlight"],
   tf_resume: ["play", "", (n) => "رجّعت " + n + " في TestFlight"],
+  push_all: ["bell", "", (n) => "أرسلت إشعاراً للجميع" + (+n ? " · " + n + " جهاز" : "")],
+  push_one: ["bell", "", (n) => "أرسلت إشعاراً إلى " + n],
+  logout_all: ["x", "gold", () => "سجّلت خروج كل الأجهزة"],
   log_clear: ["trash", "red", (n) => "مسحت السجل" + (+n ? " · " + n + " عملية" : "")],
 };
 function logWhen(ms) {

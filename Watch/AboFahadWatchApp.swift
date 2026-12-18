@@ -226,7 +226,7 @@ struct ChatView: View {
                 WatchOrbit(size: 105, accent: WatchTheme.red) {
                     WatchIconTile(systemName: "iphone", accent: WatchTheme.red)
                 }
-                Text("شغّل التطبيق في الجوال وسجّل دخولك")
+                Text("افتح التطبيق في جوالك وسجّل الدخول إلى ChatGPT")
                     .font(WatchTheme.sansBold(12.5))
                     .multilineTextAlignment(.center)
             }
@@ -260,7 +260,7 @@ struct StatusPill: View {
     }
 }
 
-// MARK: - شاشة القفل (التفعيل موقوف)
+// MARK: - شاشة القفل (بانتظار التفعيل أو موقوف)
 
 struct LockedView: View {
     var kind: WatchStore.LockKind = .pending
@@ -269,7 +269,7 @@ struct LockedView: View {
         switch kind {
         case .suspended: return "موقوف مؤقتاً"
         case .deleted:   return "تم إيقاف حسابك"
-        case .pending:   return "التفعيل موقوف"
+        case .pending:   return "بانتظار التفعيل"
         }
     }
     private var color: Color {
@@ -360,8 +360,8 @@ struct ChatImage: View {
                         }
                     }
                 }
-        } else if let failure {
-            Label("تعذّر عرض الصورة (\(failure))", systemImage: "exclamationmark.triangle")
+        } else if failure != nil {
+            Label("تعذّر عرض الصورة", systemImage: "exclamationmark.triangle")
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)

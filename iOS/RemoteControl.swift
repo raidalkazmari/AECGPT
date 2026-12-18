@@ -253,7 +253,7 @@ struct WhatsNewView: View {
                 }
                 Spacer()
                 Button(action: done) {
-                    Text("تمام")
+                    Text("حسناً")
                 }
                 .buttonStyle(PrimaryButtonStyle())
             }

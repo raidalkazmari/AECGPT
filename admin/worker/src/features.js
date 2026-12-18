@@ -99,9 +99,9 @@ export async function getSettings(env, meta) {
 
 // ---------------------------------------------------------------- أوقات الهدوء
 const riyadhDay = (ms) => new Date(ms + RIYADH_OFFSET).toISOString().slice(0, 10);
-async function weekActivity(env) {
+async function weekActivity(env, span = 7) {
   const now = Date.now(), days = [];
-  for (let i = 6; i >= 0; i--) days.push(riyadhDay(now - i * DAY));
+  for (let i = span - 1; i >= 0; i--) days.push(riyadhDay(now - i * DAY));
   const { results } = await env.DB.prepare("SELECT day, COUNT(*) AS n FROM daily_active WHERE day>=? GROUP BY day").bind(days[0]).all();
   const map = Object.fromEntries(results.map((r) => [r.day, r.n]));
   const uniq = await env.DB.prepare("SELECT COUNT(DISTINCT license_id) AS n FROM daily_active WHERE day>=?").bind(days[0]).first();
@@ -1132,6 +1132,7 @@ export async function ownerApi(env, h, request, url, body) {
       passkeys: (pk && pk.n) || 0,
       quietNow: inQuiet(await getSettings(env, h.meta)),
       week: await weekActivity(env),
+      month: await weekActivity(env, 30),
     });
   }
 
@@ -1196,12 +1197,9 @@ export async function matchDevice(env, h, licId, device) {
   }
   const settings = await getSettings(env, h.meta);
   await env.DB.prepare("UPDATE licenses SET name=? WHERE id=? AND (name IS NULL OR name='')").bind("مستخدم جديد", licId).run();
-  if (!settings.autoActivate || blocked) return { matched: false, name: "مستخدم جديد", activated: false };
-  const now = Date.now(), days = settings.autoDays || 0;
-  await env.DB.prepare("UPDATE licenses SET status='active', activated_at=COALESCE(activated_at,?), expires_at=?, expired=0, warned_at=NULL WHERE id=?")
-    .bind(now, days ? now + days * DAY : null, licId).run();
-  await h.audit(env, "auto_activate", "مستخدم جديد");
-  return { matched: false, name: "مستخدم جديد", activated: true };
+  // بدون دعوة: يبقى بانتظار موافقتك دائماً، لأن رابط الطلب مفتوح على الإنترنت
+  void settings; void blocked;
+  return { matched: false, name: "مستخدم جديد", activated: false };
 }
 // ربط يدوي من صفحة المستخدم: تختار الدعوة، ينحط الاسم والإيميل
 export async function linkInvite(env, h, licId, email) {

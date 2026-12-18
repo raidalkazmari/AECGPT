@@ -31,8 +31,11 @@
     const area = (arr) => line(arr) + ` L${x(arr.length - 1)},${H - B} L${x(0)},${H - B} Z`;
     let g = "";
     for (let v = 0; v <= top; v += step) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="gl"/><text x="${L - 8}" y="${y(v) + 4}" class="gt" text-anchor="end">${v}</text>`;
-    days.forEach((d, i) => g += `<text x="${x(i)}" y="${H - 6}" class="gt" text-anchor="middle">${WD[d.wd]}</text>`);
-    const hits = days.map((d, i) => `<rect x="${x(i) - (W - L - R) / 12}" y="0" width="${(W - L - R) / 6}" height="${H - B}" fill="transparent" data-i="${i}"/>`).join("");
+    const many = days.length > 7, lbl = (d) => many ? String(+d.day.slice(8)) + "/" + String(+d.day.slice(5, 7)) : WD[d.wd];
+    const every = many ? (narrow ? 7 : 5) : 1;
+    days.forEach((d, i) => { if ((days.length - 1 - i) % every === 0) g += `<text x="${x(i)}" y="${H - 6}" class="gt" text-anchor="middle">${lbl(d)}</text>`; });
+    const cw = (W - L - R) / (days.length - 1);
+    const hits = days.map((d, i) => `<rect x="${x(i) - cw / 2}" y="0" width="${cw}" height="${H - B}" fill="transparent" data-i="${i}"/>`).join("");
     box.innerHTML = `<svg viewBox="0 0 ${W} ${H}">
       <defs><linearGradient id="dga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${OR}" stop-opacity=".42"/><stop offset="1" stop-color="${OR}" stop-opacity="0"/></linearGradient>
       <linearGradient id="dgb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${VI}" stop-opacity=".32"/><stop offset="1" stop-color="${VI}" stop-opacity="0"/></linearGradient></defs>
@@ -45,7 +48,7 @@
       const px = x(i), py = y(A[i]);
       v.setAttribute("x1", px); v.setAttribute("x2", px); v.setAttribute("opacity", 1);
       p.setAttribute("cx", px); p.setAttribute("cy", py); p.setAttribute("opacity", 1);
-      tip.innerHTML = `${WD[days[i].wd]}<b>${A[i]} فتحوا التطبيق</b>${J[i] ? `${J[i]} انضموا` : ""}`;
+      tip.innerHTML = `${many ? WD[days[i].wd] + " " + lbl(days[i]) : WD[days[i].wd]}<b>${A[i]} فتحوا التطبيق</b>${J[i] ? `${J[i]} انضموا` : ""}`;
       const r = svg.getBoundingClientRect(), k = r.width / W;
       tip.style.left = Math.min(r.width - 140, Math.max(0, px * k - 70)) + "px";
       tip.style.top = Math.max(0, py * k - 70) + "px";
@@ -144,13 +147,25 @@
     if (X.week) {
       const joined = {};
       list.forEach((l) => { if (l.activated_at) { const d = riyadhDay(l.activated_at); joined[d] = (joined[d] || 0) + 1; } });
-      $("wk-n").innerHTML = `${X.week.unique} <span>من ${act.length}</span>`;
-      chart(X.week.days, joined);
+      const M = SPAN === 30 && X.month ? X.month : X.week;
+      $("wk-n").innerHTML = `${M.unique} <span>من ${act.length}</span>`;
+      const lab = document.querySelector("#wk-n") && document.querySelector("#wk-n").previousElementSibling;
+      if (lab && lab.dataset.base === undefined) lab.dataset.base = lab.textContent;
+      if (lab) lab.textContent = SPAN === 30 ? "فتحوا التطبيق في آخر 30 يوم" : lab.dataset.base;
+      chart(M.days, joined);
     }
     versions(act); health(act); users(list); groups(list, X);
     try { const r = await api("/invites"); $("st-invites").textContent = (r.invites || []).filter((x) => x.status === "pending").length; } catch {}
     tf();
   }
+
+  let SPAN = 7;
+  try { SPAN = +localStorage.getItem("abofahad_span") === 30 ? 30 : 7; } catch {}
+  const paintSeg = () => document.querySelectorAll("#dseg button").forEach((b) => b.classList.toggle("on", +b.dataset.span === SPAN));
+  document.querySelectorAll("#dseg button").forEach((b) => b.onclick = () => {
+    SPAN = +b.dataset.span; paintSeg(); try { localStorage.setItem("abofahad_span", SPAN); } catch {} render();
+  });
+  paintSeg();
 
   const orig = window.loadExtras;
   window.loadExtras = async () => { if (orig) await orig(); render(); };
