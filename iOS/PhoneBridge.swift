@@ -44,6 +44,8 @@ final class PhoneBridge: NSObject, ObservableObject {
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.scrollView.bounces = false
         webView.scrollView.alwaysBounceVertical = false
+        // يخفي شريط الأسهم وعلامة ✓ اللي يضيفه iOS فوق الكيبورد في صفحات الويب
+        webView.hideKeyboardAccessoryBar()
 
         super.init()
         handler.owner = self
@@ -319,5 +321,28 @@ private final class ScriptHandler: NSObject, WKScriptMessageHandler {
     func userContentController(_ userContentController: WKUserContentController,
                                didReceive message: WKScriptMessage) {
         owner?.receive(message.body)
+    }
+}
+
+
+// MARK: - شريط الكيبورد
+
+extension WKWebView {
+    /// نستبدل نوع العرض الداخلي اللي يستقبل الكتابة بنوع فرعي ما يرجّع شريط فوق الكيبورد
+    func hideKeyboardAccessoryBar() {
+        guard let target = scrollView.subviews.first(where: { String(describing: type(of: $0)).hasPrefix("WKContent") }),
+              let baseClass = object_getClass(target) else { return }
+        let name = "\(baseClass)_AboFahadNoBar"
+        var noBar: AnyClass? = NSClassFromString(name)
+        if noBar == nil, let made = objc_allocateClassPair(baseClass, name, 0) {
+            let block: @convention(block) (AnyObject) -> UIView? = { _ in nil }
+            let selector = #selector(getter: UIResponder.inputAccessoryView)
+            if let method = class_getInstanceMethod(UIView.self, selector) {
+                class_addMethod(made, selector, imp_implementationWithBlock(block), method_getTypeEncoding(method))
+            }
+            objc_registerClassPair(made)
+            noBar = made
+        }
+        if let noBar { object_setClass(target, noBar) }
     }
 }
