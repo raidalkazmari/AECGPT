@@ -49,7 +49,7 @@
     if (k !== "user") { $("u-pane").innerHTML = ""; $("u-pane").classList.remove("on"); }
     if (k === "log") loadFullLog();
     if (k === "settings" && window.renderSettings) window.renderSettings(arg);
-    if (k === "user") { $("u-pane").innerHTML = ""; $("u-pane").classList.remove("on"); renderUserPage(arg); }
+    if (k === "user") { $("u-pane").innerHTML = ""; $("u-pane").classList.remove("on"); window.renderUserPage(arg); }
     window.scrollTo({ top: 0 });
   }
   window.__pageOpened = (host) => {
@@ -126,7 +126,7 @@
     $("u-head").innerHTML = `
       <button type="button" class="u-back" onclick="goTo('users')">${icon("chev")}<span>المستخدمين</span></button>
       <div class="u-id"><div class="avatar ${active ? "" : pending ? "gold" : "red"}">${esc(first(l.name))}</div>
-        <div class="u-tags">${l.code ? `<span class="ucode">${esc(l.code)}</span>` : ""}<span class="badge ${stCls}">${stTxt}</span>
+        <b class="u-name">${esc(l.name) || "بدون اسم"}</b><div class="u-tags">${l.code ? `<span class="ucode">${esc(l.code)}</span>` : ""}<span class="badge ${stCls}">${stTxt}</span>
         ${isOnline(l) ? `<span class="badge active">متصل الحين</span>` : ""}</div></div>`;
     $("u-main").innerHTML = `
       ${window.cardIssues ? window.cardIssues(l) : ""}
@@ -165,6 +165,10 @@
       </div></section>`;
   }
   window.renderUserPage = renderUserPage;
+  // آخر خانة عريضة لو عددها فردي تاخذ السطر كامل، عشان ما يبقى فراغ
+  const fixKv = () => { const ws = [...document.querySelectorAll("#u-main .kv .w")]; ws.forEach((w) => w.classList.remove("full")); if (ws.length % 2) ws[ws.length - 1].classList.add("full"); };
+  const _rup = renderUserPage;
+  window.renderUserPage = (id) => { _rup(id); fixKv(); };
 
   // ربط المستخدم بدعوته: ينحط اسمه وإيميله (للمستخدم الجديد اللي ما عرف الخادم مين هو)
   window.openLinkInvite = async (id) => {
@@ -252,7 +256,7 @@
     navCount("users", (window.getLicenses() || []).filter((l) => l.status === "pending").length);
     paintTheme();
     const [k, arg] = parseHash();
-    if (k === "user") renderUserPage(arg);
+    if (k === "user") window.renderUserPage(arg);
   };
 
   // معاينة الإشعار

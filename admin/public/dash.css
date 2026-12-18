@@ -195,3 +195,40 @@ body { background: var(--bg); }
 .lg-theme:hover { color: var(--vi); }
 button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--vi); outline-offset: 2px; }
 .input:focus-visible { outline: none; }
+
+/* ===== تدقيق التنسيق ===== */
+:root[data-theme="light"] .chip.on, :root[data-theme="light"] .seg-b.on { background: rgba(var(--vi-rgb),.12); color: var(--text); box-shadow: inset 0 0 0 1px rgba(var(--vi-rgb),.35); }
+.chips, .seg { border-radius: 13px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
+.chip, .seg-b { border-radius: 10px; }
+.search { border-radius: 13px; height: 46px; background: var(--surface); }
+/* زر المظهر في الدخول */
+.lg-theme { width: 40px; height: 40px; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); top: 16px; left: 16px; }
+.lg-theme:focus-visible { outline: none; box-shadow: inset 0 0 0 1px rgba(var(--vi-rgb),.5); }
+/* صفحة المستخدم: الأزرار ثلاثة في كل صف، والمعلومات بدون فراغ في آخر صف */
+.u-card .acts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ugrid:has(.u-pane.on) .u-card .acts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.u-card .kv .w.full { grid-column: 1 / -1; }
+.act { justify-content: flex-start; gap: 10px; height: 46px; font-size: 14px; }
+.act span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 520px) { .u-card .acts, .ugrid:has(.u-pane.on) .u-card .acts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* صفوف المستخدمين: نفس الارتفاع والمحاذاة */
+.urow { min-height: 68px; padding: 12px 16px; }
+.urow .flags { justify-content: flex-end; }
+/* الرأس العلوي */
+.mtop { min-height: 46px; margin-bottom: 18px; }
+.u-head { margin: -4px 0 16px; }
+/* المخطط في الجوال: أرقام أوضح */
+@media (max-width: 760px) { .dchart .gt { font-size: 15px; } .dact-h { gap: 6px; } .dleg { width: 100%; justify-content: flex-start; } }
+/* النوافذ المنبثقة */
+.modal { border-radius: 22px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line), 0 40px 100px rgba(0,0,0,.5); }
+.modal h3 { font-size: 20px; }
+.modal-bg { background: rgba(0,0,0,.6); }
+:root[data-theme="light"] .modal-bg { background: rgba(17,17,20,.35); }
+.toast { border-radius: 12px; background: var(--soft); box-shadow: inset 0 0 0 1px var(--field-line), 0 20px 50px rgba(0,0,0,.4); }
+/* سجل العمليات: الأيقونات بنفس ألوان التصميم */
+.log-ico { border-radius: 10px; color: var(--gr); background: rgba(155,227,109,.14); box-shadow: none; }
+.log-ico.gold { color: var(--or); background: rgba(240,138,75,.14); box-shadow: none; }
+.log-ico.red { color: var(--red); background: rgba(var(--red-rgb),.14); box-shadow: none; }
+.u-name { display: none; font-size: 18px; font-weight: 800; }
+@media (max-width: 900px) { .u-name { display: block; } .u-id { flex-wrap: wrap; } }
+@media (max-width: 760px) { .dchart .gt { font-size: 21px; } }

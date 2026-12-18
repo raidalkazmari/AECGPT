@@ -16,7 +16,8 @@
   // ---------------------------------------------------------------- منحنى النشاط
   function chart(days, joined) {
     const box = $("dchart"); if (!box) return;
-    const W = 640, H = 220, L = 30, R = 8, T = 12, B = 28;
+    const narrow = box.clientWidth < 500;
+    const W = 640, H = narrow ? 260 : 220, L = narrow ? 52 : 30, R = narrow ? 26 : 8, T = 12, B = narrow ? 40 : 28;
     const A = days.map((d) => d.n), J = days.map((d) => joined[d.day] || 0);
     const max = Math.max(4, ...A, ...J), step = Math.ceil(max / 4);
     const top = step * 4;
