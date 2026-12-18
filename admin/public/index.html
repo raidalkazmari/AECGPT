@@ -2,23 +2,23 @@
 <html lang="ar" dir="rtl"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AboFahad — ChatGPT على جوالك وساعتك</title>
+<title>AboFahad — سؤالك من جوالك وجوابك على ساعتك</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="description" content="تطبيق يتيح لك استخدام ChatGPT من جوالك، وينعكس تلقائياً على ساعة Apple، وتتزامن محادثاتك بين الجهازين لحظياً. متوفّر عبر TestFlight.">
+<meta name="description" content="سؤالك من جوالك وجوابك على ساعتك مع تطبيق AboFahad المتوفّر عبر TestFlight">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AboFahad">
-<meta property="og:title" content="AboFahad — ChatGPT على جوالك وساعتك">
-<meta property="og:description" content="تطبيق يتيح لك استخدام ChatGPT من جوالك، وينعكس تلقائياً على ساعة Apple، وتتزامن محادثاتك بين الجهازين لحظياً. متوفّر عبر TestFlight.">
+<meta property="og:title" content="AboFahad — سؤالك من جوالك وجوابك على ساعتك">
+<meta property="og:description" content="سؤالك من جوالك وجوابك على ساعتك مع تطبيق AboFahad المتوفّر عبر TestFlight">
 <meta property="og:url" content="https://abofahad.net/">
 <meta property="og:image" content="https://abofahad.net/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="AboFahad — ChatGPT على جوالك وساعتك">
-<meta name="twitter:description" content="تطبيق يتيح لك استخدام ChatGPT من جوالك، وينعكس تلقائياً على ساعة Apple، وتتزامن محادثاتك بين الجهازين لحظياً. متوفّر عبر TestFlight.">
+<meta name="twitter:title" content="AboFahad — سؤالك من جوالك وجوابك على ساعتك">
+<meta name="twitter:description" content="سؤالك من جوالك وجوابك على ساعتك مع تطبيق AboFahad المتوفّر عبر TestFlight">
 <meta name="twitter:image" content="https://abofahad.net/og.png">
 <style>
 @font-face{font-family:"Thmanyah";src:url("fonts/thmanyah-sans-regular.woff2") format("woff2");font-weight:400 600}
@@ -117,7 +117,7 @@ footer a{color:var(--mint);font-weight:700}
       <div class="orb fade"><div class="r r2"></div><div class="r"></div><div class="s s2"><i class="d g"></i></div><div class="s"><i class="d"></i></div><img src="icon.png" alt="أيقونة AboFahad"></div>
       <div class="wmk fade" style="animation-delay:.05s"><img src="wordmark.svg" alt="ABOFAHAD"></div>
       <h1 class="fade" style="animation-delay:.2s" data-i="h1">سؤالك من جوالك <b>وجوابك على ساعتك</b></h1>
-      <div class="dev fade" style="animation-delay:.3s"><span><svg class="i" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg><t data-i="iphone">آيفون</t></span><span><svg class="i" viewBox="0 0 24 24"><rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l.6-3h4.8l.6 3M9 18l.6 3h4.8l.6-3"/></svg>Apple Watch</span></div>
+      <div class="dev fade" style="animation-delay:.3s"><span><svg class="i" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg><t data-i="iphone">iPhone</t></span><span><svg class="i" viewBox="0 0 24 24"><rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l.6-3h4.8l.6 3M9 18l.6 3h4.8l.6-3"/></svg>Apple Watch</span></div>
     </div>
     <div class="stage" id="stage">
       <div class="phone" id="phone"><div class="scr lg"><div class="notch"></div><div class="lgc"><div class="lgi"><img src="icon.png" alt=""></div><img class="lgw" src="wordmark.svg" alt=""></div></div></div>
@@ -213,7 +213,7 @@ footer{position:relative;z-index:1;display:flex;flex-direction:column;gap:8px;al
   <section class="blk" id="start">
     <h2 data-i="start">ابدأ الآن</h2>
     <div class="prog"><div class="bar2"><i id="pbar"></i></div><b id="ptxt">0 من 6</b></div>
-    <div class="notios" id="notios" data-i="notios">يُرجى فتح هذه الصفحة من جهاز iPhone لإكمال الخطوات</div>
+    <div class="notios" id="notios"><div class="nq" id="nq"></div><div><b data-i="notios">يُرجى فتح هذه الصفحة من جهاز iPhone لإكمال الخطوات</b><span data-i="notios2">صوّر الرمز بكاميرا جوالك</span></div></div>
     <div class="flow" id="flow">
 
       <div class="st2" data-k="tf"><div class="ic2"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 20h14"/></svg></div>
@@ -225,7 +225,7 @@ footer{position:relative;z-index:1;display:flex;flex-direction:column;gap:8px;al
         <div class="card2"><div class="hd2"><div style="flex:1"><small data-i="s2">الخطوة ٢</small><h3 data-i="h2t">فعّل التثبيت التلقائي على ساعتك</h3></div><button type="button" class="chk">تم</button></div>
           <a class="applist" id="openwatch" href="itms-watchs://"><span class="al-tile wt"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l.6-3h4.8l.6 3M9 18l.6 3h4.8l.6-3"/></svg></span><span class="al-meta"><b dir="ltr" style="text-align:right">Watch</b><span class="al-sub" data-i="onph">مثبّت على جوالك</span></span><span class="al-get" data-i="open">فتح</span></a>
           <div class="owhint" id="owhint" data-i="owhint">افتح تطبيق Watch من الشاشة الرئيسية في جوالك</div>
-          <div class="path"><span data-i="mywatch">ساعتي</span><i class="ar" data-i="arr">←</i><span data-i="gen">عام</span><i class="ar" data-i="arr">←</i><span><t data-i="autoi">تثبيت التطبيقات تلقائياً</t> <i class="tog"></i></span></div>
+          <div class="path"><span data-i="gen">عام</span><i class="ar" data-i="arr">←</i><span><t data-i="autoi">تثبيت التطبيقات تلقائياً</t> <i class="tog"></i></span></div>
         </div></div>
 
       <div class="st2" data-k="req" id="join"><div class="ic2"><svg class="i" viewBox="0 0 24 24"><path d="M21 3 10.5 13.5"/><path d="M21 3 14.5 21l-4-7.5L3 9.5z"/></svg></div>
@@ -247,7 +247,7 @@ footer{position:relative;z-index:1;display:flex;flex-direction:column;gap:8px;al
             <div><small data-i="inv1">الدعوة الأولى</small><b data-i="inv1b">الانضمام إلى الفريق</b><span data-i="inv1s">من App Store Connect</span></div>
             <div><small data-i="inv2">الدعوة الثانية</small><b data-i="inv2b">تجربة تطبيق AboFahad</b><span data-i="inv2s">من TestFlight</span></div>
           </div>
-          <div class="tip"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v5M12 16v.5"/></svg><t data-i="junk">إذا لم تجد الدعوة فابحث في مجلد البريد غير المرغوب فيه</t></div>
+          <div class="tip"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v5M12 16v.5"/></svg><t data-i="junk">لم تصلك الدعوة؟ ابحث في البريد غير المرغوب فيه</t></div>
         </div></div>
 
       <div class="st2" data-k="install"><div class="ic2"><svg class="i" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></div>
@@ -288,7 +288,7 @@ const FAQ_AR = [
   ["ما هو تطبيق AboFahad؟", "تطبيق يتيح لك استخدام ChatGPT من جوالك ويعرض محادثاتك تلقائياً على Apple Watch مع مزامنتها بين الجهازين."],
   ["هل استخدامه آمن على حسابي؟", "تسجّل الدخول إلى حسابك مباشرة ولا نحتفظ بكلمة المرور."],
   ["كيف تصلني التحديثات؟", "تصلك التحديثات تلقائياً عبر TestFlight مع إشعار فوري عند صدور إصدار جديد لتطبيق AboFahad"],
-  ["ما الأجهزة المدعومة؟", "آيفون بنظام iOS 16 أو أحدث وApple Watch بنظام watchOS 9 أو أحدث."],
+  ["ما الأجهزة المدعومة؟", "iPhone بنظام iOS 16 أو أحدث وApple Watch بنظام watchOS 9 أو أحدث."],
   ["لماذا لا تظهر المحادثات على الساعة؟", "تأكد من تسجيل دخولك إلى ChatGPT داخل تطبيق AboFahad ومن ثم تثبيت التطبيق على الساعة من تطبيق Watch"],
   ["ماذا يحدث إذا حذفت التطبيق؟", "تتوقف المحادثات عن الوصول إلى الساعة ويمكنك إعادة تثبيته من TestFlight ويبقى حسابك مفعّلاً"],
 ];
@@ -296,14 +296,14 @@ let LANG = "ar"; try { LANG = localStorage.getItem("abofahad_lang") === "en" ? "
 let FAQ = FAQ_AR;
 const EN = {
   pill: "Available on TestFlight", h1: "Ask on iPhone. <b>Answer on Watch.</b>", iphone: "iPhone",
-  start: "Get started", notios: "Please open this page on an iPhone to complete the steps",
+  start: "Get started", notios: "Please open this page on an iPhone to complete the steps", notios2: "Scan the code with your iPhone camera",
   s1: "Step 1", s2: "Step 2", s3: "Step 3", s4: "Step 4", s5: "Step 5", s6: "Step 6",
   h1t: 'Install <span class="tfname">TestFlight</span>', free: "Free <i>·</i> <bdi>Apple</bdi>", get: "Get",
   h2t: "Turn on automatic install on your Watch", onph: "On your iPhone", open: "Open", mywatch: "My Watch", agree1: "I agree to the", agree2: "Privacy Policy and Terms", owhint: "Open the Watch app from your iPhone Home Screen", gen: "General", arr: "→", autoi: "Automatic App Install",
   h3t: "Request an invite", fn: "First name", ln: "Last name", em: "Apple Account email", send: "Send request",
   sent: "Request sent", sentm: "You will receive the invite by email once your request is approved",
   h4t: "Accept both invitations in your email", inv1: "First invitation", inv1b: "Join the team", inv1s: "from App Store Connect",
-  inv2: "Second invitation", inv2b: "Test AboFahad", inv2s: "from TestFlight", junk: "Can't find it? Check your junk folder",
+  inv2: "Second invitation", inv2b: "Test AboFahad", inv2s: "from TestFlight", junk: "No invite? Check your junk folder",
   h5t: "Install AboFahad", h5s: "from TestFlight, and it will install on your Watch automatically",
   h6t: "Open AboFahad", h6s: "and sign in to ChatGPT",
   fin: "You are all set", finm: "Keep using the original ChatGPT app and let AboFahad bring your conversations to your Watch",
@@ -354,7 +354,7 @@ function paintFlow() {
 document.querySelectorAll(".st2 .chk").forEach((b) => b.onclick = () => { const k = b.closest(".st2").dataset.k; done[k] = !done[k]; paintFlow(); });
 document.querySelector('.applist').addEventListener("click", () => { done.tf = true; setTimeout(paintFlow, 400); });
 applyLang();
-$("lang").onclick = () => { LANG = LANG === "en" ? "ar" : "en"; applyLang(); };
+$("lang").onclick = () => { LANG = LANG === "en" ? "ar" : "en"; applyLang(); window.__reqCheck && window.__reqCheck(); };
 if (!/iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) $("notios").classList.add("on");
 
 // طلب الدعوة: يوصل للوحة، والدعوة تنرسل بعد الموافقة
@@ -373,6 +373,8 @@ $("jf").addEventListener("submit", async (e) => {
     const d = await r.json().catch(() => ({}));
     if (!r.ok) { $("jer").textContent = d.error || (LANG === "en" ? "Could not send the request" : "تعذّر إرسال الطلب"); btn.disabled = false; return; }
     $("jmail").textContent = m;
+    try { if (d.id) localStorage.setItem("abofahad_req", d.id); } catch {}
+    window.__reqCheck && window.__reqCheck();
     done.req = true; paintFlow();
   } catch { $("jer").textContent = LANG === "en" ? "Could not reach the server" : "تعذّر الاتصال بالخادم"; btn.disabled = false; }
 });
@@ -540,6 +542,19 @@ t{display:contents}
 .done2 span{color:var(--info);font-weight:600;font-size:15.5px;line-height:1.8;max-width:520px}
 [dir=ltr] .done2 b{font-family:-apple-system,"SF Pro Display",system-ui,sans-serif}
 .done2 span{max-width:660px;text-wrap:balance}
+
+/* معاينة الملاحظات */
+.notios.on{display:flex;align-items:center;justify-content:center;gap:18px;text-align:start}
+.notios b{display:block;color:var(--text);font-size:16px}.notios span{display:block;color:var(--muted);font-size:14px;font-weight:600;margin-top:2px}
+.nq{flex:none;width:96px;height:96px;padding:7px;border-radius:14px;background:#fff}.nq img{width:100%;height:100%;display:block;image-rendering:pixelated}
+.st2.done:not([data-k=req]) .card2>:not(.hd2){display:none}
+.st2.done:not([data-k=req]) .card2{padding-bottom:16px}
+.st2.done:not([data-k=req]) .hd2 h3{opacity:.75}
+.st2.done:not([data-k=req]) .hd2 .sub2{display:none}
+.sentbox.ok2 b{color:var(--mint)}.sentbox.no2 b{color:#FF7A82}.sentbox.no2 .ok{background:#FF7A82}
+.hero{padding-bottom:20px}section.blk{padding-top:56px;padding-bottom:56px}
+@media (max-width:640px){.hero{padding-bottom:8px}section.blk{padding-top:44px;padding-bottom:44px}.stage{height:460px}}
+footer{margin-top:0}
 </style>
 <script>
 (() => {
@@ -554,6 +569,32 @@ t{display:contents}
     try { location.href = a.getAttribute("href"); } catch {}
     setTimeout(() => { if (!left && !document.hidden) h.classList.add("on"); }, 1800);
   });
+})();
+</script>
+<script src="qrcode.js"></script>
+<script>
+(() => {
+  // رمز QR للكمبيوتر
+  const n = document.getElementById("nq");
+  if (n && window.qrcode) { try { const q = qrcode(0, "M"); q.addData(location.origin + "/#start"); q.make(); n.innerHTML = `<img alt="" src="${q.createDataURL(6, 0)}">`; } catch {} }
+  // حالة طلب الدعوة
+  const box = document.querySelector(".sentbox"), b = box && box.querySelector("b"), m = document.getElementById("jmsg");
+  const TX = { ar: { pending: ["تم إرسال طلبك", "بانتظار الموافقة على طلبك"], approved: ["تمت الموافقة على طلبك", "تحقق من بريدك لقبول الدعوة"], rejected: ["لم تتم الموافقة على طلبك", "للاستفسار راسلنا على Info@AboFahad.net"] },
+    en: { pending: ["Request sent", "Waiting for approval"], approved: ["Your request was approved", "Check your email to accept the invite"], rejected: ["Your request was not approved", "Questions? Email Info@AboFahad.net"] } };
+  async function check() {
+    let id = ""; try { id = localStorage.getItem("abofahad_req") || ""; } catch {}
+    if (!id || !box) return;
+    try {
+      const st = (await (await fetch("/api/invite-status?id=" + encodeURIComponent(id))).json()).status;
+      const t = (TX[document.documentElement.lang === "en" ? "en" : "ar"])[st];
+      if (!t) return;
+      b.textContent = t[0]; m.textContent = t[1];
+      box.classList.toggle("ok2", st === "approved"); box.classList.toggle("no2", st === "rejected");
+    } catch {}
+  }
+  window.__reqCheck = check;
+  check(); setInterval(() => { if (!document.hidden) check(); }, 30000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
 })();
 </script>
 </body>

@@ -376,6 +376,12 @@ async function api(request, env, url) {
   if (path === "/api/invite-request" && request.method === "POST") {
     return F.inviteRequest(env, helpers(), request, body);
   }
+  // حالة طلب الدعوة للموقع: بالمعرّف العشوائي فقط، بدون الإيميل
+  if (path === "/api/invite-status" && request.method === "GET") {
+    const id = (url.searchParams.get("id") || "").slice(0, 40);
+    const r = id ? await env.DB.prepare("SELECT status FROM invite_requests WHERE id=?").bind(id).first() : null;
+    return json({ status: r ? r.status : "none" });
+  }
   // هل فيه Face ID مسجّل؟ (صفحة الدخول)
   if (path === "/api/passkey/available" && request.method === "GET") {
     return F.passkeyAvailable(env);
