@@ -59,6 +59,7 @@
     if (kind === "pending") { goTo("home"); setTimeout(() => $("requests-card").scrollIntoView({ behavior: "smooth" }), 50); return; }
     if (kind === "invites") { goTo("home"); setTimeout(() => $("invites-card").scrollIntoView({ behavior: "smooth" }), 50); return; }
     if (kind === "queue") return openSettings("quiet");
+    if (kind === "tf_error") { goTo("tf"); return; }
     goTo("users");
     const chip = document.querySelector('.chip[data-f="active"]'); if (chip) chip.click();
   };

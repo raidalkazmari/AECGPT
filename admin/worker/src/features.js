@@ -45,6 +45,10 @@ export async function ensureExtraSchema(env) {
   for (const s of stmts) await env.DB.prepare(s).run();
   const { results: tfc } = await env.DB.prepare("PRAGMA table_info(tf_invites)").all();
   if (!tfc.some((c) => c.name === "paused")) await env.DB.prepare("ALTER TABLE tf_invites ADD COLUMN paused INTEGER DEFAULT 0").run();
+  if (!tfc.some((c) => c.name === "remove_error")) await env.DB.prepare("ALTER TABLE tf_invites ADD COLUMN remove_error TEXT").run();
+  const { results: irc } = await env.DB.prepare("PRAGMA table_info(invite_requests)").all();
+  if (!irc.some((c) => c.name === "first")) await env.DB.prepare("ALTER TABLE invite_requests ADD COLUMN first TEXT").run();
+  if (!irc.some((c) => c.name === "last")) await env.DB.prepare("ALTER TABLE invite_requests ADD COLUMN last TEXT").run();
   await backfillSeq(env);
 }
 
@@ -256,6 +260,8 @@ export async function smartAlerts(env, meta, licenses) {
   if (broken) alerts.push({ kind: "issues", tone: "red", text: `${broken} عندهم مشكلة في التطبيق` });
   const inv = await env.DB.prepare("SELECT COUNT(*) AS n FROM invite_requests WHERE status='pending'").first();
   if (inv && inv.n) alerts.push({ kind: "invites", tone: "mint", text: `${inv.n} طلب دعوة جديد من الموقع` });
+  const tfe = await env.DB.prepare("SELECT COUNT(*) AS n FROM tf_invites WHERE remove_error IS NOT NULL").first();
+  if (tfe && tfe.n) alerts.push({ kind: "tf_error", tone: "red", text: `${tfe.n} تعذّر حذفهم من Apple` });
   const pending = licenses.filter((l) => l.status === "pending").length;
   if (pending) alerts.push({ kind: "pending", tone: "mint", text: `${pending} طلب تفعيل ينتظرك` });
   const q = await env.DB.prepare("SELECT COUNT(*) AS n FROM push_queue").first();
@@ -307,7 +313,10 @@ export async function purgeDeleted(env, h) {
     await env.DB.prepare("DELETE FROM licenses WHERE id=?").bind(l.id).run();
     await env.DB.prepare("DELETE FROM support_cmds WHERE license_id=?").bind(l.id).run();
     await h.dropTokens(env, tokens);
-    if (l.email) { try { await tfRemove(env, l.email); } catch (e) { console.error("tfRemove", e); } }
+    if (l.email && tfConfigured(env)) {
+      try { await tfRemove(env, l.email); }
+      catch (e) { console.error("tfRemove", e.message); await h.audit(env, "tf_remove_fail", l.email); }
+    }
   }
 }
 
@@ -425,7 +434,7 @@ export async function tfInvite(env, { email, first, last, licenseId }) {
   }
   await env.DB.prepare(
     "INSERT INTO tf_invites(email,first,last,license_id,invite_id,user_id,state,updated_at) VALUES(?,?,?,?,?,?,?,?) " +
-    "ON CONFLICT(email) DO UPDATE SET first=excluded.first,last=excluded.last,license_id=COALESCE(excluded.license_id,tf_invites.license_id),invite_id=excluded.invite_id,user_id=excluded.user_id,state=excluded.state,updated_at=excluded.updated_at"
+    "ON CONFLICT(email) DO UPDATE SET first=excluded.first,last=excluded.last,license_id=COALESCE(excluded.license_id,tf_invites.license_id),invite_id=excluded.invite_id,user_id=excluded.user_id,state=excluded.state,updated_at=excluded.updated_at,remove_error=NULL"
   ).bind(email, first, last, licenseId || null, inviteId, userId, state, Date.now()).run();
   if (licenseId) await env.DB.prepare("UPDATE licenses SET email=? WHERE id=?").bind(email, licenseId).run();
   if (userId) await tfAddTester(env, email);
@@ -475,35 +484,106 @@ export async function tfSync(env) {
     } catch (e) { console.error("tfSync item", inv.email, e.message); }
   }
 }
-export async function tfRemove(env, email) {
-  if (!tfConfigured(env)) return;
-  const inv = await env.DB.prepare("SELECT * FROM tf_invites WHERE email=?").bind(email).first();
-  if (!inv) return;
-  if (inv.tester_id) { try { await asc(env, "DELETE", `/v1/betaTesters/${inv.tester_id}`); } catch (e) { console.error(e.message); } }
-  if (inv.user_id) { try { await asc(env, "DELETE", `/v1/users/${inv.user_id}`); } catch (e) { console.error(e.message); } }
-  else if (inv.invite_id) { try { await asc(env, "DELETE", `/v1/userInvitations/${inv.invite_id}`); } catch (e) { console.error(e.message); } }
-  await env.DB.prepare("DELETE FROM tf_invites WHERE email=?").bind(email).run();
+// الحذف يبدأ من Apple: نبحث بالإيميل نفسه (حتى لو ما عندنا سجل محلي) ونلغي الدعوة ونشيله من المختبرين ومن الفريق.
+// إذا فشل شي ما نحذف السجل المحلي، ونرجّع السبب عشان يطلع لك في اللوحة.
+const PROTECTED_ROLES = ["ACCOUNT_HOLDER", "ADMIN"];
+const isGone = (e) => /404|not.?found|does not exist|NOT_FOUND/i.test(String(e && e.message));
+async function appleFind(env, email) {
+  const q = encodeURIComponent(email);
+  const [inv, users, testers] = await Promise.all([
+    asc(env, "GET", `/v1/userInvitations?filter[email]=${q}&limit=10`),
+    asc(env, "GET", `/v1/users?filter[username]=${q}&limit=10`),
+    asc(env, "GET", `/v1/betaTesters?filter[email]=${q}&limit=10`),
+  ]);
+  return { invites: inv.data || [], users: users.data || [], testers: testers.data || [] };
 }
+export async function tfRemove(env, email) {
+  email = String(email || "").trim().toLowerCase();
+  if (!email) throw new Error("إيميل غير صحيح");
+  if (!tfConfigured(env)) throw new Error("ربط TestFlight غير مُعدّ في الخادم");
+  const errors = [];
+  let found;
+  try { found = await appleFind(env, email); }
+  catch (e) { errors.push(e.message); }
+  if (found && found.users.some((u) => ((u.attributes && u.attributes.roles) || []).some((r) => PROTECTED_ROLES.includes(r))))
+    throw new Error("هذا حساب مدير في Apple وما ينحذف من اللوحة");
+  if (found) {
+    for (const t of found.testers) { try { await asc(env, "DELETE", `/v1/betaTesters/${t.id}`); } catch (e) { if (!isGone(e)) errors.push(e.message); } }
+    for (const i of found.invites) { try { await asc(env, "DELETE", `/v1/userInvitations/${i.id}`); } catch (e) { if (!isGone(e)) errors.push(e.message); } }
+    for (const u of found.users) {
+      try { await asc(env, "DELETE", `/v1/users/${u.id}`); } catch (e) { if (!isGone(e)) errors.push(e.message); }
+    }
+  }
+  if (errors.length) {
+    const msg = "تعذّر الحذف من Apple: " + errors[0].replace(/^App Store Connect:\s*/, "");
+    await env.DB.prepare("UPDATE tf_invites SET remove_error=?, updated_at=? WHERE email=?").bind(msg, Date.now(), email).run();
+    throw new Error(msg);
+  }
+  await env.DB.prepare("DELETE FROM tf_invites WHERE email=?").bind(email).run();
+  return { removed: true };
+}
+// القائمة من Apple مباشرة + السجل المحلي: تطلع الدعوات اللي ما نعرفها (مثل اللي انلغت محلياً وبقت عند Apple)
 async function tfStatus(env) {
   const { results } = await env.DB.prepare(
-    "SELECT t.email,t.first,t.last,t.license_id,t.state,t.paused,t.updated_at,t.tester_id, l.name AS lic_name, l.version AS lic_version, l.seq AS lic_seq, l.status AS lic_status " +
+    "SELECT t.email,t.first,t.last,t.license_id,t.state,t.paused,t.updated_at,t.tester_id,t.remove_error, l.name AS lic_name, l.version AS lic_version, l.seq AS lic_seq, l.status AS lic_status " +
     "FROM tf_invites t LEFT JOIN licenses l ON l.id=t.license_id ORDER BY t.updated_at DESC"
   ).all();
   for (const r of results) r.lic_code = codeOf(r.lic_seq);
-  let seats = null, members = null, pending = null;
-  if (tfConfigured(env)) {
-    try {
-      const u = await asc(env, "GET", "/v1/users?limit=1");
-      const i = await asc(env, "GET", "/v1/userInvitations?limit=1");
-      members = (u.meta && u.meta.paging && u.meta.paging.total) || 0;
-      pending = (i.meta && i.meta.paging && i.meta.paging.total) || 0;
-      seats = members + pending;
-    } catch (e) { return { configured: true, error: e.message, invites: results }; }
+  if (!tfConfigured(env)) return { configured: false, invites: results };
+  let users, invs, testers;
+  try {
+    [users, invs, testers] = await Promise.all([
+      asc(env, "GET", "/v1/users?limit=200&fields[users]=username,firstName,lastName,roles"),
+      asc(env, "GET", "/v1/userInvitations?limit=200&fields[userInvitations]=email,firstName,lastName,roles"),
+      asc(env, "GET", `/v1/betaTesters?filter[apps]=${env.ASC_APP_ID}&limit=200&fields[betaTesters]=email,firstName,lastName,state`),
+    ]);
+  } catch (e) { return { configured: true, error: e.message, invites: results }; }
+  const map = new Map(results.map((r) => [String(r.email).toLowerCase(), { ...r, apple: false }]));
+  const row = (email, first, last) => {
+    email = String(email || "").toLowerCase();
+    if (!email) return null;
+    if (!map.has(email)) map.set(email, { email, first: first || "", last: last || "", state: "", orphan: true, apple: false, updated_at: null });
+    const r = map.get(email);
+    if (!r.first && first) r.first = first;
+    if (!r.last && last) r.last = last;
+    return r;
+  };
+  for (const i of invs.data || []) {
+    const a = i.attributes || {}, r = row(a.email, a.firstName, a.lastName);
+    if (r) { r.apple = true; if (r.orphan) r.state = "invited"; }
   }
-  return { configured: tfConfigured(env), seats, members, pending, limit: 100, invites: results };
+  for (const u of users.data || []) {
+    const a = u.attributes || {};
+    if ((a.roles || []).some((x) => PROTECTED_ROLES.includes(x))) { const k = String(a.username || "").toLowerCase(); if (map.has(k)) map.get(k).protected = true; continue; }
+    const r = row(a.username, a.firstName, a.lastName);
+    if (r) { r.apple = true; if (r.orphan && !r.state) r.state = "accepted"; }
+  }
+  for (const t of testers.data || []) {
+    const a = t.attributes || {}, r = row(a.email, a.firstName, a.lastName);
+    if (r) { r.apple = true; if (r.orphan && a.state) r.state = String(a.state).toLowerCase(); else if (r.orphan) r.state = "tester"; }
+  }
+  for (const r of map.values()) if (!r.apple && !r.protected && !r.remove_error) r.state = "gone";
+  const members = (users.meta && users.meta.paging && users.meta.paging.total) || (users.data || []).length;
+  const pending = (invs.meta && invs.meta.paging && invs.meta.paging.total) || (invs.data || []).length;
+  const list = [...map.values()].filter((r) => !r.protected);
+  list.sort((a, b) => (b.updated_at || 0) - (a.updated_at || 0));
+  return { configured: true, seats: members + pending, members, pending, limit: 100, invites: list };
+}
+// دعوة موجودة عند Apple بس: نسوي لها سجل محلي عشان تقدر تتحكم فيها
+async function tfAdopt(env, email, first, last) {
+  const have = await env.DB.prepare("SELECT email FROM tf_invites WHERE email=?").bind(email).first();
+  if (have) return;
+  const f = await appleFind(env, email);
+  const inv = f.invites[0], user = f.users[0], tester = f.testers[0];
+  if (!inv && !user && !tester) throw new Error("غير موجود");
+  const a = (inv || user || tester).attributes || {};
+  const state = tester ? String((tester.attributes && tester.attributes.state) || "tester").toLowerCase() : user ? "accepted" : "invited";
+  await env.DB.prepare("INSERT INTO tf_invites(email,first,last,invite_id,user_id,tester_id,state,updated_at) VALUES(?,?,?,?,?,?,?,?)")
+    .bind(email, first || a.firstName || "", last || a.lastName || "", inv ? inv.id : "", user ? user.id : "", tester ? tester.id : "", state, Date.now()).run();
 }
 // إعادة إرسال الدعوة: قبل القبول نعيد دعوة الفريق، بعده نعيد دعوة TestFlight
 async function tfResend(env, email) {
+  await tfAdopt(env, email);
   const inv = await env.DB.prepare("SELECT * FROM tf_invites WHERE email=?").bind(email).first();
   if (!inv) throw new Error("غير موجود");
   if (!inv.user_id) {
@@ -522,6 +602,7 @@ async function tfResend(env, email) {
 }
 // إيقاف مؤقت: يطلع من مجموعة TestFlight (ما توصله النسخ) ويبقى في الفريق
 async function tfPause(env, email, pause) {
+  await tfAdopt(env, email);
   const inv = await env.DB.prepare("SELECT * FROM tf_invites WHERE email=?").bind(email).first();
   if (!inv) throw new Error("غير موجود");
   if (inv.tester_id) {
@@ -935,7 +1016,8 @@ export async function ownerApi(env, h, request, url, body) {
   }
   if (path === "/api/tf/remove" && M === "POST") {
     const email = String(body.email || "").toLowerCase();
-    await tfRemove(env, email);
+    try { await tfRemove(env, email); }
+    catch (e) { await h.audit(env, "tf_remove_fail", email); return json({ error: e.message }, 502); }
     await env.DB.prepare("UPDATE licenses SET email=NULL WHERE email=?").bind(email).run();
     await h.audit(env, "tf_remove", email);
     return json({ ok: true });
@@ -954,6 +1036,7 @@ export async function ownerApi(env, h, request, url, body) {
   }
   if (path === "/api/tf/update" && M === "POST") {
     const email = String(body.email || "").toLowerCase();
+    if (tfConfigured(env)) { try { await tfAdopt(env, email, body.first, body.last); } catch {} }
     const inv = await env.DB.prepare("SELECT * FROM tf_invites WHERE email=?").bind(email).first();
     if (!inv) return json({ error: "غير موجود" }, 404);
     const first = body.first !== undefined ? String(body.first).trim().slice(0, 40) : inv.first;
@@ -1054,19 +1137,24 @@ export async function ownerApi(env, h, request, url, body) {
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 // عام: نموذج «طلب دعوة» في الموقع
 export async function inviteRequest(env, h, request, body) {
-  const name = String(body.name || "").trim().slice(0, 40);
+  const en = body.lang === "en";
+  // الاسم الأول واسم العائلة منفصلين (Apple تطلب الاثنين)، والقديم يرسل name بس
+  let first = String(body.first || "").trim().slice(0, 30), last = String(body.last || "").trim().slice(0, 30);
+  if (!first && body.name) { const p = String(body.name).trim().split(/\s+/); first = p[0].slice(0, 30); last = p.slice(1).join(" ").slice(0, 30); }
+  const name = (first + " " + last).trim().slice(0, 60);
   const email = String(body.email || "").trim().toLowerCase().slice(0, 120);
-  if (!name) return json({ error: "يرجى كتابة الاسم" }, 400);
-  if (!EMAIL_RE.test(email)) return json({ error: "يرجى كتابة بريد إلكتروني صحيح" }, 400);
+  if (!first) return json({ error: en ? "Please enter your first name" : "يرجى كتابة الاسم الأول" }, 400);
+  if (body.first !== undefined && !last) return json({ error: en ? "Please enter your last name" : "يرجى كتابة اسم العائلة" }, 400);
+  if (!EMAIL_RE.test(email)) return json({ error: en ? "Please enter a valid email" : "يرجى كتابة بريد إلكتروني صحيح" }, 400);
   const ip = request.headers.get("cf-connecting-ip") || "";
   const old = await env.DB.prepare("SELECT status FROM invite_requests WHERE email=?").bind(email).first();
   if (old) return json({ ok: true, status: old.status }); // نفس الإيميل: ما نكرر
   // ٣ طلبات بالساعة من نفس الشبكة
   const key = "invite:" + ip;
-  if ((await h.countEvents(env, key, 3600000)) >= 3) return json({ error: "طلبات كثيرة، حاول بعد ساعة" }, 429);
+  if ((await h.countEvents(env, key, 3600000)) >= 3) return json({ error: en ? "Too many requests, try again in an hour" : "طلبات كثيرة، حاول بعد ساعة" }, 429);
   await h.addEvent(env, key);
-  await env.DB.prepare("INSERT INTO invite_requests(id,name,email,ip,status,created_at) VALUES(?,?,?,?,?,?)")
-    .bind(uid(), name, email, ip, "pending", Date.now()).run();
+  await env.DB.prepare("INSERT INTO invite_requests(id,name,first,last,email,ip,status,created_at) VALUES(?,?,?,?,?,?,?,?)")
+    .bind(uid(), name, first, last, email, ip, "pending", Date.now()).run();
   const owner = await h.meta(env, "notify_license");
   if (owner && Push.pushConfigured(env))
     await deliver(env, h.meta, await tokensOf(env, [owner]), { title: "طلب دعوة جديد", body: `${name} يطلب دعوة لتطبيق AboFahad` });
@@ -1099,15 +1187,16 @@ export async function matchInvite(env, h, licId, email) {
 export async function ownerInvites(env, h, request, url, body) {
   const path = url.pathname, M = request.method;
   if (path === "/api/invites" && M === "GET") {
-    const { results } = await env.DB.prepare("SELECT id,name,email,status,created_at,decided_at,license_id FROM invite_requests ORDER BY created_at DESC LIMIT 200").all();
+    const { results } = await env.DB.prepare("SELECT id,name,first,last,email,status,created_at,decided_at,license_id FROM invite_requests ORDER BY created_at DESC LIMIT 200").all();
     return json({ invites: results });
   }
   if (path === "/api/invites/approve" && M === "POST") {
     const inv = await env.DB.prepare("SELECT * FROM invite_requests WHERE id=?").bind(String(body.id || "")).first();
     if (!inv) return json({ error: "غير موجود" }, 404);
     if (!tfConfigured(env)) return json({ error: "ربط TestFlight غير مُعدّ في الخادم" }, 400);
-    const parts = inv.name.split(/\s+/);
-    await tfInvite(env, { email: inv.email, first: parts[0], last: parts.slice(1).join(" ") || "AboFahad" });
+    const parts = String(inv.name || "").split(/\s+/);
+    const first = inv.first || parts[0] || "AboFahad", last = inv.last || parts.slice(1).join(" ") || "AboFahad";
+    await tfInvite(env, { email: inv.email, first, last });
     await env.DB.prepare("UPDATE invite_requests SET status='approved', decided_at=? WHERE id=?").bind(Date.now(), inv.id).run();
     await h.audit(env, "invite_ok", inv.name);
     return json({ ok: true });
