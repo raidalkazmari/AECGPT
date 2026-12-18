@@ -60,6 +60,8 @@ final class PhoneBridge: NSObject, ObservableObject {
                                                name: .abofahadDeactivated, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onRemoteReload),
                                                name: .abofahadReloadPage, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(onAsk(_:)),
+                                               name: .abofahadAsk, object: nil)
 
         // لا نحمّل ChatGPT ولا نفتح تسجيل الدخول قبل التفعيل
         if Activation.shared.isActivated { loadStart() }
@@ -75,6 +77,14 @@ final class PhoneBridge: NSObject, ObservableObject {
     @objc private func onRemoteReload() {
         guard Activation.shared.isActivated else { return }
         loadStart()
+    }
+
+    /// سؤال من «مشاركة إلى AboFahad»: محادثة جديدة فيها السؤال (ChatGPT يرسله تلقائياً)
+    @objc private func onAsk(_ note: Notification) {
+        guard Activation.shared.isActivated, let text = note.userInfo?["text"] as? String else { return }
+        var c = URLComponents(string: home + "/")
+        c?.queryItems = [URLQueryItem(name: "q", value: String(text.prefix(4000)))]
+        if let url = c?.url { webView.load(URLRequest(url: url)) }
     }
 
     /// الصفحة فاضية (about:blank) أو لم تُحمّل بعد

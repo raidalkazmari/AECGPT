@@ -19,6 +19,7 @@ workflows:
       vars:
         APP_ID: com.abofahad.friends
         WATCH_ID: com.abofahad.friends.watchkitapp
+        SHARE_ID: com.abofahad.friends.share
     triggering:
       events:
         - push
@@ -36,9 +37,12 @@ workflows:
           keychain initialize
           app-store-connect create-bundle-id "$APP_ID"   --name "AboFahad Friends"     --platform IOS || true
           app-store-connect create-bundle-id "$WATCH_ID" --name "AboFahad Friends Watch" --platform IOS || true
+          app-store-connect create-bundle-id "$SHARE_ID" --name "AboFahad Friends Share" --platform IOS || true
           app-store-connect fetch-signing-files "$APP_ID" \
             --type IOS_APP_STORE --certificate-key=@env:CERTIFICATE_PRIVATE_KEY --create
           app-store-connect fetch-signing-files "$WATCH_ID" \
+            --type IOS_APP_STORE --certificate-key=@env:CERTIFICATE_PRIVATE_KEY --create
+          app-store-connect fetch-signing-files "$SHARE_ID" \
             --type IOS_APP_STORE --certificate-key=@env:CERTIFICATE_PRIVATE_KEY --create
           keychain add-certificates
           xcode-project use-profiles

@@ -67,6 +67,7 @@ struct AboFahadApp: App {
                     Activation.shared.checkInIfDue()
                     PushManager.shared.enableIfActivated()
                     bridge.ensureLoadedIfActive()
+                    if activation.isActivated { control.takeSharedPrompt() }
                 }
             }
         }

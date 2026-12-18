@@ -57,11 +57,18 @@ targets:
       path: iOS/AboFahad.entitlements
       properties:
         aps-environment: production
+        # مجموعة التطبيق: «مشاركة إلى AboFahad» تسلّم النص للتطبيق
+        com.apple.security.application-groups:
+          - group.com.abofahad.friends
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.abofahad.friends
         TARGETED_DEVICE_FAMILY: "1"
     dependencies:
+      # «مشاركة إلى AboFahad» من أي تطبيق
+      - target: AboFahadShare
+        embed: true
+        codeSign: false
       # تطبيق الساعة مدمج داخل تطبيق الجوال، فيُثبَّت معه تلقائيًا
       - target: AboFahadWatch
         embed: true
@@ -94,4 +101,34 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.abofahad.friends.watchkitapp
         TARGETED_DEVICE_FAMILY: "4"
+        SKIP_INSTALL: YES
+
+  # إضافة المشاركة: نص أو رابط من أي تطبيق ← سؤال لـ ChatGPT ← الرد على الساعة
+  AboFahadShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Share
+    info:
+      path: Share/Info.plist
+      properties:
+        CFBundleDisplayName: AboFahad
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsText: true
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+    entitlements:
+      path: Share/AboFahadShare.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.abofahad.friends
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.abofahad.friends.share
+        TARGETED_DEVICE_FAMILY: "1"
         SKIP_INSTALL: YES

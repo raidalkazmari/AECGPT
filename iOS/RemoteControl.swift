@@ -5,6 +5,8 @@ import UserNotifications
 extension Notification.Name {
     /// أمر من اللوحة: أعد تحميل صفحة ChatGPT (بعد مسح الذاكرة أو تسجيل الخروج)
     static let abofahadReloadPage = Notification.Name("abofahadReloadPage")
+    /// سؤال وصل من «مشاركة إلى AboFahad»
+    static let abofahadAsk = Notification.Name("abofahadAsk")
 }
 
 /// أوامر وإعدادات من لوحة التحكم تصل مع كل فحص للحساب:
@@ -115,6 +117,18 @@ final class RemoteControl: ObservableObject {
             NotificationCenter.default.post(name: .abofahadReloadPage, object: nil)
         default: break
         }
+    }
+
+    // MARK: - «مشاركة إلى AboFahad»
+
+    /// سؤال من إضافة المشاركة (آخر ١٠ دقايق فقط): نفتحه في ChatGPT والرد يروح للساعة
+    func takeSharedPrompt() {
+        guard let d = UserDefaults(suiteName: "group.com.abofahad.friends"),
+              let text = d.string(forKey: "pendingShare"), !text.isEmpty else { return }
+        let at = d.double(forKey: "pendingShareAt")
+        d.removeObject(forKey: "pendingShare")
+        guard Date().timeIntervalSince1970 - at < 600 else { return }
+        NotificationCenter.default.post(name: .abofahadAsk, object: nil, userInfo: ["text": text])
     }
 
     // MARK: - مركز الأعطال
