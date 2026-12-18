@@ -96,9 +96,9 @@ final class Activation: ObservableObject {
         }
     }
 
-    /// يُرسل الطلب بعد كتابة البريد الإلكتروني لحساب Apple وتفعيل الإشعارات
-    /// إذا كان البريد لدعوة وافق عليها صاحب التطبيق يتفعّل الحساب تلقائياً
-    func submitRequest(email: String) async throws {
+    /// يُرسل الطلب بعد تفعيل الإشعارات، بدون أي إدخال من المستخدم
+    /// الخادم يربط الجوال بالدعوة اللي وافق عليها صاحب التطبيق، ويفعّله تلقائياً إذا كان التفعيل التلقائي شغّال
+    func submitRequest(email: String = "") async throws {
         let trimmed = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard let url = URL(string: FriendsConfig.serverBase + "/api/request") else { throw RequestError.server }
         var req = URLRequest(url: url)

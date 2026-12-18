@@ -120,11 +120,13 @@
     const watch = i.watch ? esc(i.watch) : (h.watchPaired === false ? "ما عنده ساعة مربوطة" : "—");
     const btn = (ic, t, js, cls) => `<button type="button" class="act ${cls || ""}" onclick="${js}">${icon(ic)}<span>${t}</span></button>`;
     const isNotify = window.getNotifyId() === id;
+    const pending = l.status === "pending";
+    const stTxt = active ? "فعّال" : pending ? "بانتظار التفعيل" : "موقوف", stCls = active ? "active" : pending ? "old" : "revoked";
     $("page-title").textContent = l.name || "بدون اسم";
     $("u-head").innerHTML = `
       <button type="button" class="u-back" onclick="goTo('users')">${icon("chev")}<span>المستخدمين</span></button>
-      <div class="u-id"><div class="avatar ${active ? "" : "red"}">${esc(first(l.name))}</div>
-        <div class="u-tags">${l.code ? `<span class="ucode">${esc(l.code)}</span>` : ""}<span class="badge ${active ? "active" : "revoked"}">${active ? "فعّال" : "موقوف"}</span>
+      <div class="u-id"><div class="avatar ${active ? "" : pending ? "gold" : "red"}">${esc(first(l.name))}</div>
+        <div class="u-tags">${l.code ? `<span class="ucode">${esc(l.code)}</span>` : ""}<span class="badge ${stCls}">${stTxt}</span>
         ${isOnline(l) ? `<span class="badge active">متصل الحين</span>` : ""}</div></div>`;
     $("u-main").innerHTML = `
       ${window.cardIssues ? window.cardIssues(l) : ""}
@@ -154,14 +156,33 @@
         ${btn("pen", "تعديل الاسم", `editLic('${id}')`)}
         ${btn("swap", "نقل لجوال جديد", `editLic('${id}')`)}
         ${btn("tool", "الدعم عن بعد", `openSupport('${id}')`)}
+        ${btn("link", "الربط بدعوة", `openLinkInvite('${id}')`)}
       </div>
       <div class="dsec">خطر</div>
       <div class="acts">
-        ${active ? btn("pause", "إيقاف", `setStatus('${id}','revoke')`, "gold") : btn("play", "تفعيل", `setStatus('${id}','enable')`)}
-        ${btn("trash", "حذف", `del('${id}')`, "red")}
+        ${pending ? btn("check", "تفعيل", `approve('${id}')`) + btn("x", "رفض", `reject('${id}')`, "red")
+          : (active ? btn("pause", "إيقاف", `setStatus('${id}','revoke')`, "gold") : btn("play", "تفعيل", `setStatus('${id}','enable')`)) + btn("trash", "حذف", `del('${id}')`, "red")}
       </div></section>`;
   }
   window.renderUserPage = renderUserPage;
+
+  // ربط المستخدم بدعوته: ينحط اسمه وإيميله (للمستخدم الجديد اللي ما عرف الخادم مين هو)
+  window.openLinkInvite = async (id) => {
+    let list = [];
+    try { list = (await api("/invites/all")).invites || []; } catch (e) { return toast(e.message, "bad"); }
+    const l = (window.getLicenses() || []).find((x) => x.id === id) || {};
+    const free = list.filter((x) => !x.license_id || x.license_id === id);
+    modal(`<div class="modal-head">${window.tile("link", "", "sm")}<h3>الربط بدعوة</h3></div>
+      ${free.length ? `<div class="sec-opts">${free.map((x) => `<button class="sec-opt ${x.email === l.email ? "on" : ""}" data-e="${esc(x.email)}">
+          <div class="avatar gold">${esc(first(x.name || x.email))}</div>
+          <div class="sec-opt-text"><div class="sec-opt-title">${esc(x.name || "بدون اسم")}</div><div class="sec-opt-sub"><bdi>${esc(x.email)}</bdi></div></div>${icon("chev", "chev")}</button>`).join("")}</div>`
+        : `<div class="log-empty">ما فيه دعوات بدون ربط</div>`}
+      <div class="modal-actions one"><button class="btn btn-soft" onclick="closeModal()">إلغاء</button></div>`, "الربط بدعوة");
+    document.querySelectorAll("#u-pane .sec-opt[data-e]").forEach((b) => b.onclick = async () => {
+      try { const r = await api("/link-invite", "POST", { id, email: b.dataset.e }); toast(`انربط ${r.name || ""} ✓`); closeModal(); load(); }
+      catch (e) { toast(e.message, "bad"); }
+    });
+  };
 
   // ---------------------------------------------------------------- طلبات التفعيل (مع علامة الدعوة من الموقع)
   window.reqCard = (l) => {

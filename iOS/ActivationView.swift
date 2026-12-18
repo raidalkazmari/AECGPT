@@ -1,17 +1,13 @@
 import SwiftUI
 
-/// شاشات ما قبل الدخول (مقترح ٢): الشعار واسم التطبيق صغار فوق، المدارات حول أيقونة الحالة،
+/// شاشات ما قبل الدخول: الشعار واسم التطبيق صغار فوق، المدارات حول أيقونة الحالة،
 /// والعنوان والوصف في النص بين الأيقونة والزر بمسافتين متساويتين.
+/// ما يكتب المستخدم شي: يفعّل الإشعارات فقط، والخادم يربطه بدعوته
 struct ActivationView: View {
     @ObservedObject var activation = Activation.shared
-    @State private var step: Step = .name
-    @State private var name = ""
     @State private var error = ""
     @State private var busy = false
     @State private var notifDenied = false
-    @FocusState private var focused: Bool
-
-    enum Step { case name, notifications }
 
     /// قطر المدارات، والمسافة من أعلى المدارات لأسفل مربع الأيقونة
     private let orbitSize: CGFloat = 320
@@ -28,7 +24,6 @@ struct ActivationView: View {
         }
         .preferredColorScheme(.dark)
         .environment(\.layoutDirection, .rightToLeft)
-        .onAppear { if activation.stage == .onboarding { step = .name } }
         // بانتظار الموافقة أو موقوف: نفحص كل فترة قصيرة ليتحدّث تلقائيًا
         .task(id: activation.stage) {
             while (activation.stage == .pending || activation.stage == .suspended) && !Task.isCancelled {
@@ -41,8 +36,8 @@ struct ActivationView: View {
     @ViewBuilder
     private var content: some View {
         switch activation.stage {
-        case .onboarding: step == .name ? AnyView(nameScreen) : AnyView(notificationsScreen)
-        case .pending:    receivedScreen
+        case .onboarding: notificationsScreen
+        case .pending:    waitingScreen
         case .suspended:  suspendedScreen
         case .deleted:    deletedScreen
         case .active:     EmptyView()
@@ -51,72 +46,12 @@ struct ActivationView: View {
 
     // MARK: - الشاشات
 
-    private var nameScreen: some View {
-        VStack(spacing: 0) {
-            top(icon: "person", accent: Theme.mint)
-            // العنوان بنفس ارتفاع عناوين الشاشات الثانية، والحقل في النص بينه وبين الزر
-            GeometryReader { geo in
-                VStack(spacing: 0) {
-                    Spacer().frame(height: max(12, (geo.size.height - 119) / 2))
-                    Text("أدخل بريدك الإلكتروني لحساب Apple")
-                        .font(Theme.display(27))
-                        .foregroundStyle(Theme.text)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                        .frame(maxWidth: .infinity)
-                    Spacer(minLength: 12)
-                    VStack(spacing: 10) {
-                        nameField
-                        errorText
-                    }
-                    Spacer(minLength: 12)
-                }
-                .padding(.horizontal, 24)
-            }
-            bottomButton("إرسال الطلب", disabled: name.trimmingCharacters(in: .whitespaces).isEmpty) {
-                focused = false
-                // نفس البريد اللي كتبه في الموقع
-                let e = name.trimmingCharacters(in: .whitespacesAndNewlines)
-                guard e.range(of: #"^[^@\s]+@[^@\s]+\.[^@\s]+$"#, options: .regularExpression) != nil else {
-                    error = "يرجى كتابة بريد إلكتروني صحيح"
-                    return
-                }
-                error = ""
-                step = .notifications
-            }
-        }
-    }
-
-    private var nameField: some View {
-        TextField("name@icloud.com", text: $name)
-            .accessibilityLabel("البريد الإلكتروني لحساب Apple")
-            .multilineTextAlignment(.center)
-            .keyboardType(.emailAddress)
-            .textContentType(.emailAddress)
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
-            .environment(\.layoutDirection, .leftToRight)
-            .focused($focused)
-            .font(Theme.sans(19, .bold))
-            .foregroundStyle(Theme.text)
-            .tint(Theme.mint)
-            .frame(height: 60)
-            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Theme.fieldBg))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .stroke(focused ? Theme.mint : Theme.fieldStroke, lineWidth: focused ? 1.5 : 1))
-            .background(RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .fill(Theme.mint.opacity(focused ? 0.10 : 0))
-                .padding(-6))
-    }
-
     private var notificationsScreen: some View {
-        statusScreen(icon: notifDenied ? "bell.slash" : "bell",
-                     accent: notifDenied ? Theme.amber : Theme.mint,
+        statusScreen(icon: "bell",
+                     accent: Theme.gold,
                      title: "فعّل الإشعارات",
-                     message: notifDenied
-                        ? "لازم تفعل الإشعارات عشان يوصلك التحديث."
-                        : "لازم تفعّل الإشعارات عشان تستخدم التطبيق وتوصلك التنبيهات المهمة.",
-                     button: notifDenied ? "فتح الإعدادات" : "تفعيل الإشعارات") {
+                     message: "يتطلّب التطبيق تفعيل الإشعارات لتصلك التحديثات والتنبيهات المهمة",
+                     button: notifDenied ? "فتح الإعدادات" : (busy ? "جاري التفعيل…" : "تفعيل الإشعارات")) {
             if notifDenied {
                 if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
             } else {
@@ -125,9 +60,13 @@ struct ActivationView: View {
         }
     }
 
-    private var receivedScreen: some View {
-        statusScreen(icon: "paperplane", accent: Theme.mint, title: "تم استلام طلبك",
-                     message: "لحظات بيوصلك إشعار عند تفعيل حسابك.", button: "إغلاق") { exit(0) }
+    /// التفعيل التلقائي مقفل من اللوحة: ينتظر موافقة صاحب التطبيق، والشاشة تتحدّث لحالها
+    private var waitingScreen: some View {
+        statusScreen(icon: "hourglass", accent: Theme.mint, title: "بانتظار التفعيل",
+                     message: nil, button: busy ? "جاري التحقق…" : "تحقق الآن") {
+            busy = true
+            Task { await activation.recheck(); busy = false }
+        }
     }
 
     private var suspendedScreen: some View {
@@ -141,8 +80,7 @@ struct ActivationView: View {
     private var deletedScreen: some View {
         statusScreen(icon: "nosign", accent: Theme.red, title: "تم إيقاف حسابك",
                      message: nil, button: "إرسال طلب جديد") {
-            name = ""; error = ""; notifDenied = false
-            step = .name
+            error = ""; notifDenied = false
             activation.startNewRequest()
         }
     }
@@ -186,32 +124,11 @@ struct ActivationView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 errorText
-                // رقمك (ABF001): يطابقه صاحب التطبيق مع طلبك في اللوحة
-                if activation.stage != .onboarding, !activation.userCode.isEmpty {
-                    userCodeBadge
-                }
             }
             .padding(.horizontal, 24)
             Spacer(minLength: 16)
             bottomButton(button, busy: busy, action: action)
         }
-    }
-
-    private var userCodeBadge: some View {
-        VStack(spacing: 4) {
-            Text("رقمك")
-                .font(Theme.sans(13, .bold))
-                .foregroundStyle(Theme.muted)
-            Text(activation.userCode)
-                .font(Theme.display(34))
-                .foregroundStyle(Theme.mint)
-                .environment(\.layoutDirection, .leftToRight)
-        }
-        .padding(.horizontal, 26).padding(.vertical, 10)
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.mint.opacity(0.10)))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Theme.mint.opacity(0.35), lineWidth: 1))
-        .padding(.top, 6)
-        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder
@@ -252,7 +169,7 @@ struct ActivationView: View {
                 if !ok { notifDenied = true; busy = false; return }
             }
             do {
-                try await activation.submitRequest(email: name)
+                try await activation.submitRequest()
                 // أعد تسجيل التوكن الآن بعد أن صار للطلب معرّف، فيُربط التوكن بالصديق
                 _ = await PushManager.shared.isAuthorized()
             } catch {
