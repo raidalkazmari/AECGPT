@@ -131,8 +131,6 @@ body { background: var(--bg); }
 .dscore span { font-size: 20px; font-weight: 700; color: var(--text-2); }
 .dbars2 { display: flex; gap: 6px; }
 .dbars2 i { height: 24px; border-radius: 7px; transition: flex .6s; }
-#dh-ok { background: #F6DFC3; } #dh-bad { background: #C9C1FA; }
-:root[data-theme="light"] #dh-ok { background: #F2C99E; } :root[data-theme="light"] #dh-bad { background: #B7ACF6; }
 .dtf { flex: 1; cursor: pointer; }
 .dmini { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 14px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--field-line); margin-top: 10px; }
 .dsw { width: 56px; height: 56px; border-radius: 12px; display: grid; place-items: center; flex: none; font-weight: 900; font-size: 18px; color: #fff; }
@@ -232,3 +230,51 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px
 .u-name { display: none; font-size: 18px; font-weight: 800; }
 @media (max-width: 900px) { .u-name { display: block; } .u-id { flex-wrap: wrap; } }
 @media (max-width: 760px) { .dchart .gt { font-size: 21px; } }
+
+/* ============ ملاحظات اللوحة ============ */
+/* الحواف: الصفحة كلها بلون الخلفية */
+html { background: var(--bg); color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }
+html, body { min-height: 100%; margin: 0; }
+/* عين المتصفح المكررة في Edge */
+input::-ms-reveal, input::-ms-clear { display: none; }
+input[type="password"]::-webkit-credentials-auto-fill-button { margin-inline-start: 4px; }
+
+/* خانات رمز التحقق */
+.otp { display: flex; flex-direction: column; gap: 10px; }
+.otp > label { font-size: 13px; color: var(--muted); text-align: center; }
+.otp-row { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; direction: ltr; }
+.otp-row i { font-style: normal; height: 56px; border-radius: 14px; background: var(--field); border: 1px solid var(--field-line);
+  display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 800; line-height: 1; color: var(--text);
+  font-variant-numeric: tabular-nums; transition: border-color .15s, box-shadow .15s; }
+.otp-row i.full { border-color: rgba(var(--vi-rgb), .45); }
+.otp-row i.cur { border-color: var(--vi); box-shadow: 0 0 0 3px rgba(var(--vi-rgb), .18); }
+.otp-row i.cur:empty::after { content: ""; width: 2px; height: 22px; background: var(--vi); border-radius: 2px; animation: otpBlink 1s steps(1) infinite; }
+@keyframes otpBlink { 50% { opacity: 0; } }
+.otp-row input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; background: transparent;
+  color: transparent; caret-color: transparent; font-size: 16px; letter-spacing: 0; cursor: text; }
+.otp-row.bad i { border-color: var(--red); color: var(--red); box-shadow: 0 0 0 3px rgba(var(--red-rgb), .14); }
+.otp-row.bad { animation: otpShake .42s; }
+@keyframes otpShake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+@media (max-width: 380px) { .otp-row { gap: 6px; } .otp-row i { height: 50px; font-size: 20px; } }
+
+/* زر الإعدادات بالجوال منوّر وهو مفتوح */
+.sf.sq.mob.on { color: var(--vi); background: rgba(var(--vi-rgb), .14); box-shadow: inset 0 0 0 1px rgba(var(--vi-rgb), .38); }
+
+/* أزرار شريط الأدوات */
+.tb-btn { height: 40px; padding: 0 14px; border-radius: 12px; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.tb-btn .ico { width: 17px; height: 17px; }
+#v-users .toolbar .tb-btn { margin-inline-start: auto; align-self: stretch; height: auto; min-height: 44px; padding: 0 16px; }
+.tb-btn.danger { color: var(--red); }
+.tb-btn.danger:hover { background: rgba(var(--red-rgb), .1); }
+.tb-btn:disabled { opacity: .4; pointer-events: none; }
+.log-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; }
+#log-count { font-size: 13px; color: var(--muted); }
+.log-empty { text-align: center; padding: 28px 0; }
+@media (max-width: 640px) { #v-users .toolbar .tb-btn { margin-inline-start: 0; width: 100%; justify-content: center; } }
+
+/* شريط صحة الأجهزة */
+.dbars2 i#dh-ok { background: var(--mint); }
+.dbars2 i#dh-bad { background: var(--red); }
+.dbars2[data-lv="mid"] i#dh-ok { background: var(--or); }
+.dbars2[data-lv="none"] i#dh-ok { background: var(--soft); }

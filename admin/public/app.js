@@ -179,15 +179,17 @@ async function doLogin() {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       if (data.need2fa) {
-        $("login-2fa").classList.remove("hidden");
-        $("login-2fa").focus();
+        $("otp").classList.remove("hidden");
+        if (code) { window.otpError && window.otpError(); $("login-err").textContent = data.error || "رمز التحقق غير صحيح"; }
+        else $("login-2fa").focus();
+        return;
       }
       $("login-err").textContent = data.error || "خطأ في الدخول";
       return;
     }
     TOKEN = data.token; localStorage.setItem("abofahad_token", TOKEN);
-    $("login-pw").value = ""; $("login-2fa").value = "";
-    $("login-2fa").classList.add("hidden");
+    $("login-pw").value = ""; $("login-2fa").value = ""; window.otpPaint && window.otpPaint();
+    $("otp").classList.add("hidden");
     showApp();
   } catch (e) { $("login-err").textContent = "تعذّر الوصول للخادم"; }
 }
@@ -583,6 +585,7 @@ const LOG_KIND = {
   tf_resend: ["send", "", (n) => "أعدت إرسال دعوة " + n],
   tf_pause: ["pause", "gold", (n) => "أوقفت " + n + " في TestFlight"],
   tf_resume: ["play", "", (n) => "رجّعت " + n + " في TestFlight"],
+  log_clear: ["trash", "red", (n) => "مسحت السجل" + (+n ? " · " + n + " عملية" : "")],
 };
 function logWhen(ms) {
   const d = new Date(ms), now = new Date();

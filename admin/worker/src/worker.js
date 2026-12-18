@@ -517,6 +517,15 @@ async function api(request, env, url) {
     return json({ log: results });
   }
 
+  // مسح السجل: يمسح كل العمليات ويبقي سطر واحد يوثّق المسح
+  if (path === "/api/log" && request.method === "DELETE") {
+    if (!(await F.requireConfirm(env, helpers(), request))) return json({ error: "تأكيد Face ID مطلوب", needConfirm: true }, 403);
+    const n = (await env.DB.prepare("SELECT COUNT(*) AS n FROM audit_log").first() || {}).n || 0;
+    await env.DB.prepare("DELETE FROM audit_log").run();
+    await audit(env, "log_clear", String(n));
+    return json({ ok: true, cleared: n });
+  }
+
   // تغيير كلمة المرور: يطلّع كل الأجهزة (سر جلسات جديد) ويرجع جلسة جديدة لهذا الجهاز
   if (path === "/api/password" && request.method === "POST") {
     if (!(await F.requireConfirm(env, helpers(), request))) return json({ error: "تأكيد Face ID مطلوب", needConfirm: true }, 403);

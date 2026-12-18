@@ -68,15 +68,16 @@
     if (rest) rows.push(["أقدم", rest, GR]);
     const total = act.length || 1;
     $("dver-latest").textContent = latest ? "v" + latest : "—";
-    $("dver-n").textContent = latest ? `${count[latest]} ${count[latest] === 1 ? "جهاز" : "أجهزة"}` : "";
     $("dver-list").innerHTML = rows.map(([n, c, col]) => `<div><i style="background:${col}"></i><p><bdi>${esc(n)}</bdi><small>${c} ${c === 1 ? "جهاز" : "أجهزة"}</small></p>
       <span class="dpct" style="background:${col}24;color:${col}">${Math.round(c / total * 100)}%</span></div>`).join("") || `<div class="dsm">ما فيه أجهزة مفعّلة</div>`;
     const S = 190, c = S / 2, radii = [80, 61, 42];
     let h = `<svg width="${S}" height="${S}" viewBox="0 0 ${S} ${S}">`;
     radii.forEach((r, i) => {
-      const row = rows[i], len = 2 * Math.PI * r, frac = row ? Math.max(.06, row[1] / total) * .78 : 0;
+      const row = rows[i], len = 2 * Math.PI * r, frac = row ? Math.max(.03, row[1] / total) * .999 : 0;
       h += `<circle cx="${c}" cy="${c}" r="${r}" class="dtrack" fill="none" stroke-width="12"/>`;
-      if (row) h += `<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${row[2]}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${len * frac} ${len}" transform="rotate(135 ${c} ${c})"><animate attributeName="stroke-dasharray" from="0 ${len}" to="${len * frac} ${len}" dur=".9s" fill="freeze"/></circle>`;
+      // الطرف الدائري يزيد القوس نص سماكته من كل جهة، فنطرحها عشان الرسم يطابق النسبة
+      const full = frac >= .99, d = full ? len : Math.max(.01, len * frac - 12);
+      if (row) h += `<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${row[2]}" stroke-width="12" stroke-linecap="${full ? "butt" : "round"}" stroke-dasharray="${d} ${len}" transform="rotate(-90 ${c} ${c})"${full ? "" : ` stroke-dashoffset="-6"`}><animate attributeName="stroke-dasharray" from="0 ${len}" to="${d} ${len}" dur=".9s" fill="freeze"/></circle>`;
     });
     $("ddonut").innerHTML = h + "</svg>";
   }
@@ -88,6 +89,7 @@
     $("dh-pct").textContent = act.length ? pct + "%" : "";
     $("dh-word").textContent = !act.length ? "—" : pct >= 90 ? "ممتاز" : pct >= 70 ? "جيد" : "يحتاج متابعة";
     $("dh-ok").style.flex = ok || (act.length ? 0 : 1); $("dh-bad").style.flex = bad;
+    $("dh-ok").parentElement.dataset.lv = !act.length ? "none" : pct >= 90 ? "good" : pct >= 70 ? "mid" : "low";
   }
 
   // ---------------------------------------------------------------- آخر المستخدمين
