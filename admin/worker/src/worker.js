@@ -305,7 +305,10 @@ async function api(request, env, url) {
       await env.DB.prepare("UPDATE licenses SET name=COALESCE(NULLIF(?,''),name), version=COALESCE(NULLIF(?,''),version) WHERE id=?")
         .bind(name, version, existing.id).run();
       let st = existing.status;
-      if (email && st === "pending") { const m = await F.matchInvite(env, helpers(), existing.id, email); if (m && m.activated) st = "active"; }
+      if (st === "pending") {
+        const m = email ? await F.matchInvite(env, helpers(), existing.id, email) : await F.matchDevice(env, helpers(), existing.id, device);
+        if (m && m.activated) st = "active";
+      }
       return json({ ok: true, id: existing.id, status: st, code: await F.userCode(env, existing.id) }, 200, cors);
     }
     // ٣ طلبات جديدة بالساعة من نفس الشبكة كحد أقصى
@@ -320,17 +323,19 @@ async function api(request, env, url) {
       "INSERT INTO licenses(id,name,device,watermark,note,status,issued_at,last_seen,last_ip,checks,version) VALUES(?,?,?,?,?,?,?,?,?,?,?)"
     ).bind(id, name, device, watermark, "", "pending", now, now, request.headers.get("cf-connecting-ip") || "", 0, version).run();
     const code = await F.userCode(env, id);
-    // إيميل لدعوة وافقت عليها ← تفعيل تلقائي
-    const m = email ? await F.matchInvite(env, helpers(), id, email) : null;
+    // النسخ القديمة: إيميل لدعوة وافقت عليها ← تفعيل تلقائي
+    // النسخ الجديدة بدون إيميل: نربطه بالدعوة اللي وافقت عليها وما انربطت (TestFlight هو الحماية)
+    const m = email ? await F.matchInvite(env, helpers(), id, email) : await F.matchDevice(env, helpers(), id, device);
     // إشعار المالك (على جهازه المحدّد في اللوحة)
     const notifyId = await meta(env, "notify_license");
     if (notifyId && Push.pushConfigured(env)) {
       const who = (m && m.name) || name || "شخص";
       await sendToLicense(env, notifyId, m && m.activated
-        ? { title: "تفعيل تلقائي", body: `تفعّل ${who} ${code}` }
+        ? { title: "انضم مستخدم", body: `انضم ${who} ${code}` }
         : { title: "طلب تفعيل جديد", body: `يوجد طلب تفعيل من ${who} بانتظار الموافقة` });
     }
-    return json({ ok: true, id, status: m && m.activated ? "active" : "pending", code, name: (m && m.name) || name }, 200, cors);
+    const finalName = (await env.DB.prepare("SELECT name FROM licenses WHERE id=?").bind(id).first() || {}).name || name;
+    return json({ ok: true, id, status: m && m.activated ? "active" : "pending", code, name: finalName }, 200, cors);
   }
 
   // فحص من التطبيق: ما حالة الحساب الآن؟ (مفتاح الإيقاف + التفعيل التلقائي بعد الموافقة)
@@ -573,9 +578,10 @@ async function api(request, env, url) {
 
   // موافقة على طلب تفعيل: تفعيل الحساب + إرسال إشعار الترحيب
   if (path === "/api/approve" && request.method === "POST") {
-    const lic = await env.DB.prepare("SELECT id,name,status FROM licenses WHERE id=?").bind(body.id || "").first();
+    const lic = await env.DB.prepare("SELECT id,name,status,device FROM licenses WHERE id=?").bind(body.id || "").first();
     if (!lic) return json({ error: "غير موجود" }, 404);
     const now = Date.now();
+    if (lic.device) await env.DB.prepare("DELETE FROM blocked_devices WHERE device=?").bind(lic.device).run();
     // المدة: أيام (0 أو فاضي = دائم)
     const days = Math.max(0, parseInt(body.days, 10) || 0);
     await env.DB.prepare("UPDATE licenses SET status='active', expired=0, warned_at=NULL, activated_at=COALESCE(activated_at, ?), expires_at=? WHERE id=?")

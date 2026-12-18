@@ -40,6 +40,7 @@ export async function ensureExtraSchema(env) {
     "CREATE TABLE IF NOT EXISTS passkeys (id TEXT PRIMARY KEY, public_jwk TEXT, sign_count INTEGER, name TEXT, created_at INTEGER)",
     "CREATE TABLE IF NOT EXISTS daily_active (day TEXT, license_id TEXT, PRIMARY KEY(day, license_id))",
     "CREATE TABLE IF NOT EXISTS invite_requests (id TEXT PRIMARY KEY, name TEXT, email TEXT UNIQUE, ip TEXT, status TEXT, created_at INTEGER, decided_at INTEGER, license_id TEXT)",
+    "CREATE TABLE IF NOT EXISTS blocked_devices (device TEXT PRIMARY KEY, ts INTEGER)",
     "CREATE TABLE IF NOT EXISTS tf_invites (email TEXT PRIMARY KEY, first TEXT, last TEXT, license_id TEXT, invite_id TEXT, user_id TEXT, tester_id TEXT, state TEXT, updated_at INTEGER)",
   ];
   for (const s of stmts) await env.DB.prepare(s).run();
@@ -306,11 +307,13 @@ export async function scheduled(env, h) {
 }
 
 export async function purgeDeleted(env, h) {
-  const { results } = await env.DB.prepare("SELECT id,email FROM licenses WHERE deleted_at IS NOT NULL AND deleted_at<?")
+  const { results } = await env.DB.prepare("SELECT id,email,device FROM licenses WHERE deleted_at IS NOT NULL AND deleted_at<?")
     .bind(Date.now() - 20000).all();
   for (const l of results) {
     const tokens = await h.tokensFor(env, l.id);
     await env.DB.prepare("DELETE FROM licenses WHERE id=?").bind(l.id).run();
+    // جهاز حذفته أو رفضته: ما يتفعّل تلقائياً مرة ثانية، طلبه الجديد ينتظر موافقتك
+    if (l.device) await env.DB.prepare("INSERT INTO blocked_devices(device,ts) VALUES(?,?) ON CONFLICT(device) DO UPDATE SET ts=excluded.ts").bind(l.device, Date.now()).run();
     await env.DB.prepare("DELETE FROM support_cmds WHERE license_id=?").bind(l.id).run();
     await h.dropTokens(env, tokens);
     if (l.email && tfConfigured(env)) {
@@ -1161,22 +1164,69 @@ export async function inviteRequest(env, h, request, body) {
   return json({ ok: true, status: "pending" });
 }
 
+// بدون إيميل: TestFlight نفسه هو الحماية (ما يثبّت التطبيق إلا اللي وافقت عليه)
+// نربط الجوال بالدعوة الوحيدة اللي وافقت عليها وما انربطت، ونفعّله إذا التفعيل التلقائي شغّال
+export async function unlinkedInvites(env) {
+  const { results: a } = await env.DB.prepare(
+    "SELECT i.email, i.name, i.first, i.last, i.decided_at AS ts, 'site' AS src FROM invite_requests i " +
+    "WHERE i.status='approved' AND (i.license_id IS NULL OR i.license_id='') AND NOT EXISTS (SELECT 1 FROM licenses l WHERE l.email=i.email AND l.deleted_at IS NULL)"
+  ).all();
+  const { results: b } = await env.DB.prepare(
+    "SELECT t.email, TRIM(COALESCE(t.first,'') || ' ' || COALESCE(t.last,'')) AS name, t.first, t.last, t.updated_at AS ts, 'tf' AS src FROM tf_invites t " +
+    "WHERE (t.license_id IS NULL OR t.license_id='') AND t.remove_error IS NULL AND NOT EXISTS (SELECT 1 FROM licenses l WHERE l.email=t.email AND l.deleted_at IS NULL)"
+  ).all();
+  const seen = new Set(), out = [];
+  for (const r of [...a, ...b]) { if (!r.email || seen.has(r.email)) continue; seen.add(r.email); out.push(r); }
+  out.sort((x, y) => (y.ts || 0) - (x.ts || 0));
+  return out;
+}
+export async function matchDevice(env, h, licId, device) {
+  const blocked = device ? await env.DB.prepare("SELECT device FROM blocked_devices WHERE device=?").bind(device).first() : null;
+  const cands = await unlinkedInvites(env);
+  if (cands.length === 1) {
+    const m = await matchInvite(env, h, licId, cands[0].email, !!blocked);
+    if (m) return { ...m, linked: true };
+  }
+  const settings = await getSettings(env, h.meta);
+  await env.DB.prepare("UPDATE licenses SET name=? WHERE id=? AND (name IS NULL OR name='')").bind("مستخدم جديد", licId).run();
+  if (!settings.autoActivate || blocked) return { matched: false, name: "مستخدم جديد", activated: false };
+  const now = Date.now(), days = settings.autoDays || 0;
+  await env.DB.prepare("UPDATE licenses SET status='active', activated_at=COALESCE(activated_at,?), expires_at=?, expired=0, warned_at=NULL WHERE id=?")
+    .bind(now, days ? now + days * DAY : null, licId).run();
+  await h.audit(env, "auto_activate", "مستخدم جديد");
+  return { matched: false, name: "مستخدم جديد", activated: true };
+}
+// ربط يدوي من صفحة المستخدم: تختار الدعوة، ينحط الاسم والإيميل
+export async function linkInvite(env, h, licId, email) {
+  email = String(email || "").trim().toLowerCase();
+  const inv = await env.DB.prepare("SELECT name FROM invite_requests WHERE email=?").bind(email).first();
+  const tf = await env.DB.prepare("SELECT first,last FROM tf_invites WHERE email=?").bind(email).first();
+  if (!inv && !tf) throw new Error("ما لقيت الدعوة");
+  const name = (inv && inv.name) || [tf.first, tf.last].filter(Boolean).join(" ");
+  await env.DB.prepare("UPDATE licenses SET email=NULL WHERE email=? AND id<>?").bind(email, licId).run();
+  await env.DB.prepare("UPDATE licenses SET email=?, name=COALESCE(NULLIF(?,''),name) WHERE id=?").bind(email, name, licId).run();
+  await env.DB.prepare("UPDATE invite_requests SET license_id=? WHERE email=?").bind(licId, email).run();
+  await env.DB.prepare("UPDATE tf_invites SET license_id=? WHERE email=?").bind(licId, email).run();
+  await h.audit(env, "link_invite", name || email);
+  return { name };
+}
+
 // تفعيل بالإيميل: إذا الإيميل لدعوة وافقت عليها ← يتفعّل تلقائياً
-export async function matchInvite(env, h, licId, email) {
+export async function matchInvite(env, h, licId, email, noAuto) {
   email = String(email || "").trim().toLowerCase();
   if (!EMAIL_RE.test(email)) return null;
   await env.DB.prepare("UPDATE licenses SET email=? WHERE id=?").bind(email, licId).run();
   const inv = await env.DB.prepare("SELECT * FROM invite_requests WHERE email=? AND status='approved'").bind(email).first();
-  const tf = await env.DB.prepare("SELECT first FROM tf_invites WHERE email=?").bind(email).first();
+  const tf = await env.DB.prepare("SELECT first,last FROM tf_invites WHERE email=?").bind(email).first();
   if (!inv && !tf) return null;
-  const name = (inv && inv.name) || (tf && tf.first) || "";
+  const name = (inv && inv.name) || (tf && [tf.first, tf.last].filter(Boolean).join(" ")) || "";
   if (name) await env.DB.prepare("UPDATE licenses SET name=? WHERE id=?").bind(name, licId).run();
   if (inv) await env.DB.prepare("UPDATE invite_requests SET license_id=? WHERE id=?").bind(licId, inv.id).run();
   await env.DB.prepare("UPDATE tf_invites SET license_id=? WHERE email=? AND license_id IS NULL").bind(licId, email).run();
   const settings = await getSettings(env, h.meta);
   // نفس الإيميل مفعّل على جهاز ثاني ← قرارك أنت
   const other = await env.DB.prepare("SELECT id FROM licenses WHERE email=? AND id<>? AND status='active' AND deleted_at IS NULL").bind(email, licId).first();
-  if (!settings.autoActivate || other) return { matched: true, name, activated: false };
+  if (!settings.autoActivate || other || noAuto) return { matched: true, name, activated: false };
   const now = Date.now(), days = settings.autoDays || 0;
   await env.DB.prepare("UPDATE licenses SET status='active', activated_at=COALESCE(activated_at,?), expires_at=?, expired=0, warned_at=NULL WHERE id=?")
     .bind(now, days ? now + days * DAY : null, licId).run();
@@ -1186,6 +1236,18 @@ export async function matchInvite(env, h, licId, email) {
 
 export async function ownerInvites(env, h, request, url, body) {
   const path = url.pathname, M = request.method;
+  if (path === "/api/invites/unlinked" && M === "GET") return json({ invites: await unlinkedInvites(env) });
+  if (path === "/api/invites/all" && M === "GET") {
+    const { results: a } = await env.DB.prepare("SELECT email,name,license_id FROM invite_requests WHERE status='approved'").all();
+    const { results: b } = await env.DB.prepare("SELECT email, TRIM(COALESCE(first,'') || ' ' || COALESCE(last,'')) AS name, license_id FROM tf_invites").all();
+    const seen = new Set(), out = [];
+    for (const r of [...a, ...b]) { if (!r.email || seen.has(r.email)) continue; seen.add(r.email); out.push(r); }
+    return json({ invites: out });
+  }
+  if (path === "/api/link-invite" && M === "POST") {
+    try { return json({ ok: true, ...(await linkInvite(env, h, String(body.id || ""), body.email)) }); }
+    catch (e) { return json({ error: e.message }, 400); }
+  }
   if (path === "/api/invites" && M === "GET") {
     const { results } = await env.DB.prepare("SELECT id,name,first,last,email,status,created_at,decided_at,license_id FROM invite_requests ORDER BY created_at DESC LIMIT 200").all();
     return json({ invites: results });

@@ -59,17 +59,19 @@ struct IntroView: View {
                     .foregroundStyle(Theme.gold)
             }
 
-            Text("سجّل دخولك هنا أولاً ليعمل التطبيق على الساعة")
+            Text("سجّل دخولك إلى ChatGPT هنا أولاً ليعمل التطبيق على الساعة")
                 .font(Theme.sans(15.5, .bold))
                 .foregroundStyle(Theme.text)
                 .multilineTextAlignment(.center)
                 .lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 12)
-            Text("بعدها يمكنك استخدام ChatGPT الأصلي")
+            Text("بعد ذلك يمكنك الاستمرار في استخدام تطبيق ChatGPT الأصلي")
                 .font(Theme.sans(15.5, .bold))
                 .foregroundStyle(Theme.text)
                 .multilineTextAlignment(.center)
+                .lineSpacing(3)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 6)
 
             Rectangle()
@@ -78,7 +80,7 @@ struct IntroView: View {
                 .padding(.top, 12)
 
             // سطر واحد: يصغر الخط شوي لو ضاق العرض
-            Text("لا تحذف AboFahad فهو الذي ينقل المحادثات إلى الساعة")
+            Text("لا تحذف تطبيق AboFahad فهو الذي ينقل المحادثات إلى الساعة")
                 .font(Theme.sans(13.5, .bold))
                 .foregroundStyle(Color(hex: 0xC7AE83))
                 .lineLimit(1)

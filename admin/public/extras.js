@@ -554,7 +554,7 @@
   function openAuto() {
     const st = X.settings || {};
     modal(`<div class="modal-head">${tile("check", "", "sm")}<h3>التفعيل التلقائي</h3></div>
-      <label class="switch-row"><span>من وافقت على دعوته من الموقع يتفعّل تلقائياً</span><input type="checkbox" id="a-on" ${st.autoActivate === false ? "" : "checked"}><i></i></label>
+      <label class="switch-row"><span>كل جوال جديد يثبّت التطبيق يتفعّل تلقائياً</span><input type="checkbox" id="a-on" ${st.autoActivate === false ? "" : "checked"}><i></i></label>
       <div class="field center"><label>المدة</label>${durationPicker(st.autoDays || 0)}</div>
       <div class="modal-actions"><button class="btn btn-primary" id="a-save">حفظ</button>${back}</div>`, "التفعيل التلقائي");
     const days = bindSeg("dur");

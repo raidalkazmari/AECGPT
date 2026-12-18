@@ -172,24 +172,28 @@ final class RemoteControl: ObservableObject {
 // MARK: - شاشة «يرجى تحديث التطبيق»
 
 struct ForceUpdateView: View {
+    /// نفس تنسيق شاشات الحالة: الشعار فوق، المدارات حول الأيقونة، العنوان، والزر تحت
     var body: some View {
         ZStack {
             Theme.bg.ignoresSafeArea()
             ContourBackground().ignoresSafeArea()
-            VStack(spacing: 18) {
-                Spacer()
-                OrbitView(size: 230, accent: Theme.gold) {
-                    Image("BrandLogo")
-                        .resizable().scaledToFill()
-                        .frame(width: 104, height: 104)
-                        .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+            VStack(spacing: 0) {
+                BrandHeader().padding(.top, 8)
+                OrbitView(size: 320, accent: Theme.gold) {
+                    IconTile(systemName: "arrow.down.circle", accent: Theme.gold, size: 96)
                 }
-                Text("يرجى تحديث التطبيق من TestFlight")
-                    .font(Theme.display(26))
+                .frame(height: 320 / 2 + 96 / 2, alignment: .top)
+                .padding(.top, 44)
+                .zIndex(-1)
+                Spacer(minLength: 16)
+                Text("يرجى تحديث التطبيق")
+                    .font(Theme.display(38))
                     .foregroundStyle(Theme.text)
                     .multilineTextAlignment(.center)
-                    .padding(.horizontal, 28)
-                Spacer()
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.7)
+                    .padding(.horizontal, 24)
+                Spacer(minLength: 16)
                 Button {
                     if let url = URL(string: "itms-beta://") { UIApplication.shared.open(url) }
                 } label: {
@@ -197,9 +201,12 @@ struct ForceUpdateView: View {
                 }
                 .buttonStyle(PrimaryButtonStyle())
                 .padding(.horizontal, 24)
-                .padding(.bottom, 30)
+                .padding(.bottom, 6)
             }
+            .frame(maxWidth: 460)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .preferredColorScheme(.dark)
         .environment(\.layoutDirection, .rightToLeft)
     }
 }
