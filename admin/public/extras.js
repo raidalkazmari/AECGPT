@@ -489,44 +489,67 @@
   };
 
   // ---------------------------------------------------------------- الإعدادات
-  window.openSettings = async (focus) => {
+  // الإعدادات صفحة: القائمة يمين، والقسم المفتوح جنبها (في الجوال يفتح مكان القائمة)
+  window.openSettings = (focus) => {
+    const h = "#settings" + (focus ? "/" + focus : "");
+    if (location.hash === h && window.renderSettings) window.renderSettings(focus || "");
+    else location.hash = h.slice(1);
+  };
+  let SET_CUR = "";
+  const SECTIONS = {
+    quiet: () => openQuiet(), update: () => openUpdate(), groups: () => openGroups(), rules: () => openRules(),
+    backup: () => openBackup(), face: () => openFace(), name: () => openName(), auto: () => openAuto(),
+    sec: () => openSecurity(), key: () => openKey(),
+  };
+  window.renderSettings = async (focus) => {
     try { X = await api("/extras"); } catch {}
     const s = X.settings || {};
     const q = s.quiet || {};
-    const opt = (id, ic, title, sub) => `<button class="sec-opt" id="${id}"><div class="tile xs">${icon(ic)}</div>
+    const opt = (k, ic, title, sub) => `<button class="sec-opt" data-s="${k}"><div class="tile xs">${icon(ic)}</div>
       <div class="sec-opt-text"><div class="sec-opt-title">${title}</div>${sub ? `<div class="sec-opt-sub">${sub}</div>` : ""}</div>${icon("chev", "chev")}</button>`;
-    modal(`<div class="modal-head">${tile("gear", "", "sm")}<h3>الإعدادات</h3></div>
-      <div class="sec-opts">
-        ${opt("so-quiet", "moonq", "أوقات الهدوء", q.on ? `مفعّل ${q.start} إلى ${q.end}` : "غير مفعّل")}
-        ${opt("so-update", "rocket", "التحديث", (s.minVersion ? "أقل إصدار " + s.minVersion : "بدون إجبار") + (s.whatsNew && s.whatsNew.text ? " · ما الجديد " + s.whatsNew.version : ""))}
-        ${opt("so-groups", "group", "المجموعات", (X.groups || []).length + " مجموعة")}
-        ${opt("so-rules", "rule", "القواعد التلقائية", "")}
-        ${opt("so-backup", "box", "النسخة الاحتياطية", "")}
-        ${opt("so-face", "face", "الدخول بـ Face ID", X.passkeys ? "مسجّل ✓" : "غير مسجّل")}
-        ${opt("so-name", "users", "اسمك", s.ownerName || "")}
-        ${opt("so-auto", "check", "التفعيل التلقائي", s.autoActivate === false ? "مقفل" : "مفعّل · " + (s.autoDays ? s.autoDays + " يوم" : "دائم"))}
-        ${opt("so-sec", "shield", "الأمان", "")}
-        ${opt("so-key", "key", "المفتاح العام", "")}
-      </div>
-      <div class="modal-actions one"><button class="btn btn-soft" onclick="closeModal()">إغلاق</button></div>`, "الإعدادات");
-    $("so-quiet").onclick = openQuiet; $("so-update").onclick = openUpdate; $("so-groups").onclick = openGroups;
-    $("so-rules").onclick = openRules; $("so-backup").onclick = openBackup; $("so-face").onclick = openFace;
-    $("so-auto").onclick = openAuto;
-    $("so-name").onclick = () => {
-      modal(`<div class="modal-head">${tile("users", "", "sm")}<h3>اسمك</h3></div>
-        <div class="field center"><input id="o-name" class="input center" value="${esc((X.settings || {}).ownerName || "")}" placeholder="رائد"></div>
-        <div class="modal-actions"><button class="btn btn-primary" id="o-save">حفظ</button>${back}</div>`, "اسمك");
-      $("o-save").onclick = async () => {
-        try { await api("/settings", "POST", { ownerName: $("o-name").value }); X = await api("/extras"); toast("حُفظ ✓"); if (window.refreshTitle) refreshTitle(); openSettings(); }
-        catch (e) { toast(e.message, "bad"); }
-      };
-    };
-    $("so-sec").onclick = () => { closeModal(); openSecurity(); };
-    $("so-key").onclick = () => { closeModal(); showPubkey(); };
-    if (focus === "quiet") openQuiet();
-    if (focus === "groups") openGroups();
+    $("set-list").innerHTML = `<div class="sec-opts">
+        ${opt("name", "users", "اسمك", s.ownerName || "")}
+        ${opt("auto", "check", "التفعيل التلقائي", s.autoActivate === false ? "مقفل" : "مفعّل · " + (s.autoDays ? s.autoDays + " يوم" : "دائم"))}
+        ${opt("quiet", "moonq", "أوقات الهدوء", q.on ? `مفعّل ${q.start} إلى ${q.end}` : "غير مفعّل")}
+        ${opt("update", "rocket", "التحديث", (s.minVersion ? "أقل إصدار " + s.minVersion : "بدون إجبار") + (s.whatsNew && s.whatsNew.text ? " · ما الجديد " + s.whatsNew.version : ""))}
+        ${opt("groups", "group", "المجموعات", (X.groups || []).length + " مجموعة")}
+        ${opt("rules", "rule", "القواعد التلقائية", "")}
+        ${opt("face", "face", "الدخول بـ Face ID", X.passkeys ? "مسجّل ✓" : "غير مسجّل")}
+        ${opt("sec", "shield", "الأمان", "")}
+        ${opt("backup", "box", "النسخة الاحتياطية", "")}
+        ${opt("key", "key", "المفتاح العام", "")}
+      </div>`;
+    document.querySelectorAll("#set-list .sec-opt").forEach((b) => b.onclick = () => openSection(b.dataset.s));
+    const wide = matchMedia("(min-width: 1001px)").matches;
+    const k = focus || (wide ? (SET_CUR || "name") : "");
+    if (k && SECTIONS[k]) openSection(k);
+    else { SET_CUR = ""; $("v-settings").classList.remove("detail"); $("set-pane").innerHTML = ""; markCur(); }
   };
-  const back = `<button class="btn btn-soft" onclick="openSettings()">رجوع</button>`;
+  function markCur() { document.querySelectorAll("#set-list .sec-opt").forEach((b) => b.classList.toggle("on", b.dataset.s === SET_CUR)); }
+  function openSection(k) {
+    SET_CUR = k; markCur();
+    SECTIONS[k]();
+  }
+  // رجوع داخل الصفحة: في الجوال يرجع للقائمة
+  window.settingsBack = () => { SET_CUR = ""; $("v-settings").classList.remove("detail"); $("set-pane").innerHTML = ""; markCur(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  async function openKey() {
+    let key = "";
+    try { key = (await api("/pubkey")).publicKey || ""; } catch { return toast("تعذّر جلب المفتاح", "bad"); }
+    modal(`<div class="modal-head">${tile("key", "", "sm")}<h3>المفتاح العام</h3></div>
+      <code class="key-val" id="k-val">${esc(key)}</code>
+      <div class="modal-actions"><button class="btn btn-primary" id="k-copy">${icon("copy") || ""}نسخ المفتاح</button>${back}</div>`, "المفتاح العام");
+    $("k-copy").onclick = () => copyText(key, "نُسخ المفتاح");
+  }
+  function openName() {
+    modal(`<div class="modal-head">${tile("users", "", "sm")}<h3>اسمك</h3></div>
+      <div class="field center"><input id="o-name" class="input center" value="${esc((X.settings || {}).ownerName || "")}" placeholder="رائد"></div>
+      <div class="modal-actions"><button class="btn btn-primary" id="o-save">حفظ</button>${back}</div>`, "اسمك");
+    $("o-save").onclick = async () => {
+      try { await api("/settings", "POST", { ownerName: $("o-name").value }); X = await api("/extras"); toast("حُفظ ✓"); if (window.refreshTitle) refreshTitle(); renderSettings("name"); }
+      catch (e) { toast(e.message, "bad"); }
+    };
+  }
+  const back = `<button class="btn btn-soft back-btn" onclick="settingsBack()">رجوع</button>`;
 
   function openAuto() {
     const st = X.settings || {};
@@ -536,7 +559,7 @@
       <div class="modal-actions"><button class="btn btn-primary" id="a-save">حفظ</button>${back}</div>`, "التفعيل التلقائي");
     const days = bindSeg("dur");
     $("a-save").onclick = async () => {
-      try { await api("/settings", "POST", { autoActivate: $("a-on").checked, autoDays: days() }); toast("حُفظ ✓"); openSettings(); }
+      try { await api("/settings", "POST", { autoActivate: $("a-on").checked, autoDays: days() }); toast("حُفظ ✓"); renderSettings(SET_CUR); }
       catch (e) { toast(e.message, "bad"); }
     };
   }
@@ -550,7 +573,7 @@
       </div>
       <div class="modal-actions"><button class="btn btn-primary" id="q-save">حفظ</button>${back}</div>`, "أوقات الهدوء");
     $("q-save").onclick = async () => {
-      try { await api("/settings", "POST", { quiet: { on: $("q-on").checked, start: $("q-start").value, end: $("q-end").value } }); toast("حُفظ ✓"); loadExtras(); openSettings(); }
+      try { await api("/settings", "POST", { quiet: { on: $("q-on").checked, start: $("q-start").value, end: $("q-end").value } }); toast("حُفظ ✓"); loadExtras(); renderSettings(SET_CUR); }
       catch (e) { toast(e.message, "bad"); }
     };
   }
@@ -564,7 +587,7 @@
       <div class="field center"><label for="u-text">ما الجديد: النص</label><textarea id="u-text" class="input" rows="4" placeholder="كل سطر ميزة">${esc(wn.text) || ""}</textarea></div>
       <div class="modal-actions"><button class="btn btn-primary" id="u-save">حفظ</button>${back}</div>`, "التحديث");
     $("u-save").onclick = async () => {
-      try { await api("/settings", "POST", { minVersion: $("u-min").value, whatsNew: { version: $("u-ver").value, text: $("u-text").value } }); toast("حُفظ ✓"); openSettings(); }
+      try { await api("/settings", "POST", { minVersion: $("u-min").value, whatsNew: { version: $("u-ver").value, text: $("u-text").value } }); toast("حُفظ ✓"); renderSettings(SET_CUR); }
       catch (e) { toast(e.message, "bad"); }
     };
   }

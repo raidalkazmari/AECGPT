@@ -4,83 +4,333 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>الخصوصية والشروط · AboFahad</title>
-<link rel="icon" href="favicon.png">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="description" content="سياسة الخصوصية وشروط الاستخدام لتطبيق AboFahad">
 <style>
-@font-face{font-family:"Thmanyah";src:url("fonts/thmanyah-sans-regular.woff2") format("woff2");font-weight:400 600}
+@font-face{font-family:"Thmanyah";src:url("fonts/thmanyah-sans-regular.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"Thmanyah";src:url("fonts/thmanyah-sans-medium.woff2") format("woff2");font-weight:500 600}
 @font-face{font-family:"Thmanyah";src:url("fonts/thmanyah-sans-bold.woff2") format("woff2");font-weight:700 800}
+@font-face{font-family:"Thmanyah";src:url("fonts/thmanyah-sans-black.woff2") format("woff2");font-weight:900}
 @font-face{font-family:"Thmanyah Serif";src:url("fonts/thmanyah-serif-black.woff2") format("woff2");font-weight:700 900}
-:root{color-scheme:dark;--bg:#07100F;--panel:#0A1413;--line:#1B2C2A;--text:#EEF5F2;--info:#A9BDB8;--muted:#93A8A3;--mint:#5FE0C0;--mrgb:95,224,192;--wm:none}
-@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#F3F8F6;--panel:#FFFFFF;--line:#DCE8E4;--text:#0B1F1B;--info:#3A544F;--muted:#5E7672;--mint:#0F9E7E;--mrgb:15,158,126;--wm:invert(1) brightness(.15)}}
+:root{color-scheme:dark;--bg:#07100F;--panel:#0B1615;--panel2:#0E1B19;--line:#1B2C2A;--text:#EEF5F2;--info:#B4C6C1;--muted:#8FA5A0;--mint:#5FE0C0;--mrgb:95,224,192;--gold:#E2B76E;--wm:none;--shadow:0 30px 80px rgba(0,0,0,.35)}
+:root[data-theme=light]{color-scheme:light;--bg:#F3F8F6;--panel:#FFFFFF;--panel2:#F4F9F7;--line:#DCE8E4;--text:#0B1F1B;--info:#3A544F;--muted:#5E7672;--mint:#0F9E7E;--mrgb:15,158,126;--gold:#A8741C;--wm:invert(1) brightness(.15);--shadow:0 30px 80px rgba(10,40,34,.08)}
 *{box-sizing:border-box;margin:0;padding:0;min-width:0}
-body{background:var(--bg);color:var(--text);font:17px/1.9 "Thmanyah",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-main{max-width:760px;margin:0 auto;padding:40px 20px 70px}
-.top{display:flex;flex-direction:column;align-items:center;gap:14px;margin-bottom:40px;text-align:center}
-.top a{display:flex;flex-direction:column;align-items:center;gap:14px;text-decoration:none}
-.top img.ic{width:84px;height:84px;border-radius:24px;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 20px 44px rgba(0,0,0,.35)}
-.top img.wm{height:18px;filter:var(--wm)}
-h1{font-family:"Thmanyah Serif","Thmanyah",serif;font-weight:900;font-size:clamp(32px,6vw,46px);line-height:1.3}
-.upd{color:var(--muted);font-size:14px;font-weight:700}
-section{padding:22px 24px;border-radius:24px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);margin-bottom:14px}
-h2{font-family:"Thmanyah Serif","Thmanyah",serif;font-weight:900;font-size:22px;line-height:1.4;margin-bottom:10px;color:var(--mint)}
-p,li{color:var(--info)}
-ul{padding-inline-start:22px;display:flex;flex-direction:column;gap:4px}
-b{color:var(--text)}
-a.mail{color:var(--mint);font-weight:700;direction:ltr;display:inline-block}
-footer{text-align:center;color:var(--muted);font-size:14px;margin-top:30px}
-footer a{color:var(--mint);font-weight:700;text-decoration:none}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{background:var(--bg);color:var(--text);font:16.5px/1.85 "Thmanyah",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 1}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(900px 500px at 85% -10%,rgba(var(--mrgb),.10),transparent 70%),radial-gradient(700px 420px at 0% 110%,rgba(var(--mrgb),.06),transparent 70%)}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{position:relative;max-width:1120px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+
+/* الشريط العلوي */
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 0}
+.brand{display:flex;align-items:center;gap:12px}
+.brand img.ic{width:40px;height:40px;border-radius:12px;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+.brand img.wm{height:14px;filter:var(--wm)}
+.tools{display:flex;gap:6px}
+.tb{height:42px;min-width:42px;padding:0 12px;border-radius:13px;display:flex;align-items:center;justify-content:center;color:var(--info);font-weight:800;font-size:14.5px;letter-spacing:.4px;box-shadow:inset 0 0 0 1px var(--line);background:var(--panel)}
+.tb:hover{color:var(--mint)}
+
+/* الرأس */
+.hero{padding:48px 0 40px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px}
+.kick{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 14px;border-radius:16px;background:rgba(var(--mrgb),.1);box-shadow:inset 0 0 0 1px rgba(var(--mrgb),.35);color:var(--mint);font-weight:800;font-size:13px}
+h1{font-family:"Thmanyah Serif","Thmanyah",serif;font-weight:900;font-size:clamp(34px,6vw,58px);line-height:1.2}
+[dir=ltr] h1{font-family:-apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-1px}
+.lead{max-width:640px;color:var(--info);font-size:17px}
+.meta{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;color:var(--muted);font-size:14px;font-weight:600}
+.meta>span{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:12px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
+.meta svg.i{width:16px;height:16px;color:var(--mint)}
+
+/* المحتوى */
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:28px;align-items:start;padding-bottom:40px}
+.toc{position:sticky;top:24px;padding:14px;border-radius:22px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
+.toc b{display:block;font-size:12.5px;color:var(--muted);font-weight:700;letter-spacing:.4px;padding:4px 10px 10px}
+.toc a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;color:var(--info);font-weight:600;font-size:14.5px;line-height:1.4}
+.toc a i{font-style:normal;flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:800;color:var(--muted);background:var(--panel2);box-shadow:inset 0 0 0 1px var(--line)}
+.toc a:hover{color:var(--text)}
+.toc a.on{color:var(--mint);background:rgba(var(--mrgb),.08)}
+.toc a.on i{color:var(--mint);box-shadow:inset 0 0 0 1px rgba(var(--mrgb),.45)}
+.doc{display:flex;flex-direction:column;gap:16px}
+.sec{padding:30px 32px;border-radius:26px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line),var(--shadow)}
+.sh{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.sh .n{flex:none;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-weight:900;font-size:15px;color:var(--mint);background:rgba(var(--mrgb),.1);box-shadow:inset 0 0 0 1px rgba(var(--mrgb),.38)}
+h2{font-size:22px;font-weight:800;line-height:1.35}
+.sec p{color:var(--info)}
+.sec p+p{margin-top:10px}
+h3{font-size:14px;font-weight:800;color:var(--muted);letter-spacing:.3px;margin:20px 0 10px}
+h3:first-of-type{margin-top:6px}
+.rows{display:flex;flex-direction:column;border-radius:18px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
+.rows div{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.4fr);gap:16px;padding:13px 18px;border-top:1px solid var(--line);background:var(--panel2)}
+.rows div:first-child{border-top:0}
+.rows b{font-weight:700;font-size:15px}
+.rows span{color:var(--info);font-size:15px}
+.list{list-style:none;display:flex;flex-direction:column;gap:10px}
+.list li{position:relative;padding-inline-start:22px;color:var(--info)}
+.list li::before{content:"";position:absolute;inset-inline-start:2px;top:.75em;width:8px;height:8px;border-radius:4px;background:var(--mint);box-shadow:0 0 8px rgba(var(--mrgb),.6)}
+.list li b{color:var(--text);font-weight:700}
+.never{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.never div{padding:18px;border-radius:18px;background:var(--panel2);box-shadow:inset 0 0 0 1px var(--line)}
+.never .x{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;color:var(--mint);background:rgba(var(--mrgb),.1);margin-bottom:10px}
+.never b{display:block;font-size:16px;margin-bottom:4px}
+.never span{color:var(--info);font-size:15px;line-height:1.7}
+.mailbox{display:flex;align-items:center;gap:14px;margin-top:14px;padding:16px 18px;border-radius:18px;background:rgba(var(--mrgb),.08);box-shadow:inset 0 0 0 1px rgba(var(--mrgb),.35)}
+.mailbox .x{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--mint);color:#04261F;flex:none}
+.mailbox small{display:block;color:var(--muted);font-size:13px;font-weight:600}
+.mailbox a{font-weight:800;font-size:17px;direction:ltr;display:inline-block}
+.mailbox a:hover{color:var(--mint)}
+footer{position:relative;border-top:1px solid var(--line);padding:28px 0 40px;text-align:center;color:var(--muted);font-size:14px;display:flex;flex-direction:column;gap:6px;align-items:center}
+footer a{color:var(--mint);font-weight:700}
+[data-l]{display:none}
+html[lang=ar] [data-l=ar],html[lang=en] [data-l=en]{display:revert}
+html[lang=ar] .doc[data-l=ar],html[lang=en] .doc[data-l=en],html[lang=ar] nav[data-l=ar],html[lang=en] nav[data-l=en]{display:flex}
+html[lang=ar] nav[data-l=ar],html[lang=en] nav[data-l=en]{flex-direction:column}
+@media (max-width:900px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  .toc{position:static}
+  html[lang=ar] nav[data-l=ar],html[lang=en] nav[data-l=en]{flex-direction:row;overflow-x:auto;gap:6px;scrollbar-width:none}
+  .toc{padding:8px}
+  .toc b{display:none}
+  .toc a{white-space:nowrap;flex:none}
+  .sec{padding:24px 20px}
+  .rows div{grid-template-columns:minmax(0,1fr);gap:2px}
+  .never{grid-template-columns:minmax(0,1fr)}
+  .hero{padding:28px 0 28px}
+}
+@media print{.bar .tools,.toc{display:none}.layout{grid-template-columns:1fr}.sec{box-shadow:none;border:1px solid #ccc}}
 </style>
 </head>
 <body>
-<main>
-  <div class="top">
-    <a href="/"><img class="ic" src="icon.png" alt="أيقونة AboFahad"><img class="wm" src="wordmark.svg" alt="ABOFAHAD"></a>
-    <h1>الخصوصية والشروط</h1>
-    <span class="upd">آخر تحديث: ديسمبر 2026</span>
+<div class="wrap">
+  <header class="bar">
+    <a class="brand" href="/"><img class="ic" src="icon.png" alt="AboFahad"><img class="wm" src="wordmark.svg" alt="ABOFAHAD"></a>
+    <div class="tools">
+      <button type="button" class="tb" id="lang" aria-label="Language">EN</button>
+      <button type="button" class="tb" id="theme" aria-label="المظهر"><svg class="i" viewBox="0 0 24 24" id="themeic"></svg></button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <span class="kick"><span data-l="ar">AboFahad</span><span data-l="en">AboFahad</span></span>
+    <h1><span data-l="ar">الخصوصية والشروط</span><span data-l="en">Privacy &amp; Terms</span></h1>
+    <p class="lead"><span data-l="ar">نوضّح هنا ما نجمعه من بيانات وسبب جمعها وكيف نحميها، والشروط التي تحكم استخدام التطبيق</span><span data-l="en">What we collect, why we collect it, how we protect it, and the terms that govern use of the app</span></p>
+    <div class="meta">
+      <span><svg class="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span data-l="ar">آخر تحديث ١٨ ديسمبر ٢٠٢٦</span><span data-l="en">Last updated 18 December 2026</span></span>
+    </div>
+  </section>
+
+  <div class="layout">
+    <aside class="toc">
+      <b><span data-l="ar">المحتويات</span><span data-l="en">Contents</span></b>
+      <nav data-l="ar">
+        <a href="#s1"><i>١</i>نظرة عامة</a><a href="#s2"><i>٢</i>البيانات التي نجمعها</a><a href="#s3"><i>٣</i>ما لا نجمعه</a>
+        <a href="#s4"><i>٤</i>استخدام البيانات</a><a href="#s5"><i>٥</i>مزوّدو الخدمات</a><a href="#s6"><i>٦</i>مدة الاحتفاظ</a>
+        <a href="#s7"><i>٧</i>حقوقك</a><a href="#s8"><i>٨</i>شروط الاستخدام</a><a href="#s9"><i>٩</i>التعديلات والتواصل</a>
+      </nav>
+      <nav data-l="en">
+        <a href="#e1"><i>1</i>Overview</a><a href="#e2"><i>2</i>Data we collect</a><a href="#e3"><i>3</i>What we never collect</a>
+        <a href="#e4"><i>4</i>How we use data</a><a href="#e5"><i>5</i>Service providers</a><a href="#e6"><i>6</i>Retention</a>
+        <a href="#e7"><i>7</i>Your rights</a><a href="#e8"><i>8</i>Terms of use</a><a href="#e9"><i>9</i>Changes and contact</a>
+      </nav>
+    </aside>
+
+    <!-- العربية -->
+    <div class="doc" data-l="ar">
+      <section class="sec" id="s1"><div class="sh"><span class="n">١</span><h2>نظرة عامة</h2></div>
+        <p>AboFahad تطبيق مستقل يتيح لك استخدام ChatGPT من جوال آيفون ويعرض محادثاتك على Apple Watch، ويُوزَّع بصورة تجريبية عبر TestFlight. تنطبق هذه الصفحة على التطبيق وعلى موقع abofahad.net</p>
+      </section>
+
+      <section class="sec" id="s2"><div class="sh"><span class="n">٢</span><h2>البيانات التي نجمعها</h2></div>
+        <h3>عند طلب الدعوة من الموقع</h3>
+        <div class="rows">
+          <div><b>الاسم الأول واسم العائلة</b><span>لإرسال دعوة TestFlight باسمك</span></div>
+          <div><b>البريد الإلكتروني لحساب Apple</b><span>تصل إليه دعوة الانضمام وبه يتفعّل حسابك</span></div>
+          <div><b>عنوان الشبكة</b><span>للحد من الطلبات المتكررة</span></div>
+        </div>
+        <h3>عند استخدام التطبيق</h3>
+        <div class="rows">
+          <div><b>رقم الجهاز ورقم المستخدم</b><span>لتمييز حسابك وتفعيله</span></div>
+          <div><b>نوع الجوال وإصدار iOS</b><span>ووجود ساعة مربوطة، لحل المشكلات التقنية</span></div>
+          <div><b>إصدار التطبيق وآخر اتصال</b><span>ومعه عنوان الشبكة في آخر اتصال</span></div>
+          <div><b>أيام فتح التطبيق</b><span>لإحصاء النشاط العام</span></div>
+          <div><b>رمز الإشعارات</b><span>لإرسال التنبيهات إلى جهازك</span></div>
+          <div><b>بلاغات الأعطال</b><span>نوع العطل ووصف تقني مختصر له</span></div>
+        </div>
+        <h3>في المتصفح</h3>
+        <p>يحفظ الموقع تقدّمك في خطوات البدء واللغة التي اخترتها في متصفحك فقط، ولا تُرسل إلينا</p>
+      </section>
+
+      <section class="sec" id="s3"><div class="sh"><span class="n">٣</span><h2>ما لا نجمعه</h2></div>
+        <div class="never">
+          <div><span class="x"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><b>كلمة مرور ChatGPT</b><span>تسجّل الدخول مباشرة لدى OpenAI ولا تمر كلمة المرور علينا</span></div>
+          <div><span class="x"><svg class="i" viewBox="0 0 24 24"><path d="M5 5h14v10H9l-4 4z"/></svg></span><b>محتوى المحادثات</b><span>تنتقل من جوالك إلى ساعتك مباشرة ولا تمر على خوادمنا</span></div>
+        </div>
+      </section>
+
+      <section class="sec" id="s4"><div class="sh"><span class="n">٤</span><h2>استخدام البيانات</h2></div>
+        <ul class="list">
+          <li>تفعيل حسابك وإرسال دعوة TestFlight إليك</li>
+          <li>إرسال الإشعارات ومنها التذكير بالتحديثات</li>
+          <li>تقديم الدعم الفني ومعالجة الأعطال</li>
+          <li>متابعة الإصدارات المثبتة لضمان عمل التطبيق بشكل صحيح</li>
+        </ul>
+        <p style="margin-top:14px">لا نبيع بياناتك ولا نستخدمها لأغراض إعلانية</p>
+      </section>
+
+      <section class="sec" id="s5"><div class="sh"><span class="n">٥</span><h2>مزوّدو الخدمات</h2></div>
+        <p>نستعين بعدد محدود من مزوّدي الخدمات لتشغيل التطبيق، ولا يطّلع كل منهم إلا على ما يلزم لعمله</p>
+        <div class="rows" style="margin-top:14px">
+          <div><b>Cloudflare</b><span>استضافة الموقع وقاعدة البيانات</span></div>
+          <div><b>Apple</b><span>توزيع التطبيق عبر TestFlight وإيصال الإشعارات</span></div>
+          <div><b>OpenAI</b><span>تسجيل الدخول إلى ChatGPT واستخدامه، ويخضع ذلك لشروط OpenAI وسياسة خصوصيتها</span></div>
+          <div><b>Anthropic</b><span>مساعد لوحة الإدارة، ويطّلع على أسماء المستخدمين وحالة حساباتهم عند استخدامه</span></div>
+        </div>
+      </section>
+
+      <section class="sec" id="s6"><div class="sh"><span class="n">٦</span><h2>مدة الاحتفاظ</h2></div>
+        <ul class="list">
+          <li><b>سجل أيام النشاط</b> يُحذف تلقائياً بعد ٦٠ يوماً</li>
+          <li><b>بيانات الحساب</b> تبقى ما دام حسابك قائماً، وتُحذف عند حذف الحساب</li>
+          <li>حذف التطبيق من جوالك لا يحذف بيانات حسابك تلقائياً، ويمكنك طلب حذفها</li>
+        </ul>
+      </section>
+
+      <section class="sec" id="s7"><div class="sh"><span class="n">٧</span><h2>حقوقك</h2></div>
+        <p>يحق لك في أي وقت أن تطلب معرفة البيانات المحفوظة عنك أو تصحيحها أو حذفها، وذلك بمراسلتنا على البريد الإلكتروني</p>
+        <div class="mailbox"><span class="x"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7l8.5 6 8.5-6"/></svg></span><div><small>البريد الإلكتروني</small><a href="mailto:Info@AboFahad.net">Info@AboFahad.net</a></div></div>
+      </section>
+
+      <section class="sec" id="s8"><div class="sh"><span class="n">٨</span><h2>شروط الاستخدام</h2></div>
+        <ul class="list">
+          <li>التطبيق تجريبي ويُوزَّع عبر TestFlight، وقد تتغيّر بعض مزاياه أو تتوقف</li>
+          <li>يحق لصاحب التطبيق إيقاف أي حساب أو إلغاؤه</li>
+          <li>تطبيق AboFahad مستقل ولا يتبع OpenAI ولا Apple</li>
+          <li>يخضع استخدامك لـ ChatGPT لشروط OpenAI</li>
+        </ul>
+      </section>
+
+      <section class="sec" id="s9"><div class="sh"><span class="n">٩</span><h2>التعديلات والتواصل</h2></div>
+        <p>قد نحدّث هذه الصفحة عند تغيّر التطبيق، وسنغيّر تاريخ آخر تحديث في أعلاها. لأي استفسار راسلنا على <a href="mailto:Info@AboFahad.net" style="color:var(--mint);font-weight:700;direction:ltr;display:inline-block">Info@AboFahad.net</a></p>
+      </section>
+    </div>
+
+    <!-- English -->
+    <div class="doc" data-l="en">
+      <section class="sec" id="e1"><div class="sh"><span class="n">1</span><h2>Overview</h2></div>
+        <p>AboFahad is an independent app that lets you use ChatGPT on your iPhone and shows your conversations on Apple Watch. It is distributed as a beta through TestFlight. This page covers the app and the abofahad.net website.</p>
+      </section>
+
+      <section class="sec" id="e2"><div class="sh"><span class="n">2</span><h2>Data we collect</h2></div>
+        <h3>When you request an invite</h3>
+        <div class="rows">
+          <div><b>First and last name</b><span>To send your TestFlight invite in your name</span></div>
+          <div><b>Apple Account email</b><span>Where the invite is sent and how your account is activated</span></div>
+          <div><b>Network address</b><span>To limit repeated requests</span></div>
+        </div>
+        <h3>When you use the app</h3>
+        <div class="rows">
+          <div><b>Device ID and user number</b><span>To identify and activate your account</span></div>
+          <div><b>iPhone model and iOS version</b><span>And whether a watch is paired, to fix technical issues</span></div>
+          <div><b>App version and last connection</b><span>Including the network address of the last connection</span></div>
+          <div><b>Days the app was opened</b><span>For overall activity statistics</span></div>
+          <div><b>Notification token</b><span>To deliver notifications to your device</span></div>
+          <div><b>Crash reports</b><span>The type of error and a short technical description</span></div>
+        </div>
+        <h3>In your browser</h3>
+        <p>The website keeps your progress through the setup steps and your language choice in your browser only. They are never sent to us.</p>
+      </section>
+
+      <section class="sec" id="e3"><div class="sh"><span class="n">3</span><h2>What we never collect</h2></div>
+        <div class="never">
+          <div><span class="x"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><b>Your ChatGPT password</b><span>You sign in directly with OpenAI and your password never passes through us</span></div>
+          <div><span class="x"><svg class="i" viewBox="0 0 24 24"><path d="M5 5h14v10H9l-4 4z"/></svg></span><b>Your conversations</b><span>They travel from your iPhone straight to your Watch and never touch our servers</span></div>
+        </div>
+      </section>
+
+      <section class="sec" id="e4"><div class="sh"><span class="n">4</span><h2>How we use data</h2></div>
+        <ul class="list">
+          <li>Activating your account and sending your TestFlight invite</li>
+          <li>Sending notifications, including update reminders</li>
+          <li>Providing support and fixing errors</li>
+          <li>Tracking installed versions so the app keeps working correctly</li>
+        </ul>
+        <p style="margin-top:14px">We do not sell your data or use it for advertising.</p>
+      </section>
+
+      <section class="sec" id="e5"><div class="sh"><span class="n">5</span><h2>Service providers</h2></div>
+        <p>We rely on a small number of providers to run the app. Each one only sees what it needs to do its job.</p>
+        <div class="rows" style="margin-top:14px">
+          <div><b>Cloudflare</b><span>Website hosting and database</span></div>
+          <div><b>Apple</b><span>App distribution through TestFlight and notification delivery</span></div>
+          <div><b>OpenAI</b><span>Signing in to and using ChatGPT, under OpenAI's own terms and privacy policy</span></div>
+          <div><b>Anthropic</b><span>The admin panel assistant, which sees user names and account status when it is used</span></div>
+        </div>
+      </section>
+
+      <section class="sec" id="e6"><div class="sh"><span class="n">6</span><h2>Retention</h2></div>
+        <ul class="list">
+          <li><b>Activity days</b> are deleted automatically after 60 days</li>
+          <li><b>Account data</b> is kept while your account exists and deleted when the account is deleted</li>
+          <li>Deleting the app from your iPhone does not delete your account data automatically. You can ask us to delete it.</li>
+        </ul>
+      </section>
+
+      <section class="sec" id="e7"><div class="sh"><span class="n">7</span><h2>Your rights</h2></div>
+        <p>You can ask at any time to see, correct or delete the data we hold about you by emailing us.</p>
+        <div class="mailbox"><span class="x"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7l8.5 6 8.5-6"/></svg></span><div><small>Email</small><a href="mailto:Info@AboFahad.net">Info@AboFahad.net</a></div></div>
+      </section>
+
+      <section class="sec" id="e8"><div class="sh"><span class="n">8</span><h2>Terms of use</h2></div>
+        <ul class="list">
+          <li>The app is a beta distributed through TestFlight. Some features may change or stop.</li>
+          <li>The app owner may suspend or cancel any account.</li>
+          <li>AboFahad is independent and is not affiliated with OpenAI or Apple.</li>
+          <li>Your use of ChatGPT is subject to OpenAI's terms.</li>
+        </ul>
+      </section>
+
+      <section class="sec" id="e9"><div class="sh"><span class="n">9</span><h2>Changes and contact</h2></div>
+        <p>We may update this page when the app changes and will update the date at the top. For any question, email <a href="mailto:Info@AboFahad.net" style="color:var(--mint);font-weight:700">Info@AboFahad.net</a>.</p>
+      </section>
+    </div>
   </div>
+</div>
+<footer><a href="/"><span data-l="ar">الصفحة الرئيسية</span><span data-l="en">Home</span></a><span><span data-l="ar">© جميع الحقوق محفوظة لـ AboFahad</span><span data-l="en">© All rights reserved, AboFahad</span></span></footer>
 
-  <section>
-    <h2>البيانات التي نجمعها</h2>
-    <ul>
-      <li>الاسم والبريد الإلكتروني لحساب Apple لإرسال دعوة TestFlight</li>
-      <li>رقم الجهاز ورقم المستخدم</li>
-      <li>نوع الجوال وإصدار نظام iOS ووجود ساعة مربوطة</li>
-      <li>إصدار التطبيق ووقت آخر اتصال وعنوان الشبكة في آخر اتصال</li>
-      <li>رمز الإشعارات لإرسال التنبيهات</li>
-      <li>بلاغات الأعطال وتشمل نوع العطل فقط</li>
-    </ul>
-  </section>
-
-  <section>
-    <h2>البيانات التي لا نجمعها</h2>
-    <ul>
-      <li><b>كلمة مرور ChatGPT</b> إذ يتم تسجيل الدخول مباشرة مع OpenAI</li>
-      <li><b>محتوى المحادثات</b> إذ تنتقل من الجوال إلى الساعة مباشرة ولا تمر على خوادمنا</li>
-    </ul>
-  </section>
-
-  <section>
-    <h2>كيف نستخدم البيانات</h2>
-    <p>نستخدم البيانات لتفعيل الحساب وإرسال الإشعارات وتقديم الدعم فقط ولا نبيعها ولا نشاركها مع أي جهة</p>
-  </section>
-
-  <section>
-    <h2>حذف البيانات</h2>
-    <p>يمكنك طلب حذف بياناتك في أي وقت عبر البريد الإلكتروني <a class="mail" href="mailto:Info@AboFahad.net">Info@AboFahad.net</a></p>
-  </section>
-
-  <section>
-    <h2>شروط الاستخدام</h2>
-    <ul>
-      <li>التطبيق تجريبي ويُوزَّع عبر TestFlight</li>
-      <li>يحق لصاحب التطبيق إيقاف أي حساب أو إلغاؤه</li>
-      <li>تطبيق AboFahad مستقل ولا يتبع OpenAI ولا Apple</li>
-      <li>يخضع استخدامك لـ ChatGPT لشروط OpenAI</li>
-    </ul>
-  </section>
-
-  <footer><a href="/">الصفحة الرئيسية</a> · © جميع الحقوق محفوظة لـ AboFahad</footer>
-</main>
+<script>
+{
+  const root = document.documentElement, $ = (id) => document.getElementById(id);
+  let LANG = "ar"; try { LANG = localStorage.getItem("abofahad_lang") === "en" ? "en" : "ar"; } catch {}
+  const TITLE = { ar: "الخصوصية والشروط · AboFahad", en: "Privacy & Terms · AboFahad" };
+  function applyLang() {
+    root.lang = LANG; root.dir = LANG === "en" ? "ltr" : "rtl";
+    document.title = TITLE[LANG]; $("lang").textContent = LANG === "en" ? "ع" : "EN";
+    try { localStorage.setItem("abofahad_lang", LANG); } catch {}
+    watchToc();
+  }
+  $("lang").onclick = () => { LANG = LANG === "en" ? "ar" : "en"; applyLang(); };
+  const SUN = '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>';
+  const MOON = '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>';
+  const paint = () => { $("themeic").innerHTML = root.dataset.theme === "light" ? MOON : SUN; };
+  $("theme").onclick = () => { root.dataset.theme = root.dataset.theme === "light" ? "dark" : "light"; paint(); };
+  paint();
+  // المحتويات: تتلوّن حسب القسم اللي تقرأه
+  let io;
+  function watchToc() {
+    if (io) io.disconnect();
+    const nav = document.querySelector(`nav[data-l=${LANG}]`), links = [...nav.querySelectorAll("a")];
+    io = new IntersectionObserver((es) => es.forEach((e) => {
+      if (!e.isIntersecting) return;
+      links.forEach((a) => a.classList.toggle("on", a.getAttribute("href") === "#" + e.target.id));
+      const on = nav.querySelector("a.on"); if (on && matchMedia("(max-width:900px)").matches) nav.scrollTo({ left: on.offsetLeft - nav.clientWidth / 2 + on.clientWidth / 2, behavior: "smooth" });
+    }), { rootMargin: "-20% 0px -70% 0px" });
+    document.querySelectorAll(`.doc[data-l=${LANG}] .sec`).forEach((s) => io.observe(s));
+  }
+  applyLang();
+}
+</script>
 </body>
 </html>
