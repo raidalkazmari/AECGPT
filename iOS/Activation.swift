@@ -96,24 +96,26 @@ final class Activation: ObservableObject {
         }
     }
 
-    /// يُرسل الطلب بعد كتابة الاسم وتفعيل الإشعارات
-    func submitRequest(name: String) async throws {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+    /// يُرسل الطلب بعد كتابة البريد الإلكتروني لحساب Apple وتفعيل الإشعارات
+    /// إذا كان البريد لدعوة وافق عليها صاحب التطبيق يتفعّل الحساب تلقائياً
+    func submitRequest(email: String) async throws {
+        let trimmed = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard let url = URL(string: FriendsConfig.serverBase + "/api/request") else { throw RequestError.server }
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "content-type")
         req.httpBody = try? JSONSerialization.data(withJSONObject: [
             "device": Self.deviceCode(),
-            "name": trimmed,
+            "email": trimmed,
             "version": FriendsConfig.appVersion,
         ])
         req.timeoutInterval = 15
         guard let (data, resp) = try? await URLSession.shared.data(for: req) else { throw RequestError.network }
         guard let http = resp as? HTTPURLResponse, http.statusCode < 400,
               let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw RequestError.server }
-        friendName = trimmed
-        UserDefaults.standard.set(trimmed, forKey: nameKey)
+        let name = (j["name"] as? String) ?? ""
+        friendName = name
+        UserDefaults.standard.set(name, forKey: nameKey)
         if let id = j["id"] as? String { licenseId = id; Keychain.set(idKey, id) }
         setUserCode(j)
         let status = (j["status"] as? String) ?? "pending"

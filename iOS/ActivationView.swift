@@ -58,7 +58,7 @@ struct ActivationView: View {
             GeometryReader { geo in
                 VStack(spacing: 0) {
                     Spacer().frame(height: max(12, (geo.size.height - 119) / 2))
-                    Text("أدخل أسمك لطلب تفعيل حسابك.")
+                    Text("أدخل بريدك الإلكتروني لحساب Apple")
                         .font(Theme.display(27))
                         .foregroundStyle(Theme.text)
                         .lineLimit(1)
@@ -75,6 +75,12 @@ struct ActivationView: View {
             }
             bottomButton("إرسال الطلب", disabled: name.trimmingCharacters(in: .whitespaces).isEmpty) {
                 focused = false
+                // نفس البريد اللي كتبه في الموقع
+                let e = name.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard e.range(of: #"^[^@\s]+@[^@\s]+\.[^@\s]+$"#, options: .regularExpression) != nil else {
+                    error = "يرجى كتابة بريد إلكتروني صحيح"
+                    return
+                }
                 error = ""
                 step = .notifications
             }
@@ -82,10 +88,14 @@ struct ActivationView: View {
     }
 
     private var nameField: some View {
-        TextField("", text: $name)
-            .accessibilityLabel("أدخل أسمك لطلب تفعيل حسابك.")
+        TextField("name@icloud.com", text: $name)
+            .accessibilityLabel("البريد الإلكتروني لحساب Apple")
             .multilineTextAlignment(.center)
-            .textInputAutocapitalization(.words)
+            .keyboardType(.emailAddress)
+            .textContentType(.emailAddress)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .environment(\.layoutDirection, .leftToRight)
             .focused($focused)
             .font(Theme.sans(19, .bold))
             .foregroundStyle(Theme.text)
@@ -242,7 +252,7 @@ struct ActivationView: View {
                 if !ok { notifDenied = true; busy = false; return }
             }
             do {
-                try await activation.submitRequest(name: name)
+                try await activation.submitRequest(email: name)
                 // أعد تسجيل التوكن الآن بعد أن صار للطلب معرّف، فيُربط التوكن بالصديق
                 _ = await PushManager.shared.isAuthorized()
             } catch {

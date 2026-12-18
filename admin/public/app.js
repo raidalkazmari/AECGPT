@@ -198,10 +198,10 @@ async function loadPushInfo() {
     const r = await api("/push/count");
     const el = $("push-status");
     if (!r.configured) {
-      el.textContent = "⚠️ إعدادات APNs غير مكتملة في الخادم (المفتاح والمعرّفات). الإرسال لن يعمل حتى تُضاف.";
+      el.textContent = "إعدادات APNs غير مكتملة في الخادم";
       el.classList.add("warn");
     } else {
-      el.innerHTML = icon("users") + "الأجهزة المسجّلة للإشعارات: <b>" + Number(r.devices || 0) + "</b>";
+      el.innerHTML = icon("users") + "الأجهزة المسجّلة: <b>" + Number(r.devices || 0) + "</b>";
       el.classList.remove("warn");
     }
   } catch {}
@@ -212,7 +212,7 @@ $("push-send").onclick = async () => {
   $("push-send").disabled = true;
   try {
     const r = await api("/push/send", "POST", { body });
-    toast(`أُرسل ✓ (${r.sent} جهاز)` + (r.failed ? ` · فشل ${r.failed}` : ""));
+    toast(`أُرسل ✓ · ${r.sent} جهاز` + (r.failed ? ` · فشل ${r.failed}` : ""));
     $("push-body").value = "";
     loadPushInfo();
   } catch (e) { toast(e.message, "bad"); }
@@ -233,7 +233,7 @@ async function setNotify(id) {
 async function remind(id) {
   try {
     const r = await api("/push/one", "POST", { id });
-    toast(r.devices ? `أُرسل التذكير ✓ (${r.sent} جهاز)` : "لا توجد أجهزة مسجّلة لهذا الصديق", r.devices ? "good" : "bad");
+    toast(r.devices ? `أُرسل التذكير ✓ · ${r.sent} جهاز` : "لا توجد أجهزة مسجّلة لهذا الصديق", r.devices ? "good" : "bad");
   } catch (e) { toast(e.message, "bad"); }
 }
 
@@ -559,6 +559,13 @@ const LOG_KIND = {
   build: ["play", "", () => "بدأت بناء نسخة جديدة"],
   passkey_add: ["shield", "", () => "سجّلت Face ID"],
   passkey_del: ["shield", "gold", () => "حذفت Face ID"],
+  auto_activate: ["check", "", (n) => "تفعّل " + n + " تلقائياً"],
+  invite_ok: ["send", "", (n) => "وافقت على دعوة " + n],
+  invite_no: ["x", "red", (n) => "رفضت طلب دعوة " + n],
+  tf_remove: ["trash", "red", (n) => "شلت " + n + " من TestFlight"],
+  tf_resend: ["send", "", (n) => "أعدت إرسال دعوة " + n],
+  tf_pause: ["pause", "gold", (n) => "أوقفت " + n + " في TestFlight"],
+  tf_resume: ["play", "", (n) => "رجّعت " + n + " في TestFlight"],
 };
 function logWhen(ms) {
   const d = new Date(ms), now = new Date();
@@ -613,7 +620,7 @@ async function open2FA() {
   try { setup = await api("/2fa/setup", "POST"); } catch (e) { return toast(e.message, "bad"); }
   const img = qrDataURL(setup.otpauth);
   modal(`<div class="modal-head">${tile("shield", "", "sm")}<h3>تفعيل التحقق بخطوتين</h3>
-      <p>افتح تطبيق مصادقة (Google Authenticator / Microsoft Authenticator)، امسح الرمز، ثم أدخل الرقم الظاهر.</p></div>
+      <p>افتح تطبيق مصادقة مثل Google Authenticator وامسح الرمز ثم أدخل الرقم الظاهر</p></div>
     ${img ? `<img class="qr" src="${img}" alt="رمز QR">` : ""}
     <div class="keybox">
       <div class="keybox-head"><span class="keybox-label">أو أدخل المفتاح يدوياً</span>

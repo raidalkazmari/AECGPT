@@ -1,0 +1,273 @@
+// AboFahad — التصميم الجديد للوحة: الأقسام، صفوف المستخدمين ولوحة التفاصيل،
+// طلبات الدعوة من الموقع، صفحة الدخول التفاعلية، والخلفية المتحركة.
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const icon = (n, c) => window.icon(n, c);
+  const esc = window.esc;
+  const first = (s) => ((s || "").trim().charAt(0) || "؟");
+  const DAY = 86400000;
+
+  // أيقونات نحتاجها هنا
+  const MORE_ICONS = {
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+    moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+    eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+    eyeoff: '<path d="M2.5 12S6 5.5 12 5.5c2 0 3.7.7 5.1 1.7M21.5 12S18 18.5 12 18.5c-2 0-3.7-.7-5.1-1.7"/><path d="M4 4l16 16"/>',
+    swap: '<path d="M7 4 3 8l4 4M3 8h13M17 20l4-4-4-4M21 16H8"/>',
+  };
+  try { Object.assign(ICONS, MORE_ICONS); } catch {}
+
+  // ---------------------------------------------------------------- المظهر
+  function paintTheme() {
+    const light = document.documentElement.dataset.theme === "light";
+    const html = icon(light ? "moon" : "sun");
+    ["theme-btn", "lg-theme"].forEach((id) => { const b = $(id); if (b) { b.innerHTML = html; b.title = light ? "الوضع الداكن" : "الوضع الفاتح"; } });
+  }
+  const origToggle = window.toggleTheme;
+  window.toggleTheme = () => { origToggle && origToggle(); paintTheme(); };
+  paintTheme();
+
+  // ---------------------------------------------------------------- الأقسام
+  const TITLES = { home: "", users: "المستخدمين", push: "الإشعارات", tf: "TestFlight", log: "السجل" };
+  function greeting() {
+    const h = new Date().getHours();
+    return h < 12 ? "صباح الخير" : "مساء الخير";
+  }
+  function route() {
+    let k = (location.hash || "#home").slice(1);
+    if (!TITLES.hasOwnProperty(k)) k = "home";
+    document.querySelectorAll(".view").forEach((v) => v.classList.toggle("on", v.id === "v-" + k));
+    document.querySelectorAll("#side-nav a").forEach((a) => a.classList.toggle("on", a.dataset.k === k));
+    $("page-title").textContent = TITLES[k] || greeting();
+    if (k === "log") loadFullLog();
+    window.scrollTo({ top: 0 });
+  }
+  window.addEventListener("hashchange", route);
+  route();
+  window.goTo = (k) => { if (location.hash === "#" + k) route(); else location.hash = k; };
+
+  async function loadFullLog() {
+    try { const r = await api("/log"); $("log-full").innerHTML = logRows(r.log || []); }
+    catch (e) { toast(e.message, "bad"); }
+  }
+
+  // التنبيهات الذكية: كل تنبيه يوديك لمكانه
+  window.alertClick = (kind) => {
+    if (kind === "issues") { goTo("home"); setTimeout(() => $("issues-card").scrollIntoView({ behavior: "smooth" }), 50); return; }
+    if (kind === "pending") { goTo("home"); setTimeout(() => $("requests-card").scrollIntoView({ behavior: "smooth" }), 50); return; }
+    if (kind === "invites") { goTo("home"); setTimeout(() => $("invites-card").scrollIntoView({ behavior: "smooth" }), 50); return; }
+    if (kind === "queue") return openSettings("quiet");
+    goTo("users");
+    const chip = document.querySelector('.chip[data-f="active"]'); if (chip) chip.click();
+  };
+
+  // ---------------------------------------------------------------- صفوف المستخدمين
+  const isOnline = (l) => l.last_seen && Date.now() - l.last_seen < 3 * 60000;
+  window.licCard = (l) => {
+    const active = l.status === "active";
+    const latest = (window.getLicenses() || []).reduce((m, x) => (x.version && cmpVer(x.version, m) > 0 ? x.version : m), "");
+    const old = l.version && latest && cmpVer(l.version, latest) < 0;
+    const dev = (l.info && l.info.model) || "—";
+    const seen = l.last_seen ? relTime(l.last_seen) : "—";
+    const issues = (l.issues || []).filter((x) => !x.soft);
+    const flags = [
+      `<span class="badge ${active ? "active" : "revoked"}">${active ? "فعّال" : "موقوف"}</span>`,
+      l.version ? `<span class="badge ${old ? "old" : "ver"}"><bdi>v${esc(l.version)}</bdi></span>` : "",
+      window.getNotifyId() === l.id ? `<span class="badge active">${icon("bell")}</span>` : "",
+      issues.length ? `<span class="badge revoked">مشكلة</span>` : "",
+      window.cardBadges ? window.cardBadges(l) : "",
+    ].join("");
+    const grp = (window.groupName && window.groupName(l)) || "";
+    return `<button type="button" class="urow ${active ? "" : "off"}" onclick="openUser('${l.id}')">
+      <div class="avatar ${active ? "" : "red"}">${esc(first(l.name))}</div>
+      <div class="col"><span class="nm">${esc(l.name) || "بدون اسم"}${isOnline(l) ? '<i class="online" title="متصل الحين"></i>' : ""}</span>
+        <small>${l.code ? `<span class="ucode">${esc(l.code)}</span>` : `<bdi>${esc(l.device)}</bdi>`}${grp ? " · " + esc(grp) : ""}</small></div>
+      <div class="col h1"><small>الجهاز</small><span>${esc(dev)}</span></div>
+      <div class="col h1 h2"><small>آخر ظهور</small><span>${esc(seen)}</span></div>
+      <div class="flags">${flags}</div>
+    </button>`;
+  };
+
+  // ---------------------------------------------------------------- لوحة تفاصيل المستخدم
+  function closeUser() { $("drawer").classList.remove("on"); $("dscrim").classList.remove("on"); }
+  window.closeUser = closeUser;
+  $("dscrim").onclick = closeUser;
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeUser(); });
+  // أي زر داخل اللوحة الجانبية يقفلها قبل ما يفتح نافذته
+  const run = (js) => `closeUser();${js}`;
+  window.openUser = (id) => {
+    const l = (window.getLicenses() || []).find((x) => x.id === id);
+    if (!l) return;
+    const active = l.status === "active";
+    const i = l.info || {}, h = l.health || {};
+    const exp = l.expires_at ? (l.expires_at <= Date.now() ? "انتهت المدة" : `باقي ${Math.ceil((l.expires_at - Date.now()) / DAY)} يوم`) : (l.expired ? "انتهت المدة" : "دائم");
+    const watch = i.watch ? esc(i.watch) : (h.watchPaired === false ? "ما عنده ساعة مربوطة" : "—");
+    const btn = (ic, t, js, cls) => `<button type="button" class="act ${cls || ""}" onclick="${run(js)}">${icon(ic)}${t}</button>`;
+    const isNotify = window.getNotifyId() === id;
+    $("drawer").innerHTML = `
+      <div class="dh"><div class="avatar ${active ? "" : "red"}">${esc(first(l.name))}</div>
+        <div><h3>${esc(l.name) || "بدون اسم"}</h3>${l.code ? `<span class="ucode">${esc(l.code)}</span> ` : ""}<span class="badge ${active ? "active" : "revoked"}">${active ? "فعّال" : "موقوف"}</span></div>
+        <button type="button" class="x" onclick="closeUser()" aria-label="إغلاق">${icon("x")}</button></div>
+      ${window.cardIssues ? window.cardIssues(l) : ""}
+      <div class="kv">
+        <div><small>المدة</small><b>${exp}</b></div>
+        <div><small>المجموعة</small><b>${esc((window.groupName && window.groupName(l)) || "—")}</b></div>
+        <div><small>الإصدار</small><b>${l.version ? "v" + esc(l.version) : "—"}</b></div>
+        <div><small>آخر ظهور</small><b>${l.last_seen ? relTime(l.last_seen) : "—"}</b></div>
+        <div class="w"><small>الجوال</small><b>${i.model ? esc(i.model) + (i.ios ? " · iOS " + esc(i.ios) : "") : "—"}</b></div>
+        <div class="w"><small>الساعة</small><b>${watch}</b></div>
+        ${l.email ? `<div class="w"><small>البريد الإلكتروني</small><b dir="ltr">${esc(l.email)}</b></div>` : ""}
+        <div class="w"><small>تفعّل</small><b>${l.activated_at ? fmtDate(l.activated_at) : "—"}</b></div>
+        <div class="w"><small>رقم الجهاز</small><b dir="ltr" style="cursor:pointer" onclick="copyText('${l.device}','نُسخ رقم الجهاز')">${esc(l.device)}</b></div>
+      </div>
+      <div class="dsec">تواصل</div>
+      <div class="acts">
+        ${btn("send", "رسالة", `openMessage('${id}')`)}
+        ${active ? btn("rocket", "ذكّره بالتحديث", `remind('${id}')`, "gold") : ""}
+        ${active && !isNotify ? btn("bell", "جهاز الإشعارات", `setNotify('${id}')`) : ""}
+      </div>
+      <div class="dsec">الحساب</div>
+      <div class="acts">
+        ${btn("clock", "المدة", `openExpiry('${id}')`)}
+        ${btn("group", "المجموعة", `openGroupPick('${id}')`)}
+        ${btn("pen", "تعديل", `editLic('${id}')`)}
+        ${btn("swap", "نقل لجوال جديد", `editLic('${id}')`)}
+      </div>
+      <div class="dsec">الدعم عن بعد</div>
+      <div class="acts">${btn("tool", "الدعم", `openSupport('${id}')`)}</div>
+      <div class="dsec">خطر</div>
+      <div class="acts">
+        ${active ? btn("pause", "إيقاف", `setStatus('${id}','revoke')`, "gold") : btn("play", "تفعيل", `setStatus('${id}','enable')`)}
+        ${btn("trash", "حذف", `del('${id}')`, "red")}
+      </div>`;
+    $("drawer").classList.add("on"); $("dscrim").classList.add("on");
+  };
+
+  // ---------------------------------------------------------------- طلبات التفعيل (مع علامة الدعوة من الموقع)
+  window.reqCard = (l) => {
+    const when = l.issued_at ? relTime(l.issued_at) : "";
+    const meta = [l.email ? `<span class="mail">${esc(l.email)}</span>` : "", l.info && l.info.model ? esc(l.info.model) : "", when].filter(Boolean).join(" · ");
+    return `<div class="inv-row">
+      <div class="avatar gold">${esc(first(l.name))}</div>
+      <div class="who"><b>${esc(l.name) || "بدون اسم"}${l.code ? `<span class="ucode">${esc(l.code)}</span>` : ""}${l.invited ? `<span class="badge inv">${icon("check")}دعوته من الموقع</span>` : ""}</b><small>${meta}</small></div>
+      <div class="acts2"><button type="button" class="mini no" onclick="reject('${l.id}')">رفض</button><button type="button" class="mini ok" onclick="approve('${l.id}')">تفعيل</button></div>
+    </div>`;
+  };
+
+  // ---------------------------------------------------------------- طلبات الدعوة من الموقع
+  async function loadInvites() {
+    let list = [];
+    try { list = (await api("/invites")).invites || []; } catch { return; }
+    const pending = list.filter((x) => x.status === "pending");
+    const card = $("invites-card");
+    card.classList.toggle("hidden", !pending.length);
+    $("inv-count").textContent = pending.length || "";
+    $("invites").innerHTML = pending.map((x) => `<div class="inv-row">
+        <div class="avatar gold">${esc(first(x.name))}</div>
+        <div class="who"><b>${esc(x.name)}</b><small><span class="mail">${esc(x.email)}</span> · ${relTime(x.created_at)}</small></div>
+        <div class="acts2"><button type="button" class="mini no" onclick="inviteNo('${x.id}')">رفض</button>
+        <button type="button" class="mini ok" onclick="inviteOk('${x.id}', this)">موافقة وإرسال الدعوة</button></div>
+      </div>`).join("");
+    navCount("home", pending.length);
+  }
+  window.inviteOk = async (id, b) => {
+    if (b) b.disabled = true;
+    try { await api("/invites/approve", "POST", { id }); toast("أُرسلت الدعوة ✓"); loadInvites(); if (window.loadExtras) window.loadExtras(); }
+    catch (e) { toast(e.message, "bad"); if (b) b.disabled = false; }
+  };
+  window.inviteNo = (id) => confirmModal("رفض طلب الدعوة؟", "", "x", async () => {
+    try { await api("/invites/reject", "POST", { id }); toast("رُفض الطلب"); loadInvites(); } catch (e) { toast(e.message, "bad"); }
+  });
+
+  function navCount(k, n) { const el = $("nav-n-" + k); if (!el) return; el.textContent = n || ""; el.classList.toggle("hidden", !n); }
+
+  // بعد كل تحميل: الدعوات + عدّاد الطلبات على القائمة
+  const origExtras = window.loadExtras;
+  window.loadExtras = async () => {
+    if (origExtras) await origExtras();
+    loadInvites();
+    navCount("users", (window.getLicenses() || []).filter((l) => l.status === "pending").length);
+    paintTheme();
+  };
+
+  // معاينة الإشعار
+  const pb = $("push-body");
+  if (pb) pb.addEventListener("input", () => { $("np-text").textContent = pb.value || pb.placeholder; });
+
+  // ---------------------------------------------------------------- صفحة الدخول
+  const pw = $("login-pw"), eye = $("lg-eye");
+  eye.innerHTML = icon("eye");
+  eye.onclick = () => {
+    const show = pw.type === "password";
+    pw.type = show ? "text" : "password";
+    eye.innerHTML = icon(show ? "eyeoff" : "eye");
+    eye.setAttribute("aria-label", show ? "إخفاء كلمة المرور" : "إظهار كلمة المرور");
+    pw.focus();
+  };
+  const caps = (e) => { if (e.getModifierState) $("lg-caps").classList.toggle("on", e.getModifierState("CapsLock")); };
+  pw.addEventListener("keydown", caps); pw.addEventListener("keyup", caps);
+  pw.addEventListener("blur", () => $("lg-caps").classList.remove("on"));
+  // هزّة لما يطلع خطأ
+  new MutationObserver(() => {
+    if (!$("login-err").textContent) return;
+    const b = $("lg-pw"); b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake");
+  }).observe($("login-err"), { childList: true, characterData: true, subtree: true });
+  // زر Face ID يطلع بس إذا كان مسجّل
+  (async () => {
+    try {
+      const r = await fetch("/api/passkey/available").then((x) => x.json());
+      if (r.available && window.PublicKeyCredential) {
+        $("face-login").classList.remove("hidden");
+        $("lg-or").classList.remove("hidden");
+        $("login-btn").className = "btn btn-soft btn-lg";
+      }
+    } catch {}
+  })();
+
+  // ---------------------------------------------------------------- الخلفية التفاعلية
+  const cv = $("bg"), ctx = cv.getContext("2d"), glow = $("glowfx");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let W = 0, H = 0, t = 0;
+  const p = { x: -9999, y: -9999, tx: -9999, ty: -9999, px: 0, py: 0 };
+  function size() { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); }
+  const rootEl = document.documentElement;
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    p.x += (p.tx - p.x) * .08; p.y += (p.ty - p.y) * .08;
+    const nx = p.tx > -9000 ? p.tx / W - .5 : 0, ny = p.ty > -9000 ? p.ty / H - .5 : 0;
+    p.px += (nx - p.px) * .05; p.py += (ny - p.py) * .05;
+    const c = getComputedStyle(rootEl).getPropertyValue("--mint-rgb").trim() || "95,224,192";
+    const light = rootEl.dataset.theme === "light";
+    for (let i = 0; i < 24; i++) {
+      const k = i / 23, dp = .4 + k * .9, ox = p.px * 60 * dp, oy = p.py * 40 * dp;
+      ctx.beginPath();
+      for (let s = 0; s <= 60; s++) {
+        const u = s / 60;
+        let x = -W * .1 + u * W * 1.2 + ox;
+        let y = H * (-.15 + k * .85) + Math.sin(u * 3.2 + k * 2.4 + t * .35) * 26 * (.5 + k) + u * u * H * .35 * (1 - k) + oy;
+        const dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy);
+        if (d < 180) { const f = (1 - d / 180) ** 2 * 34; y += dy / (d || 1) * f; x += dx / (d || 1) * f * .5; }
+        s ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      }
+      ctx.strokeStyle = `rgba(${c},${(light ? .12 : .08) + .08 * Math.sin(k * 6 + t * .6) ** 2})`;
+      ctx.lineWidth = 1; ctx.stroke();
+    }
+    t += .016;
+    if (!reduce) requestAnimationFrame(draw);
+  }
+  size(); addEventListener("resize", () => { size(); if (reduce) draw(); }); draw();
+  const stage = $("lg-stage"), lgIcon = $("lg-icon");
+  function move(x, y) {
+    p.tx = x; p.ty = y;
+    glow.style.left = x + "px"; glow.style.top = y + "px";
+    if (!$("login").classList.contains("hidden")) {
+      const r = stage.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const near = Math.hypot(x - cx, y - cy) < 170;
+      stage.classList.toggle("hot", near);
+      lgIcon.style.transform = `rotateY(${(x - cx) / r.width * 18}deg) rotateX(${-(y - cy) / r.height * 18}deg) translateZ(${near ? 14 : 0}px)`;
+    }
+  }
+  addEventListener("pointermove", (e) => move(e.clientX, e.clientY));
+  addEventListener("pointerdown", (e) => move(e.clientX, e.clientY));
+  document.addEventListener("pointerleave", () => { p.tx = p.ty = -9999; stage.classList.remove("hot"); lgIcon.style.transform = ""; });
+})();

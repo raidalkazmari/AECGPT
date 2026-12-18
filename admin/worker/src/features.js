@@ -38,6 +38,7 @@ export async function ensureExtraSchema(env) {
     "CREATE TABLE IF NOT EXISTS support_cmds (id TEXT PRIMARY KEY, license_id TEXT, cmd TEXT, created_at INTEGER, done_at INTEGER)",
     "CREATE TABLE IF NOT EXISTS issues (id INTEGER PRIMARY KEY AUTOINCREMENT, license_id TEXT, kind TEXT, message TEXT, ts INTEGER)",
     "CREATE TABLE IF NOT EXISTS passkeys (id TEXT PRIMARY KEY, public_jwk TEXT, sign_count INTEGER, name TEXT, created_at INTEGER)",
+    "CREATE TABLE IF NOT EXISTS invite_requests (id TEXT PRIMARY KEY, name TEXT, email TEXT UNIQUE, ip TEXT, status TEXT, created_at INTEGER, decided_at INTEGER, license_id TEXT)",
     "CREATE TABLE IF NOT EXISTS tf_invites (email TEXT PRIMARY KEY, first TEXT, last TEXT, license_id TEXT, invite_id TEXT, user_id TEXT, tester_id TEXT, state TEXT, updated_at INTEGER)",
   ];
   for (const s of stmts) await env.DB.prepare(s).run();
@@ -78,6 +79,8 @@ const SETTINGS_DEFAULT = {
   minVersion: "",
   whatsNew: { version: "", text: "" },
   tfFollow: false, // إيقاف الحساب يوقف TestFlight عنه
+  autoActivate: true, // من وافقت على دعوته من الموقع يتفعّل تلقائياً
+  autoDays: 0, // مدة التفعيل التلقائي بالأيام (0 = دائم)
 };
 export async function getSettings(env, meta) {
   try { return { ...SETTINGS_DEFAULT, ...JSON.parse((await meta(env, "settings")) || "{}") }; }
@@ -237,6 +240,8 @@ export async function smartAlerts(env, meta, licenses) {
   if (soon) alerts.push({ kind: "expiring", tone: "gold", text: `${soon} ينتهي تفعيلهم خلال ٣ أيام` });
   const broken = active.filter((l) => healthIssues(l, now).some((i) => !i.soft)).length;
   if (broken) alerts.push({ kind: "issues", tone: "red", text: `${broken} عندهم مشكلة في التطبيق` });
+  const inv = await env.DB.prepare("SELECT COUNT(*) AS n FROM invite_requests WHERE status='pending'").first();
+  if (inv && inv.n) alerts.push({ kind: "invites", tone: "mint", text: `${inv.n} طلب دعوة جديد من الموقع` });
   const pending = licenses.filter((l) => l.status === "pending").length;
   if (pending) alerts.push({ kind: "pending", tone: "mint", text: `${pending} طلب تفعيل ينتظرك` });
   const q = await env.DB.prepare("SELECT COUNT(*) AS n FROM push_queue").first();
@@ -732,6 +737,8 @@ export async function ownerApi(env, h, request, url, body) {
     };
     if (typeof body.minVersion === "string") next.minVersion = body.minVersion.trim().slice(0, 20);
     if (typeof body.tfFollow === "boolean") next.tfFollow = body.tfFollow;
+    if (typeof body.autoActivate === "boolean") next.autoActivate = body.autoActivate;
+    if (body.autoDays !== undefined) next.autoDays = Math.max(0, Math.min(3650, parseInt(body.autoDays, 10) || 0));
     if (body.whatsNew) next.whatsNew = { version: String(body.whatsNew.version || "").trim().slice(0, 20), text: String(body.whatsNew.text || "").trim().slice(0, 600) };
     await h.setMeta(env, "settings", JSON.stringify(next));
     // تحديث فوري للتطبيقات (إجبار التحديث/ما الجديد)
@@ -1023,4 +1030,82 @@ export async function ownerApi(env, h, request, url, body) {
   }
 
   return null;
+}
+
+
+// ---------------------------------------------------------------- طلبات الدعوة من الموقع
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+// عام: نموذج «طلب دعوة» في الموقع
+export async function inviteRequest(env, h, request, body) {
+  const name = String(body.name || "").trim().slice(0, 40);
+  const email = String(body.email || "").trim().toLowerCase().slice(0, 120);
+  if (!name) return json({ error: "يرجى كتابة الاسم" }, 400);
+  if (!EMAIL_RE.test(email)) return json({ error: "يرجى كتابة بريد إلكتروني صحيح" }, 400);
+  const ip = request.headers.get("cf-connecting-ip") || "";
+  const old = await env.DB.prepare("SELECT status FROM invite_requests WHERE email=?").bind(email).first();
+  if (old) return json({ ok: true, status: old.status }); // نفس الإيميل: ما نكرر
+  // ٣ طلبات بالساعة من نفس الشبكة
+  const key = "invite:" + ip;
+  if ((await h.countEvents(env, key, 3600000)) >= 3) return json({ error: "طلبات كثيرة، حاول بعد ساعة" }, 429);
+  await h.addEvent(env, key);
+  await env.DB.prepare("INSERT INTO invite_requests(id,name,email,ip,status,created_at) VALUES(?,?,?,?,?,?)")
+    .bind(uid(), name, email, ip, "pending", Date.now()).run();
+  const owner = await h.meta(env, "notify_license");
+  if (owner && Push.pushConfigured(env))
+    await deliver(env, h.meta, await tokensOf(env, [owner]), { title: "طلب دعوة جديد", body: `${name} يطلب دعوة لتطبيق AboFahad` });
+  return json({ ok: true, status: "pending" });
+}
+
+// تفعيل بالإيميل: إذا الإيميل لدعوة وافقت عليها ← يتفعّل تلقائياً
+export async function matchInvite(env, h, licId, email) {
+  email = String(email || "").trim().toLowerCase();
+  if (!EMAIL_RE.test(email)) return null;
+  await env.DB.prepare("UPDATE licenses SET email=? WHERE id=?").bind(email, licId).run();
+  const inv = await env.DB.prepare("SELECT * FROM invite_requests WHERE email=? AND status='approved'").bind(email).first();
+  const tf = await env.DB.prepare("SELECT first FROM tf_invites WHERE email=?").bind(email).first();
+  if (!inv && !tf) return null;
+  const name = (inv && inv.name) || (tf && tf.first) || "";
+  if (name) await env.DB.prepare("UPDATE licenses SET name=? WHERE id=?").bind(name, licId).run();
+  if (inv) await env.DB.prepare("UPDATE invite_requests SET license_id=? WHERE id=?").bind(licId, inv.id).run();
+  await env.DB.prepare("UPDATE tf_invites SET license_id=? WHERE email=? AND license_id IS NULL").bind(licId, email).run();
+  const settings = await getSettings(env, h.meta);
+  // نفس الإيميل مفعّل على جهاز ثاني ← قرارك أنت
+  const other = await env.DB.prepare("SELECT id FROM licenses WHERE email=? AND id<>? AND status='active' AND deleted_at IS NULL").bind(email, licId).first();
+  if (!settings.autoActivate || other) return { matched: true, name, activated: false };
+  const now = Date.now(), days = settings.autoDays || 0;
+  await env.DB.prepare("UPDATE licenses SET status='active', activated_at=COALESCE(activated_at,?), expires_at=?, expired=0, warned_at=NULL WHERE id=?")
+    .bind(now, days ? now + days * DAY : null, licId).run();
+  await h.audit(env, "auto_activate", name || email);
+  return { matched: true, name, activated: true };
+}
+
+export async function ownerInvites(env, h, request, url, body) {
+  const path = url.pathname, M = request.method;
+  if (path === "/api/invites" && M === "GET") {
+    const { results } = await env.DB.prepare("SELECT id,name,email,status,created_at,decided_at,license_id FROM invite_requests ORDER BY created_at DESC LIMIT 200").all();
+    return json({ invites: results });
+  }
+  if (path === "/api/invites/approve" && M === "POST") {
+    const inv = await env.DB.prepare("SELECT * FROM invite_requests WHERE id=?").bind(String(body.id || "")).first();
+    if (!inv) return json({ error: "غير موجود" }, 404);
+    if (!tfConfigured(env)) return json({ error: "ربط TestFlight غير مُعدّ في الخادم" }, 400);
+    const parts = inv.name.split(/\s+/);
+    await tfInvite(env, { email: inv.email, first: parts[0], last: parts.slice(1).join(" ") || "AboFahad" });
+    await env.DB.prepare("UPDATE invite_requests SET status='approved', decided_at=? WHERE id=?").bind(Date.now(), inv.id).run();
+    await h.audit(env, "invite_ok", inv.name);
+    return json({ ok: true });
+  }
+  if (path === "/api/invites/reject" && M === "POST") {
+    const inv = await env.DB.prepare("SELECT name FROM invite_requests WHERE id=?").bind(String(body.id || "")).first();
+    await env.DB.prepare("DELETE FROM invite_requests WHERE id=?").bind(String(body.id || "")).run();
+    if (inv) await h.audit(env, "invite_no", inv.name);
+    return json({ ok: true });
+  }
+  return null;
+}
+
+// عام: هل فيه Face ID مسجّل؟ (لإظهار الزر في صفحة الدخول)
+export async function passkeyAvailable(env) {
+  const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM passkeys").first();
+  return json({ available: !!(r && r.n) });
 }

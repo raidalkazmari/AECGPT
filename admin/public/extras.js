@@ -93,7 +93,7 @@
     const sel = $("push-target");
     if (!sel) return;
     const cur = sel.value;
-    sel.innerHTML = `<option value="">كل المفعّلين</option>` + (X.groups || []).map((g) => `<option value="${g.id}">مجموعة: ${esc(g.name)}</option>`).join("");
+    sel.innerHTML = `<option value="">الجميع</option>` + (X.groups || []).map((g) => `<option value="${g.id}">${esc(g.name)}</option>`).join("");
     sel.value = [...sel.options].some((o) => o.value === cur) ? cur : "";
     const q = $("quiet-note");
     if (q) {
@@ -113,8 +113,8 @@
       btn.disabled = true;
       try {
         const r = group ? await api("/push/group", "POST", { group, body }) : await api("/push/send", "POST", { body });
-        if (r.queued) toast(`بيوصل بعد وقت الهدوء (${r.queued} جهاز) ✓`);
-        else toast(`أُرسل ✓ (${r.sent} جهاز)` + (r.failed ? ` · فشل ${r.failed}` : ""));
+        if (r.queued) toast(`يوصل بعد وقت الهدوء · ${r.queued} جهاز ✓`);
+        else toast(`أُرسل ✓ · ${r.sent} جهاز` + (r.failed ? ` · فشل ${r.failed}` : ""));
         $("push-body").value = "";
         loadExtras();
       } catch (e) { toast(e.message, "bad"); }
@@ -124,6 +124,7 @@
 
   // ---------------------------------------------------------------- بطاقة الحساب
   const groupOf = (l) => (X.groups || []).find((g) => g.id === l.group_id);
+  window.groupName = (l) => (groupOf(l) || {}).name || "";
   function expiryText(l) {
     if (!l.expires_at) return "";
     const d = l.expires_at - Date.now();
@@ -206,7 +207,7 @@
   }
   window.openApprove = (id) => {
     const l = lic(id);
-    modal(`<div class="modal-head">${tile("check", "", "sm")}<h3>تفعيل ${esc(l.name) || "الطلب"}</h3><p>اختر مدة التفعيل. إذا خلصت يتوقف لحاله، ويوصلك تنبيه قبلها بيوم.</p></div>
+    modal(`<div class="modal-head">${tile("check", "", "sm")}<h3>تفعيل ${esc(l.name) || "الطلب"}</h3></div>
       <div class="field center"><label>المدة</label>${durationPicker(0)}</div>
       ${(X.groups || []).length ? `<div class="field center"><label for="m-group">المجموعة</label>${groupSelect("")}</div>` : ""}
       <div class="modal-actions">
@@ -222,7 +223,7 @@
   window.openExpiry = (id) => {
     const l = lic(id);
     modal(`<div class="modal-head">${tile("clock", "", "sm")}<h3>مدة ${esc(l.name) || ""}</h3>
-        <p>${l.expires_at ? "الحالية: " + expiryText(l) + " (" + fmtDate(l.expires_at) + ")" : "الحالية: دائم"}</p></div>
+        <p>${l.expires_at ? "الحالية: " + expiryText(l) + " · " + fmtDate(l.expires_at) : "الحالية: دائم"}</p></div>
       <div class="field center"><label>مدة جديدة تبدأ من الحين</label>${durationPicker(-1)}</div>
       <div class="modal-actions">
         <button class="btn btn-primary" id="m-ok">حفظ</button>
@@ -254,7 +255,7 @@
   // ---------------------------------------------------------------- رسالة لشخص واحد
   window.openMessage = (id) => {
     const l = lic(id);
-    modal(`<div class="modal-head">${tile("send", "", "sm")}<h3>رسالة لـ ${esc(l.name) || "صديق"}</h3><p>توصله كإشعار باسم AboFahad.</p></div>
+    modal(`<div class="modal-head">${tile("send", "", "sm")}<h3>رسالة لـ ${esc(l.name) || "صديق"}</h3></div>
       <textarea id="m-text" class="input" rows="3" placeholder="اكتب رسالتك"></textarea>
       <div class="modal-actions">
         <button class="btn btn-primary" id="m-ok">${icon("send")}إرسال</button>
@@ -274,19 +275,19 @@
 
   // ---------------------------------------------------------------- الدعم عن بعد
   const SUPPORT = [
-    ["resync", "box", "إعادة مزامنة الساعة", "يرسل المحادثات للساعة من جديد"],
-    ["clear_cache", "trash", "مسح الذاكرة المؤقتة", "يمسح ملفات الصفحة المؤقتة بدون ما يطلع من الحساب"],
-    ["logout_chatgpt", "lock", "تسجيل خروج ChatGPT", "يطلعه من ChatGPT داخل التطبيق ويرجّع شاشة الدخول"],
+    ["resync", "box", "إعادة مزامنة الساعة", ""],
+    ["clear_cache", "trash", "مسح الذاكرة المؤقتة", ""],
+    ["logout_chatgpt", "lock", "تسجيل خروج ChatGPT", ""],
   ];
   window.openSupport = async (id) => {
     const l = lic(id);
     let last = [];
     try { last = (await api("/support?id=" + encodeURIComponent(id))).cmds || []; } catch {}
     const name = Object.fromEntries(SUPPORT.map((s) => [s[0], s[2]]));
-    modal(`<div class="modal-head">${tile("tool", "", "sm")}<h3>دعم ${esc(l.name) || ""}</h3><p>الأوامر تتنفذ أول ما يفتح التطبيق. ما نشوف محادثاته.</p></div>
+    modal(`<div class="modal-head">${tile("tool", "", "sm")}<h3>دعم ${esc(l.name) || ""}</h3></div>
       <div class="sec-opts">${SUPPORT.map(([c, ic, t, sub]) => `<button class="sec-opt" data-c="${c}">
         <div class="tile xs ${c === "logout_chatgpt" ? "red" : ""}">${icon(ic)}</div>
-        <div class="sec-opt-text"><div class="sec-opt-title">${t}</div><div class="sec-opt-sub">${sub}</div></div>${icon("chev", "chev")}</button>`).join("")}</div>
+        <div class="sec-opt-text"><div class="sec-opt-title">${t}</div>${sub ? `<div class="sec-opt-sub">${sub}</div>` : ""}</div>${icon("chev", "chev")}</button>`).join("")}</div>
       ${last.length ? `<div class="mini-log">${last.map((c) => `<div><span>${name[c.cmd] || c.cmd}</span><b class="${c.done_at ? "mint" : "gold"}">${c.done_at ? "تم " + relTime(c.done_at) : "بانتظار التطبيق"}</b></div>`).join("")}</div>` : ""}
       <div class="modal-actions one"><button class="btn btn-soft" onclick="closeModal()">إغلاق</button></div>`, "الدعم");
     document.querySelectorAll(".sec-opt[data-c]").forEach((b) => b.onclick = async () => {
@@ -311,7 +312,7 @@
         ${pending.length
           ? `<select id="m-to" class="input center"><option value="">اختر طلب الجوال الجديد</option>${pending.map((p) => `<option value="${p.id}">${esc(p.name) || "بدون اسم"} · ${p.device.slice(-4)}</option>`).join("")}</select>
              <button class="btn btn-mint-soft" id="m-move">${icon("swap")}نقل</button>`
-          : `<p class="hint">خلّه يثبت التطبيق على جواله الجديد ويرسل طلب، بعدها ارجع هنا وانقل الحساب (المدة والمجموعة تنتقل معه).</p>`}
+          : ``}
       </div>`, "تعديل");
     $("m-save").onclick = async () => {
       try { await api("/license/update", "POST", { id, name: $("m-name").value, email: $("m-email").value }); toast("حُفظ"); closeModal(); load(); }
@@ -350,7 +351,7 @@
     try { s = await api("/tf/status"); } catch {}
     tf.classList.remove("hidden");
     if (!s.configured) {
-      $("tf-body").innerHTML = `<div class="setup-note">${icon("lock")}<div>يحتاج ربط مفتاح App Store Connect في الخادم (ASC_KEY و ASC_KEY_ID و ASC_ISSUER_ID و ASC_APP_ID).</div></div>`;
+      $("tf-body").innerHTML = `<div class="setup-note">${icon("lock")}<div>يحتاج مفتاح App Store Connect في الخادم</div></div>`;
     } else {
       TF = s;
       const pct = s.seats == null ? 0 : Math.min(100, s.seats);
@@ -362,7 +363,7 @@
         <div class="tf-list">${list.slice(0, 4).map(tfRow).join("") || `<div class="log-empty">ما فيه دعوات للحين</div>`}</div>
         <div class="modal-actions">
           <button class="btn btn-primary btn-sm" onclick="openInvite()">${icon("plus")}دعوة صديق</button>
-          <button class="btn btn-soft btn-sm" onclick="openTF()">إدارة المختبرين${list.length ? ` (${list.length})` : ""}</button>
+          <button class="btn btn-soft btn-sm" onclick="openTF()">إدارة المختبرين</button>
         </div>`;
     }
     // Codemagic
@@ -370,7 +371,7 @@
     try { b = await api("/build/status"); } catch {}
     bd.classList.remove("hidden");
     if (!b.configured) {
-      $("build-body").innerHTML = `<div class="setup-note">${icon("lock")}<div>يحتاج توكن Codemagic في الخادم (CODEMAGIC_TOKEN و CODEMAGIC_APP_ID).</div></div>`;
+      $("build-body").innerHTML = `<div class="setup-note">${icon("lock")}<div>يحتاج توكن Codemagic في الخادم</div></div>`;
     } else {
       const ST = { queued: "بالانتظار", preparing: "يجهّز", fetching: "يجلب الكود", building: "يبني", testing: "يختبر", publishing: "يرفع لـ TestFlight", finished: "انتهى ✓", failed: "فشل", canceled: "أُلغي", timeout: "انتهى الوقت" };
       const bl = b.build;
@@ -463,7 +464,7 @@
 
   window.openInvite = () => {
     const opts = getLicenses().filter((l) => l.status === "active" || l.status === "pending");
-    modal(`<div class="modal-head">${tile("send", "", "sm")}<h3>دعوة لـ TestFlight</h3><p>توصله دعوة من Apple يقبلها، وبعدها ينضاف للمختبرين تلقائياً.</p></div>
+    modal(`<div class="modal-head">${tile("send", "", "sm")}<h3>دعوة لـ TestFlight</h3></div>
       <div class="field center"><label>الاسم الأول</label><input id="i-first" class="input center"></div>
       <div class="field center"><label>اسم العائلة</label><input id="i-last" class="input center"></div>
       <div class="field center"><label>الإيميل (Apple ID)</label><input id="i-email" class="input center mono" dir="ltr" placeholder="name@icloud.com"></div>
@@ -486,21 +487,23 @@
     const s = X.settings || {};
     const q = s.quiet || {};
     const opt = (id, ic, title, sub) => `<button class="sec-opt" id="${id}"><div class="tile xs">${icon(ic)}</div>
-      <div class="sec-opt-text"><div class="sec-opt-title">${title}</div><div class="sec-opt-sub">${sub}</div></div>${icon("chev", "chev")}</button>`;
+      <div class="sec-opt-text"><div class="sec-opt-title">${title}</div>${sub ? `<div class="sec-opt-sub">${sub}</div>` : ""}</div>${icon("chev", "chev")}</button>`;
     modal(`<div class="modal-head">${tile("gear", "", "sm")}<h3>الإعدادات</h3></div>
       <div class="sec-opts">
         ${opt("so-quiet", "moonq", "أوقات الهدوء", q.on ? `مفعّل ${q.start} إلى ${q.end}` : "غير مفعّل")}
         ${opt("so-update", "rocket", "التحديث", (s.minVersion ? "أقل إصدار " + s.minVersion : "بدون إجبار") + (s.whatsNew && s.whatsNew.text ? " · ما الجديد " + s.whatsNew.version : ""))}
         ${opt("so-groups", "group", "المجموعات", (X.groups || []).length + " مجموعة")}
-        ${opt("so-rules", "rule", "القواعد التلقائية", "إذا صار كذا ← سوّ كذا")}
-        ${opt("so-backup", "box", "النسخة الاحتياطية", "تصدير واستيراد")}
-        ${opt("so-face", "face", "الدخول بـ Face ID", X.passkeys ? "مسجّل ✓ (" + X.passkeys + ")" : "غير مسجّل")}
-        ${opt("so-sec", "shield", "الأمان", "التحقق بخطوتين وكلمة المرور")}
-        ${opt("so-key", "key", "المفتاح العام", "للتحقق من التراخيص")}
+        ${opt("so-rules", "rule", "القواعد التلقائية", "")}
+        ${opt("so-backup", "box", "النسخة الاحتياطية", "")}
+        ${opt("so-face", "face", "الدخول بـ Face ID", X.passkeys ? "مسجّل ✓" : "غير مسجّل")}
+        ${opt("so-auto", "check", "التفعيل التلقائي", s.autoActivate === false ? "مقفل" : "مفعّل · " + (s.autoDays ? s.autoDays + " يوم" : "دائم"))}
+        ${opt("so-sec", "shield", "الأمان", "")}
+        ${opt("so-key", "key", "المفتاح العام", "")}
       </div>
       <div class="modal-actions one"><button class="btn btn-soft" onclick="closeModal()">إغلاق</button></div>`, "الإعدادات");
     $("so-quiet").onclick = openQuiet; $("so-update").onclick = openUpdate; $("so-groups").onclick = openGroups;
     $("so-rules").onclick = openRules; $("so-backup").onclick = openBackup; $("so-face").onclick = openFace;
+    $("so-auto").onclick = openAuto;
     $("so-sec").onclick = () => { closeModal(); openSecurity(); };
     $("so-key").onclick = () => { closeModal(); showPubkey(); };
     if (focus === "quiet") openQuiet();
@@ -508,9 +511,21 @@
   };
   const back = `<button class="btn btn-soft" onclick="openSettings()">رجوع</button>`;
 
+  function openAuto() {
+    const st = X.settings || {};
+    modal(`<div class="modal-head">${tile("check", "", "sm")}<h3>التفعيل التلقائي</h3></div>
+      <label class="switch-row"><span>من وافقت على دعوته من الموقع يتفعّل تلقائياً</span><input type="checkbox" id="a-on" ${st.autoActivate === false ? "" : "checked"}><i></i></label>
+      <div class="field center"><label>المدة</label>${durationPicker(st.autoDays || 0)}</div>
+      <div class="modal-actions"><button class="btn btn-primary" id="a-save">حفظ</button>${back}</div>`, "التفعيل التلقائي");
+    const days = bindSeg("dur");
+    $("a-save").onclick = async () => {
+      try { await api("/settings", "POST", { autoActivate: $("a-on").checked, autoDays: days() }); toast("حُفظ ✓"); openSettings(); }
+      catch (e) { toast(e.message, "bad"); }
+    };
+  }
   function openQuiet() {
     const q = (X.settings && X.settings.quiet) || {};
-    modal(`<div class="modal-head">${tile("moonq", "", "sm")}<h3>أوقات الهدوء</h3><p>الإشعارات اللي تنرسل في هالوقت تنتظر وتوصل بعده (بتوقيت الرياض).</p></div>
+    modal(`<div class="modal-head">${tile("moonq", "", "sm")}<h3>أوقات الهدوء</h3></div>
       <label class="switch-row"><span>تفعيل</span><input type="checkbox" id="q-on" ${q.on ? "checked" : ""}><i></i></label>
       <div class="two-col">
         <div class="field center"><label>من</label><input id="q-start" type="time" class="input center" value="${q.start || "00:00"}"></div>
@@ -526,12 +541,10 @@
     const s = X.settings || {};
     const wn = s.whatsNew || {};
     modal(`<div class="modal-head">${tile("rocket", "", "sm")}<h3>التحديث</h3></div>
-      <div class="field center"><label for="u-min">أقل إصدار مسموح</label><input id="u-min" class="input center mono" dir="ltr" value="${esc(s.minVersion) || ""}" placeholder="مثال 1.2">
-        <p class="hint">اللي عنده إصدار أقل يطلع له قفل «يرجى تحديث التطبيق من TestFlight» لين يحدّث. فاضي = بدون إجبار.</p></div>
+      <div class="field center"><label for="u-min">أقل إصدار مسموح</label><input id="u-min" class="input center mono" dir="ltr" value="${esc(s.minVersion) || ""}" placeholder="مثال 1.2"></div>
       <div class="divider"></div>
       <div class="field center"><label for="u-ver">ما الجديد: رقم الإصدار</label><input id="u-ver" class="input center mono" dir="ltr" value="${esc(wn.version) || ""}" placeholder="1.2"></div>
-      <div class="field center"><label for="u-text">ما الجديد: النص</label><textarea id="u-text" class="input" rows="4" placeholder="كل سطر ميزة">${esc(wn.text) || ""}</textarea>
-        <p class="hint">يطلع مرة وحدة لكل شخص أول ما يفتح هذا الإصدار.</p></div>
+      <div class="field center"><label for="u-text">ما الجديد: النص</label><textarea id="u-text" class="input" rows="4" placeholder="كل سطر ميزة">${esc(wn.text) || ""}</textarea></div>
       <div class="modal-actions"><button class="btn btn-primary" id="u-save">حفظ</button>${back}</div>`, "التحديث");
     $("u-save").onclick = async () => {
       try { await api("/settings", "POST", { minVersion: $("u-min").value, whatsNew: { version: $("u-ver").value, text: $("u-text").value } }); toast("حُفظ ✓"); openSettings(); }
@@ -542,7 +555,7 @@
   function openGroups() {
     const list = X.groups || [];
     const count = (g) => getLicenses().filter((l) => l.group_id === g.id).length;
-    modal(`<div class="modal-head">${tile("group", "", "sm")}<h3>المجموعات</h3><p>رتّب الأصدقاء وأرسل لمجموعة، وحدد مزاياها.</p></div>
+    modal(`<div class="modal-head">${tile("group", "", "sm")}<h3>المجموعات</h3></div>
       <div class="sec-opts">${list.map((g) => `<button class="sec-opt" data-g="${g.id}"><div class="gdot ${g.color}"></div>
         <div class="sec-opt-text"><div class="sec-opt-title">${esc(g.name)}</div><div class="sec-opt-sub">${count(g)} شخص · القراءة التلقائية ${g.features && g.features.autoRead === false ? "مقفلة" : "مفتوحة"}${g.features && g.features.beta ? " · تجريبي" : ""}</div></div>${icon("chev", "chev")}</button>`).join("") || `<div class="log-empty">ما فيه مجموعات</div>`}</div>
       <div class="modal-actions"><button class="btn btn-primary" id="g-new">${icon("plus")}مجموعة جديدة</button>${back}</div>`, "المجموعات");
@@ -578,7 +591,7 @@
   async function openRules() {
     let rules = [];
     try { rules = (await api("/rules")).rules || []; } catch {}
-    modal(`<div class="modal-head">${tile("rule", "", "sm")}<h3>القواعد التلقائية</h3><p>تشتغل لحالها كل ١٠ دقايق. كل قاعدة مرة وحدة لكل شخص خلال المدة.</p></div>
+    modal(`<div class="modal-head">${tile("rule", "", "sm")}<h3>القواعد التلقائية</h3></div>
       <div class="sec-opts">${rules.map((r) => `<div class="rule-row ${r.enabled ? "" : "off"}">
         <div class="rule-text">إذا <b>${RULE_KIND[r.kind]}</b> ${r.kind === "old_version" ? "" : `<b>${r.days} يوم</b>`} ← <b>${RULE_ACT[r.action]}</b></div>
         <button class="pill" data-del="${r.id}">${icon("trash")}</button></div>`).join("") || `<div class="log-empty">ما فيه قواعد</div>`}</div>
@@ -600,7 +613,7 @@
     });
   }
   function openBackup() {
-    modal(`<div class="modal-head">${tile("box", "", "sm")}<h3>النسخة الاحتياطية</h3><p>الملف فيه كل الحسابات والمفاتيح والإعدادات. احفظه بمكان آمن ولا ترسله لأحد.</p></div>
+    modal(`<div class="modal-head">${tile("box", "", "sm")}<h3>النسخة الاحتياطية</h3></div>
       <button class="btn btn-primary" id="b-exp">${icon("box")}تصدير نسخة</button>
       <label class="btn btn-soft file-btn">${icon("swap")}استيراد نسخة<input type="file" id="b-imp" accept="application/json,.json"></label>
       <div class="modal-actions one">${back}</div>`, "النسخة الاحتياطية");
@@ -647,9 +660,9 @@
   async function openFace() {
     let list = [];
     try { list = (await api("/passkey/status")).passkeys || []; } catch {}
-    modal(`<div class="modal-head">${tile("face", "", "sm")}<h3>الدخول بـ Face ID</h3><p>تدخل اللوحة بوجهك بدل كلمة المرور، ويُطلب قبل الحذف والاستيراد وتغيير كلمة المرور.</p></div>
+    modal(`<div class="modal-head">${tile("face", "", "sm")}<h3>الدخول بـ Face ID</h3></div>
       <div class="sec-opts">${list.map((p) => `<div class="rule-row"><div class="rule-text"><b>${esc(p.name)}</b> · ${fmtDate(p.created_at)}</div><button class="pill" data-pk="${p.id}">${icon("trash")}</button></div>`).join("")}</div>
-      ${hasPasskey() ? `<button class="btn btn-primary" id="f-add">${icon("face")}تسجيل هذا الجهاز</button>` : `<p class="hint">المتصفح هذا ما يدعم Face ID.</p>`}
+      ${hasPasskey() ? `<button class="btn btn-primary" id="f-add">${icon("face")}تسجيل هذا الجهاز</button>` : ``}
       <div class="modal-actions one">${back}</div>`, "Face ID");
     if ($("f-add")) $("f-add").onclick = registerPasskey;
     document.querySelectorAll("[data-pk]").forEach((b) => b.onclick = async () => {
@@ -705,7 +718,7 @@
   let CHAT = [];
   window.openAssistant = () => {
     const on = X.integrations && X.integrations.assistant;
-    modal(`<div class="modal-head">${tile("spark", "", "sm")}<h3>المساعد</h3><p>اسأله أو اطلب منه شي، وما ينفذ إلا بعد ما توافق.</p></div>
+    modal(`<div class="modal-head">${tile("spark", "", "sm")}<h3>المساعد</h3></div>
       ${on ? "" : `<div class="setup-note">${icon("lock")}<div>يحتاج مفتاح ANTHROPIC_API_KEY في الخادم.</div></div>`}
       <div class="chat" id="chat">${CHAT.map(chatBubble).join("") || `<div class="chat-hints">
         <button class="pill">مين ما فتح التطبيق من أسبوع؟</button><button class="pill">فعّل كل الطلبات لمدة شهر</button><button class="pill">مين على إصدار قديم؟</button></div>`}</div>
