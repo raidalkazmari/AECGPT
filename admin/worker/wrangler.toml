@@ -2,6 +2,8 @@
 name = "abofahad-license"
 main = "src/worker.js"
 compatibility_date = "2024-09-23"
+# الموقع واللوحة على abofahad.net فقط، بدون رابط workers.dev الاحتياطي
+workers_dev = false
 
 # ملفات لوحة التحكم تُخدم تلقائيًا، و /api/* يتولاها الخادم
 [assets]

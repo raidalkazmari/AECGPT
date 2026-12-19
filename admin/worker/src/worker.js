@@ -444,8 +444,10 @@ async function api(request, env, url) {
     const token = (body.token || "").toString().trim();
     if (!/^[0-9a-fA-F]{40,200}$/.test(token))
       return json({ error: "bad token" }, 400, cors);
-    const rid = (body.id || "").toString();
     const rdev = (body.device || "").toString().trim().toUpperCase();
+    // الحساب ياخذه الخادم من الجهاز نفسه، ما يصدّق المعرّف اللي يرسله الجوال
+    const own = rdev ? await env.DB.prepare("SELECT id FROM licenses WHERE device=? AND deleted_at IS NULL").bind(rdev).first() : null;
+    const rid = own ? own.id : "";
     await env.DB.prepare(
       "INSERT INTO push_tokens(token,license_id,device,updated_at) VALUES(?,?,?,?) " +
       "ON CONFLICT(token) DO UPDATE SET license_id=excluded.license_id, device=excluded.device, updated_at=excluded.updated_at"
@@ -453,8 +455,7 @@ async function api(request, env, url) {
     // جهاز واحد = توكن واحد: نحذف توكناته القديمة (بعد إعادة التثبيت يجي توكن جديد)
     if (rdev) await env.DB.prepare("DELETE FROM push_tokens WHERE device=? AND token<>?").bind(rdev, token).run();
     // لو كان الحساب مفعّلًا ولم يصله الترحيب (التوكن تأخّر عن الموافقة) — أرسله الآن
-    const lic = await env.DB.prepare("SELECT id,name,status,welcomed FROM licenses WHERE id=? OR (device<>'' AND device=?)")
-      .bind(rid, rdev).first();
+    const lic = own ? await env.DB.prepare("SELECT id,name,status,welcomed FROM licenses WHERE id=?").bind(own.id).first() : null;
     if (lic && lic.status === "active" && !lic.welcomed) {
       await sendWelcome(env, lic);
     }

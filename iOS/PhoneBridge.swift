@@ -261,16 +261,52 @@ extension PhoneBridge: WKUIDelegate {
                  createWebViewWith configuration: WKWebViewConfiguration,
                  for navigationAction: WKNavigationAction,
                  windowFeatures: WKWindowFeatures) -> WKWebView? {
-        if navigationAction.targetFrame == nil {
-            webView.load(navigationAction.request)
+        if navigationAction.targetFrame == nil, let url = navigationAction.request.url {
+            // رابط خارجي (مصدر في جواب ChatGPT مثلاً) يفتح في Safari، وتسجيل الدخول يبقى هنا
+            if PhoneBridge.staysInApp(url) { webView.load(navigationAction.request) }
+            else { UIApplication.shared.open(url) }
         }
         return nil
+    }
+}
+
+extension PhoneBridge {
+    /// صفحات ChatGPT نفسها
+    nonisolated static func isChatGPTHost(_ host: String?) -> Bool {
+        let h = (host ?? "").lowercased()
+        return h == "chatgpt.com" || h.hasSuffix(".chatgpt.com")
+    }
+    /// اللي يبقى داخل التطبيق: ChatGPT وOpenAI وصفحات تسجيل الدخول
+    nonisolated static func staysInApp(_ url: URL) -> Bool {
+        guard let scheme = url.scheme?.lowercased() else { return true }
+        if scheme == "about" || scheme == "blob" || scheme == "data" { return true }
+        guard scheme == "https" || scheme == "http" else { return false }
+        let h = (url.host ?? "").lowercased()
+        let domains = ["chatgpt.com", "openai.com", "oaistatic.com", "oaiusercontent.com",
+                       "accounts.google.com", "google.com", "gstatic.com",
+                       "appleid.apple.com", "apple.com",
+                       "login.microsoftonline.com", "login.live.com", "microsoft.com", "live.com",
+                       "auth0.com", "cloudflare.com", "challenges.cloudflare.com"]
+        return domains.contains { h == $0 || h.hasSuffix("." + $0) }
     }
 }
 
 // MARK: - إصلاح ذاتي للصفحة
 
 extension PhoneBridge: WKNavigationDelegate {
+    /// الضغط على رابط خارجي يفتح Safari بدل ما يطلّعك من محادثتك، والتحويلات أثناء تسجيل الدخول تكمل هنا
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
+                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        if navigationAction.navigationType == .linkActivated,
+           navigationAction.targetFrame?.isMainFrame ?? true,
+           let url = navigationAction.request.url, !PhoneBridge.staysInApp(url) {
+            UIApplication.shared.open(url)
+            decisionHandler(.cancel)
+            return
+        }
+        decisionHandler(.allow)
+    }
+
     /// iOS أوقف محرك الصفحة (ضغط ذاكرة): بدل الصفحة البيضاء نعيد التحميل فورًا
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         if UIApplication.shared.applicationState == .active {
@@ -320,6 +356,9 @@ private final class ScriptHandler: NSObject, WKScriptMessageHandler {
 
     func userContentController(_ userContentController: WKUserContentController,
                                didReceive message: WKScriptMessage) {
+        // نقبل الرسائل من صفحة ChatGPT بس، مو من أي موقع ينفتح داخل التطبيق
+        guard message.frameInfo.isMainFrame,
+              PhoneBridge.isChatGPTHost(message.frameInfo.securityOrigin.host) else { return }
         owner?.receive(message.body)
     }
 }

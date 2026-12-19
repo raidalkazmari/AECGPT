@@ -671,7 +671,7 @@
     $("b-imp").onchange = (ev) => {
       const f = ev.target.files[0];
       if (!f) return;
-      confirmModal("استيراد النسخة؟", "يستبدل كل البيانات الحالية بالنسخة. الجلسة الحالية بتنتهي.", "box", async () => {
+      confirmModal("استيراد النسخة؟", "يستبدل بيانات المستخدمين والإعدادات بالنسخة، وتبقى كلمة المرور والتحقق بخطوتين كما هي", "box", async () => {
         try {
           const backup = JSON.parse(await f.text());
           const r = await api("/restore", "POST", { backup });

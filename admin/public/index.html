@@ -584,8 +584,8 @@ footer{margin-top:0}
   if (n && window.qrcode) { try { const q = qrcode(0, "M"); q.addData(location.origin + "/#start"); q.make(); n.innerHTML = `<img alt="" src="${q.createDataURL(6, 0)}">`; } catch {} }
   // حالة طلب الدعوة
   const box = document.querySelector(".sentbox"), b = box && box.querySelector("b"), m = document.getElementById("jmsg");
-  const TX = { ar: { pending: ["تم إرسال طلبك", "بانتظار الموافقة على طلبك"], approved: ["تمت الموافقة على طلبك", "تحقق من بريدك لقبول الدعوة"], rejected: ["لم تتم الموافقة على طلبك", "للاستفسار راسلنا على Info@AboFahad.net"] },
-    en: { pending: ["Request sent", "Waiting for approval"], approved: ["Your request was approved", "Check your email to accept the invite"], rejected: ["Your request was not approved", "Questions? Email Info@AboFahad.net"] } };
+  const TX = { ar: { pending: ["تم إرسال طلبك", "بانتظار الموافقة على طلبك"], approved: ["تمت الموافقة على طلبك", "تحقق من بريدك لقبول الدعوة"], rejected: ["لم تتم الموافقة على طلبك", "للاستفسار راسلنا على Info@AboFahad.net"], removed: ["لم تتم الموافقة على طلبك", "للاستفسار راسلنا على Info@AboFahad.net"] },
+    en: { pending: ["Request sent", "Waiting for approval"], approved: ["Your request was approved", "Check your email to accept the invite"], rejected: ["Your request was not approved", "Questions? Email Info@AboFahad.net"], removed: ["Your request was not approved", "Questions? Email Info@AboFahad.net"] } };
   async function check() {
     let id = ""; try { id = localStorage.getItem("abofahad_req") || ""; } catch {}
     if (!id || !box) return;
@@ -594,7 +594,7 @@ footer{margin-top:0}
       const t = (TX[document.documentElement.lang === "en" ? "en" : "ar"])[st];
       if (!t) return;
       b.textContent = t[0]; m.textContent = t[1];
-      box.classList.toggle("ok2", st === "approved"); box.classList.toggle("no2", st === "rejected");
+      box.classList.toggle("ok2", st === "approved"); box.classList.toggle("no2", st === "rejected" || st === "removed");
     } catch {}
   }
   window.__reqCheck = check;
