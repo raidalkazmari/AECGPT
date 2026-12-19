@@ -48,7 +48,9 @@ final class ConversationService {
                 target = top.id
             }
             // نفس المحادثة وما تغيّرت: نعيد إرسال الموجود فقط
-            if let shown, shown.id == target, target != top.id || shown.updated >= top.updated {
+            // (بشرط إن الساعة فعلاً معروض فيها نفس المحادثة: بعد فك القفل تكون فاضية فلازم نجيبها من جديد)
+            if let shown, shown.id == target, WatchLink.shared.latest.conversationId == target,
+               target != top.id || shown.updated >= top.updated {
                 WatchLink.shared.resend()
                 return
             }
