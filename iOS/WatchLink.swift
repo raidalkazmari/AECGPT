@@ -15,6 +15,7 @@ final class WatchLink: NSObject {
     private var lastSave = Date.distantPast
 
     private let savedKey = "lastSnapshotForWatch"
+    private let beforeGateKey = "snapshotBeforeGate"
     /// أكبر حجم يُرسل كرسالة مباشرة (أكبر منه يُرسل كملف)
     private let messageLimit = 60_000
 
@@ -49,8 +50,14 @@ final class WatchLink: NSObject {
 
     /// يفك قفل الساعة بعد إعادة التفعيل: يمسح شاشة القفل ويعرض "جاري الجلب" حتى تصل المحادثة.
     func sendUnlock() {
-        let snap = ChatSnapshot(title: "", messages: [], streaming: false,
+        // نرجّع آخر محادثة كانت قبل الإيقاف فوراً، وبعدها نحدّثها من الحساب
+        var snap = ChatSnapshot(title: "", messages: [], streaming: false,
                                 stamp: Date().timeIntervalSince1970, conversationId: nil)
+        if let data = UserDefaults.standard.data(forKey: beforeGateKey), let before = ChatSnapshot.unpack(data) {
+            snap = ChatSnapshot(title: before.title, messages: before.messages, streaming: false,
+                                stamp: Date().timeIntervalSince1970, conversationId: before.conversationId)
+            UserDefaults.standard.removeObject(forKey: beforeGateKey)
+        }
         latest = snap
         if let data = snap.packed() { UserDefaults.standard.set(data, forKey: savedKey) }
         push(snap, forceSave: true)
@@ -67,6 +74,12 @@ final class WatchLink: NSObject {
 
     /// يعرض على الساعة شاشة القفل المناسبة قبل التفعيل أو عند الإيقاف/الحذف.
     func sendGate(kind: String = "pending") {
+        // نحفظ المحادثة اللي كانت معروضة، عشان ترجع على طول بعد إعادة التفعيل
+        if kind == "deleted" {
+            UserDefaults.standard.removeObject(forKey: beforeGateKey)
+        } else if !(latest.conversationId ?? "").hasPrefix("__gate"), !latest.messages.isEmpty, let data = latest.packed() {
+            UserDefaults.standard.set(data, forKey: beforeGateKey)
+        }
         let conversationId = kind == "suspended" ? "__gate_suspended__"
                            : kind == "deleted"   ? "__gate_deleted__"
                            : "__gate__"
