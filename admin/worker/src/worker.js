@@ -361,8 +361,25 @@ async function api(request, env, url) {
     const version = (body.version || "").toString().trim().slice(0, 20);
     // نبحث بالجهاز (الهوية الثابتة) ونقبل المعرّف للتوافق مع النسخ القديمة
     const lic = device
-      ? await env.DB.prepare("SELECT id,status,name FROM licenses WHERE device=? AND deleted_at IS NULL").bind(device).first()
-      : await env.DB.prepare("SELECT id,status,name FROM licenses WHERE id=? AND deleted_at IS NULL").bind(body.id || "").first();
+      ? await env.DB.prepare("SELECT id,status,name,email,issued_at FROM licenses WHERE device=? AND deleted_at IS NULL").bind(device).first()
+      : await env.DB.prepare("SELECT id,status,name,email,issued_at FROM licenses WHERE id=? AND deleted_at IS NULL").bind(body.id || "").first();
+    // جوال جديد بانتظار التفعيل وما انربط بدعوة: نعيد محاولة الربط كل دقيقة لمدة ساعة (Apple تتأخر في تحديث «ثبّت»)
+    if (lic && lic.status === "pending" && !lic.email && Date.now() - (lic.issued_at || 0) < 60 * 60 * 1000) {
+      const key = "rematch:" + lic.id;
+      if ((await countEvents(env, key, 60 * 1000)) < 1) {
+        await addEvent(env, key);
+        try {
+          const m = await F.matchDevice(env, helpers(), lic.id, device);
+          if (m && m.linked) {
+            const fresh = await env.DB.prepare("SELECT status,name FROM licenses WHERE id=?").bind(lic.id).first();
+            if (fresh) { lic.status = fresh.status; lic.name = fresh.name; }
+            const notifyId = await meta(env, "notify_license");
+            if (notifyId && Push.pushConfigured(env))
+              await sendToLicense(env, notifyId, m.activated ? { title: "انضم مستخدم", body: `انضم ${m.name || "مستخدم"}` } : { title: "طلب تفعيل", body: `${m.name || "مستخدم"} بانتظار الموافقة` });
+          }
+        } catch (e) { console.error("rematch", e); }
+      }
+    }
     if (lic) {
       const now = Date.now();
       const actAt = lic.status === "active" ? now : null; // التفعيل الحقيقي = أول مرة يصير فيها active
