@@ -216,7 +216,7 @@ footer{position:relative;z-index:1;display:flex;flex-direction:column;gap:8px;al
   <section class="blk" id="start">
     <h2 data-i="start">ابدأ الآن</h2>
     <div class="prog"><div class="bar2"><i id="pbar"></i></div><b id="ptxt">0 من 6</b></div>
-    <div class="notios" id="notios"><div class="nq" id="nq"></div><div><b data-i="notios">يُرجى فتح هذه الصفحة من جهاز iPhone لإكمال الخطوات</b><span data-i="notios2">صوّر الرمز بكاميرا جوالك</span></div></div>
+    <div class="notios" id="notios"><div class="nq" id="nq"></div><div><b data-i="notios">يُرجى فتح هذه الصفحة من جهاز iPhone لإكمال الخطوات</b><span data-i="notios2">صوّر الرمز بكاميرا الجوال</span></div></div>
     <div class="flow" id="flow">
 
       <div class="st2" data-k="tf"><div class="ic2"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 20h14"/></svg></div>
@@ -261,7 +261,7 @@ footer{position:relative;z-index:1;display:flex;flex-direction:column;gap:8px;al
         <div class="card2"><div class="hd2"><div style="flex:1"><small data-i="s6">الخطوة ٦</small><h3 data-i="h6t">افتح تطبيق AboFahad</h3><p class="sub2" data-i="h6s">وسجّل دخولك إلى ChatGPT</p></div><button type="button" class="chk">تم</button></div>
         </div></div>
 
-      <div class="done2"><div class="dk"><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><b data-i="fin">أصبحت جاهزاً الآن</b><span data-i="finm">استمر مع تطبيق ChatGPT الأصلي واترك تطبيق AboFahad يوصل محادثاتك إلى ساعتك</span></div>
+      <div class="left2" id="left2"></div><div class="done2" id="done2"><div class="dk"><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><b data-i="fin">أصبحت جاهزاً الآن</b><span data-i="finm">استمر مع تطبيق ChatGPT الأصلي واترك تطبيق AboFahad يوصل محادثاتك إلى ساعتك</span></div>
     </div>
   </section>
 
@@ -272,7 +272,7 @@ footer{position:relative;z-index:1;display:flex;flex-direction:column;gap:8px;al
     <p class="nores" id="nores" data-i="nores">لا توجد نتائج</p>
   </section>
 </main>
-<footer><a href="/privacy" data-i="priv">الخصوصية والشروط</a><a class="fmail" href="mailto:Info@AboFahad.net" dir="ltr">Info@AboFahad.net</a><span data-i="copy">© 2027 جميع الحقوق محفوظة لـ AboFahad</span></footer>
+<footer><a href="/privacy" data-i="priv">الخصوصية والشروط</a><a class="fmail" href="mailto:Info@AboFahad.net" dir="ltr">Info@AboFahad.net</a><span class="cpy"><span data-i="copy">جميع الحقوق محفوظة لـ AboFahad</span><span dir="ltr">© 2027</span></span></footer>
 
 <script>
 {
@@ -301,7 +301,7 @@ let LANG = "ar"; try { const sv = localStorage.getItem("abofahad_lang"); LANG = 
 let FAQ = FAQ_AR;
 const EN = {
   pill: "Available on TestFlight", h1: "Ask on iPhone. <b>Answer on Watch.</b>", iphone: "iPhone",
-  start: "Get started", notios: "Please open this page on an iPhone to complete the steps", notios2: "Scan the code with your iPhone camera",
+  start: "Get started", notios: "Please open this page on an iPhone to complete the steps", notios2: "Scan the code with the iPhone camera",
   s1: "Step 1", s2: "Step 2", s3: "Step 3", s4: "Step 4", s5: "Step 5", s6: "Step 6",
   h1t: 'Install <span class="tfname">TestFlight</span>', free: "Free <i>·</i> <bdi>Apple</bdi>", get: "Get",
   h2t: "Turn on automatic install on your Watch", onph: "On your iPhone", open: "Open", mywatch: "My Watch", again: "Request for someone else", agree1: "I agree to the", agree2: "Privacy Policy and Terms", owhint: "Open the Watch app from your iPhone Home Screen", gen: "General", arr: "→", autoi: "Automatic App Install",
@@ -312,7 +312,7 @@ const EN = {
   h5t: "Install AboFahad", h5s: "from TestFlight, and it will install on your Watch automatically",
   h6t: "Open AboFahad", h6s: "and sign in to ChatGPT",
   fin: "You are all set", finm: "Keep using the original ChatGPT app and let AboFahad bring your conversations to your Watch",
-  faq: "FAQ", nores: "No results", priv: "Privacy & Terms", copy: "© 2027 All rights reserved AboFahad",
+  faq: "FAQ", nores: "No results", priv: "Privacy & Terms", copy: "All rights reserved AboFahad",
 };
 const MSG = { ar: { of: "من", done: "تم", errF: "يرجى كتابة الاسم الأول", errL: "يرجى كتابة اسم العائلة", errE: "يرجى كتابة بريد إلكتروني صحيح", errC: "يرجى الموافقة على سياسة الخصوصية والشروط", q: "ابحث في الأسئلة" },
   en: { of: "of", done: "Done", errF: "Please enter your first name", errL: "Please enter your last name", errE: "Please enter a valid email", errC: "Please agree to the Privacy Policy and Terms", q: "Search questions" } };
@@ -354,6 +354,15 @@ function paintFlow() {
   if (done.req) $("join").classList.add("sent");
   $("pbar").style.width = (n / KEYS.length * 100) + "%";
   $("ptxt").textContent = `${n} ${T("of")} ${KEYS.length}`;
+  // «أصبحت جاهزاً» بس بعد ما تكمل الخطوات، وقبلها كم خطوة باقية
+  const left = KEYS.length - n, d2 = $("done2"), l2 = $("left2");
+  if (d2 && l2) {
+    const was = !d2.classList.contains("hide");
+    d2.classList.toggle("hide", left > 0); l2.classList.toggle("hide", left <= 0);
+    if (left <= 0 && !was) { d2.classList.remove("show"); void d2.offsetWidth; d2.classList.add("show"); }
+    l2.textContent = LANG === "en" ? (left === 1 ? "1 step left" : `${left} steps left`)
+      : left === 1 ? "باقي خطوة واحدة" : left === 2 ? "باقي خطوتين" : `باقي ${left} خطوات`;
+  }
   try { localStorage.setItem("abofahad_steps", JSON.stringify(done)); } catch {}
 }
 window.__flow = { reqOff: () => { done.req = false; paintFlow(); } };
@@ -508,6 +517,10 @@ footer a.fmail{color:var(--muted);font-weight:600;font-size:14px;padding:6px 12p
 .agree input:focus-visible+.box{outline:2px solid var(--mint);outline-offset:2px}
 .agree a{color:var(--mint);font-weight:700}
 .go2:disabled{opacity:.45;cursor:not-allowed}
+.cpy{display:flex;flex-direction:column;align-items:center;gap:2px}
+.left2{margin-top:8px;text-align:center;color:var(--muted);font-weight:700;font-size:15px;padding:18px 16px;border-radius:20px;box-shadow:inset 0 0 0 1px var(--line);background:var(--panel2)}
+.done2.hide,.left2.hide{display:none}
+.done2.show{animation:pop .5s cubic-bezier(.2,.8,.2,1.3)}
 .sentbox .again{display:block;margin:12px auto 0;padding:6px 10px;color:var(--mint);font-weight:700;font-size:14px;text-decoration:underline;text-underline-offset:4px;background:none;border:0;cursor:pointer;font-family:inherit}
 .owhint{display:none;margin:10px 0 0;font-size:13px;color:var(--mute);text-align:center}.owhint.on{display:block}
 .al-tile.tfi{background:linear-gradient(160deg,#6CC4FF 0%,#2B8CFF 45%,#1257D6 100%)}.al-tile.tfi svg{transform:translate(-1px,1px)}
@@ -551,7 +564,7 @@ t{display:contents}
 .done2 span{max-width:660px;text-wrap:balance}
 
 /* معاينة الملاحظات */
-.notios.on{display:flex;align-items:center;justify-content:center;gap:18px;text-align:start}
+.notios.on{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
 .notios b{display:block;color:var(--text);font-size:16px}.notios span{display:block;color:var(--muted);font-size:14px;font-weight:600;margin-top:2px}
 .nq{flex:none;width:96px;height:96px;padding:7px;border-radius:14px;background:#fff}.nq img{width:100%;height:100%;display:block;image-rendering:pixelated}
 .st2.done:not([data-k=req]) .card2>:not(.hd2){display:none}
