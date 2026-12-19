@@ -181,8 +181,8 @@ export async function onCheck(env, meta, lic, body) {
   const row = await env.DB.prepare("SELECT * FROM licenses WHERE id=?").bind(lic.id).first();
   if (!row) return out;
   // معلومات الجهاز والحالة
-  const info = body.info && typeof body.info === "object" ? JSON.stringify(body.info).slice(0, 800) : null;
-  const health = body.health && typeof body.health === "object" ? JSON.stringify(body.health).slice(0, 800) : null;
+  const info = body.info && typeof body.info === "object" ? JSON.stringify(trimObj(body.info)) : null;
+  const health = body.health && typeof body.health === "object" ? JSON.stringify(trimObj(body.health)) : null;
   if (info || health)
     await env.DB.prepare("UPDATE licenses SET info=COALESCE(?,info), health=COALESCE(?,health) WHERE id=?")
       .bind(info, health, lic.id).run();
@@ -819,8 +819,23 @@ export async function requireConfirm(env, h, request) {
   if (!any) return true;
   const tok = request.headers.get("x-confirm") || "";
   const v = parseJSON(await h.meta(env, "wa_confirm_ok"), null);
-  if (!v || v.t !== tok || v.exp < Date.now()) return false;
+  if (!v || !tok || v.t !== tok || v.exp < Date.now()) return false;
+  // التأكيد لعملية وحدة بس
+  await h.setMeta(env, "wa_confirm_ok", "");
   return true;
+}
+// مفاتيح سرية في جدول الإعدادات: ما تنحفظ في النسخة الاحتياطية ولا تنكتب منها
+const SECRET_META = (k) => /^(session_secret|totp_secret|totp_pending|private_jwk|pw_salt|pw_hash|wa_)/.test(String(k || ""));
+// معلومات الجهاز من التطبيق: نقص كل قيمة بدل ما نقص النص كامل ويخرب
+function trimObj(o) {
+  const out = {};
+  for (const [k, v] of Object.entries(o).slice(0, 25)) {
+    const key = String(k).slice(0, 40);
+    if (v == null || typeof v === "boolean" || typeof v === "number") out[key] = v;
+    else if (typeof v === "string") out[key] = v.slice(0, 120);
+    else out[key] = String(JSON.stringify(v)).slice(0, 120);
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- طلبات المالك
@@ -985,11 +1000,14 @@ export async function ownerApi(env, h, request, url, body) {
 
   // ---- النسخة الاحتياطية
   if (path === "/api/backup" && M === "GET") {
-    const tables = ["meta", "licenses", "push_tokens", "audit_log", "groups", "rules", "passkeys", "tf_invites"];
-    const out = { app: "AboFahad", version: 1, created_at: now, tables: {} };
+    if (!(await requireConfirm(env, h, request))) return json({ error: "تأكيد Face ID مطلوب", needConfirm: true }, 403);
+    const tables = ["meta", "licenses", "push_tokens", "audit_log", "groups", "rules", "passkeys", "tf_invites", "invite_requests", "blocked_devices", "issues"];
+    const out = { app: "AboFahad", version: 2, created_at: now, tables: {} };
     for (const t of tables) {
       try { out.tables[t] = (await env.DB.prepare(`SELECT * FROM ${t}`).all()).results; } catch { out.tables[t] = []; }
     }
+    // الأسرار ما تطلع في الملف: اللي يحصله ما يقدر يدخل لوحتك
+    out.tables.meta = (out.tables.meta || []).filter((r) => !SECRET_META(r.key));
     await h.audit(env, "backup", "");
     return json(out, 200, { "content-disposition": `attachment; filename="abofahad-backup-${new Date(now).toISOString().slice(0, 10)}.json"` });
   }
@@ -997,10 +1015,19 @@ export async function ownerApi(env, h, request, url, body) {
     if (!(await requireConfirm(env, h, request))) return json({ error: "تأكيد Face ID مطلوب", needConfirm: true }, 403);
     const data = body.backup;
     if (!data || data.app !== "AboFahad" || !data.tables) return json({ error: "ملف غير صحيح" }, 400);
-    const allowed = { licenses: 1, push_tokens: 1, audit_log: 1, groups: 1, rules: 1, tf_invites: 1, meta: 1, passkeys: 1 };
+    const allowed = { licenses: 1, push_tokens: 1, audit_log: 1, groups: 1, rules: 1, tf_invites: 1, meta: 1, passkeys: 1, invite_requests: 1, blocked_devices: 1, issues: 1 };
     let rows = 0;
     for (const [t, list] of Object.entries(data.tables)) {
       if (!allowed[t] || !Array.isArray(list)) continue;
+      // الإعدادات تندمج وما تنمسح، والأسرار الحالية تبقى زي ما هي
+      if (t === "meta") {
+        for (const r of list) {
+          if (!r || SECRET_META(r.key)) continue;
+          await env.DB.prepare("INSERT INTO meta(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(String(r.key), r.value == null ? null : String(r.value)).run();
+          rows++;
+        }
+        continue;
+      }
       await env.DB.prepare(`DELETE FROM ${t}`).run();
       for (const r of list) {
         const cols = Object.keys(r).filter((c) => /^[a-z_]+$/.test(c));
@@ -1160,7 +1187,7 @@ export async function inviteRequest(env, h, request, body) {
   if (body.consent !== true) return json({ error: en ? "Please agree to the Privacy Policy and Terms" : "يرجى الموافقة على سياسة الخصوصية والشروط" }, 400);
   const ip = request.headers.get("cf-connecting-ip") || "";
   const old = await env.DB.prepare("SELECT id,status FROM invite_requests WHERE email=?").bind(email).first();
-  if (old) return json({ ok: true, status: old.status, id: old.id }); // نفس الإيميل: ما نكرر
+  if (old) return json({ ok: true, status: "pending" }); // نفس الإيميل: ما نكرر، وما نكشف حالة طلبه
   // ٣ طلبات بالساعة من نفس الشبكة
   const key = "invite:" + ip;
   if ((await h.countEvents(env, key, 3600000)) >= 3) return json({ error: en ? "Too many requests, try again in an hour" : "طلبات كثيرة، حاول بعد ساعة" }, 429);
