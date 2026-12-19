@@ -596,6 +596,7 @@ const LOG_KIND = {
   tf_remove: ["trash", "red", (n) => "شلت " + n + " من TestFlight"],
   tf_remove_fail: ["alert", "red", (n) => "تعذّر حذف " + n + " من Apple"],
   link_invite: ["link", "", (n) => "ربطت " + n + " بدعوته"],
+  unlink_invite: ["x", "gold", (n) => "فكّيت ربط " + n],
   tf_resend: ["send", "", (n) => "أعدت إرسال دعوة " + n],
   tf_pause: ["pause", "gold", (n) => "أوقفت " + n + " في TestFlight"],
   tf_resume: ["play", "", (n) => "رجّعت " + n + " في TestFlight"],

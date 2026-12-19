@@ -174,6 +174,7 @@
         ${btn("swap", "نقل لجوال جديد", `editLic('${id}')`)}
         ${btn("tool", "الدعم عن بعد", `openSupport('${id}')`)}
         ${btn("link", "الربط بدعوة", `openLinkInvite('${id}')`)}
+        ${l.email ? btn("x", "فك الربط", `unlinkInvite('${id}')`) : ""}
       </div>
       <div class="dsec">خطر</div>
       <div class="acts">
@@ -188,6 +189,13 @@
   window.renderUserPage = (id) => { _rup(id); fixKv(); };
 
   // ربط المستخدم بدعوته: ينحط اسمه وإيميله (للمستخدم الجديد اللي ما عرف الخادم مين هو)
+  window.unlinkInvite = (id) => {
+    const l = (window.getLicenses() || []).find((x) => x.id === id) || {};
+    window.confirmModal("فك الربط؟", `يرجع هذا الجوال «مستخدم جديد» بانتظار التفعيل وترجع دعوة ${esc(l.name || l.email || "")} متاحة لصاحبها`, "x", async () => {
+      try { await api("/unlink-invite", "POST", { id }); toast("انفك الربط ✓"); await load(); window.renderUserPage(id); }
+      catch (e) { toast(e.message, "bad"); }
+    });
+  };
   window.openLinkInvite = async (id) => {
     let list = [];
     try { list = (await api("/invites/all")).invites || []; } catch (e) { return toast(e.message, "bad"); }

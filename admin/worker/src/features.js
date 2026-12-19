@@ -1192,11 +1192,30 @@ export async function unlinkedInvites(env) {
   out.sort((x, y) => (y.ts || 0) - (x.ts || 0));
   return out;
 }
+// هل ثبّت صاحب الإيميل التطبيق فعلاً؟ نسأل Apple مباشرة
+async function appleInstalled(env, email) {
+  try {
+    const t = await asc(env, "GET", `/v1/betaTesters?filter[email]=${encodeURIComponent(email)}&limit=5`);
+    const st = ((t.data || []).map((x) => String((x.attributes && x.attributes.state) || "").toUpperCase()));
+    if (st.includes("INSTALLED")) {
+      await env.DB.prepare("UPDATE tf_invites SET state='installed', updated_at=? WHERE email=?").bind(Date.now(), email).run();
+      return true;
+    }
+  } catch (e) { console.error("appleInstalled", email, e.message); }
+  return false;
+}
+// الجوال الجديد ينربط بالدعوة بس إذا Apple تقول إن صاحبها ثبّت التطبيق، وهو الوحيد اللي ثبّت وما انربط
 export async function matchDevice(env, h, licId, device) {
   const blocked = device ? await env.DB.prepare("SELECT device FROM blocked_devices WHERE device=?").bind(device).first() : null;
   const cands = await unlinkedInvites(env);
-  if (cands.length === 1) {
-    const m = await matchInvite(env, h, licId, cands[0].email, !!blocked);
+  let pick = null;
+  if (tfConfigured(env)) {
+    const inst = [];
+    for (const c of cands.slice(0, 8)) if (await appleInstalled(env, c.email)) inst.push(c);
+    if (inst.length === 1) pick = inst[0];
+  } else if (cands.length === 1) pick = cands[0];
+  if (pick) {
+    const m = await matchInvite(env, h, licId, pick.email, !!blocked);
     if (m) return { ...m, linked: true };
   }
   const settings = await getSettings(env, h.meta);
@@ -1256,6 +1275,17 @@ export async function ownerInvites(env, h, request, url, body) {
     const seen = new Set(), out = [];
     for (const r of [...a, ...b]) { if (!r.email || seen.has(r.email)) continue; seen.add(r.email); out.push(r); }
     return json({ invites: out });
+  }
+  // فك الربط: الجوال يرجع «مستخدم جديد» بانتظار التفعيل، والدعوة ترجع متاحة لصاحبها
+  if (path === "/api/unlink-invite" && M === "POST") {
+    const id = String(body.id || "");
+    const lic = await env.DB.prepare("SELECT name,email FROM licenses WHERE id=?").bind(id).first();
+    if (!lic) return json({ error: "ما لقيت المستخدم" }, 404);
+    await env.DB.prepare("UPDATE invite_requests SET license_id=NULL WHERE license_id=?").bind(id).run();
+    await env.DB.prepare("UPDATE tf_invites SET license_id=NULL WHERE license_id=?").bind(id).run();
+    await env.DB.prepare("UPDATE licenses SET email=NULL, name='مستخدم جديد', status='pending' WHERE id=?").bind(id).run();
+    await h.audit(env, "unlink_invite", lic.name || lic.email || "");
+    return json({ ok: true });
   }
   if (path === "/api/link-invite" && M === "POST") {
     try { return json({ ok: true, ...(await linkInvite(env, h, String(body.id || ""), body.email)) }); }
