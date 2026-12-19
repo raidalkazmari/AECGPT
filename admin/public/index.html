@@ -241,7 +241,7 @@ footer{position:relative;z-index:1;display:flex;flex-direction:column;gap:8px;al
             <div class="w"><button type="submit" class="go2" disabled><svg class="i" viewBox="0 0 24 24"><path d="M21 3 10.5 13.5"/><path d="M21 3 14.5 21l-4-7.5L3 9.5z"/></svg><t data-i="send">إرسال الطلب</t></button></div>
           </form>
           <div class="er" id="jer" role="alert"></div>
-          <div class="sentbox"><div class="ok"><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div><b data-i="sent">تم إرسال طلبك</b><span id="jmsg" data-i="sentm">ستصلك الدعوة بعد الموافقة على طلبك</span><bdi id="jmail" class="jmail" dir="ltr"></bdi></div></div>
+          <div class="sentbox"><div class="ok"><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div><b data-i="sent">تم إرسال طلبك</b><span id="jmsg" data-i="sentm">ستصلك الدعوة بعد الموافقة على طلبك</span><bdi id="jmail" class="jmail" dir="ltr"></bdi><button type="button" class="again" id="jagain" data-i="again">إرسال طلب لشخص آخر</button></div></div>
         </div></div>
 
       <div class="st2" data-k="mail"><div class="ic2"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7l8.5 6 8.5-6"/></svg></div>
@@ -304,7 +304,7 @@ const EN = {
   start: "Get started", notios: "Please open this page on an iPhone to complete the steps", notios2: "Scan the code with your iPhone camera",
   s1: "Step 1", s2: "Step 2", s3: "Step 3", s4: "Step 4", s5: "Step 5", s6: "Step 6",
   h1t: 'Install <span class="tfname">TestFlight</span>', free: "Free <i>·</i> <bdi>Apple</bdi>", get: "Get",
-  h2t: "Turn on automatic install on your Watch", onph: "On your iPhone", open: "Open", mywatch: "My Watch", agree1: "I agree to the", agree2: "Privacy Policy and Terms", owhint: "Open the Watch app from your iPhone Home Screen", gen: "General", arr: "→", autoi: "Automatic App Install",
+  h2t: "Turn on automatic install on your Watch", onph: "On your iPhone", open: "Open", mywatch: "My Watch", again: "Request for someone else", agree1: "I agree to the", agree2: "Privacy Policy and Terms", owhint: "Open the Watch app from your iPhone Home Screen", gen: "General", arr: "→", autoi: "Automatic App Install",
   h3t: "Request an invite", fn: "First name", ln: "Last name", em: "Apple Account email", send: "Send request",
   sent: "Request sent", sentm: "You will receive the invite by email once your request is approved",
   h4t: "Accept both invitations in your email", inv1: "First invitation", inv1b: "Join the team", inv1s: "from App Store Connect",
@@ -356,6 +356,7 @@ function paintFlow() {
   $("ptxt").textContent = `${n} ${T("of")} ${KEYS.length}`;
   try { localStorage.setItem("abofahad_steps", JSON.stringify(done)); } catch {}
 }
+window.__flow = { reqOff: () => { done.req = false; paintFlow(); } };
 document.querySelectorAll(".st2 .chk").forEach((b) => b.onclick = () => { const k = b.closest(".st2").dataset.k; done[k] = !done[k]; paintFlow(); });
 document.querySelector('.applist').addEventListener("click", () => { done.tf = true; setTimeout(paintFlow, 400); });
 applyLang();
@@ -507,6 +508,7 @@ footer a.fmail{color:var(--muted);font-weight:600;font-size:14px;padding:6px 12p
 .agree input:focus-visible+.box{outline:2px solid var(--mint);outline-offset:2px}
 .agree a{color:var(--mint);font-weight:700}
 .go2:disabled{opacity:.45;cursor:not-allowed}
+.sentbox .again{display:block;margin:12px auto 0;padding:6px 10px;color:var(--mint);font-weight:700;font-size:14px;text-decoration:underline;text-underline-offset:4px;background:none;border:0;cursor:pointer;font-family:inherit}
 .owhint{display:none;margin:10px 0 0;font-size:13px;color:var(--mute);text-align:center}.owhint.on{display:block}
 .al-tile.tfi{background:linear-gradient(160deg,#6CC4FF 0%,#2B8CFF 45%,#1257D6 100%)}.al-tile.tfi svg{transform:translate(-1px,1px)}
 .path{flex-wrap:nowrap}.path span{white-space:nowrap}@media (max-width:360px){.path{gap:5px}.path span{padding:0 9px;font-size:12px;gap:6px}.tog{width:34px;height:21px}.tog::after{width:15px;height:15px}}
@@ -591,12 +593,27 @@ footer{margin-top:0}
     if (!id || !box) return;
     try {
       const st = (await (await fetch("/api/invite-status?id=" + encodeURIComponent(id))).json()).status;
+      if (st === "none") { resetReq(); return; }
       const t = (TX[document.documentElement.lang === "en" ? "en" : "ar"])[st];
       if (!t) return;
       b.textContent = t[0]; m.textContent = t[1];
       box.classList.toggle("ok2", st === "approved"); box.classList.toggle("no2", st === "rejected" || st === "removed");
     } catch {}
   }
+  // يرجّع نموذج الطلب فاضي: لشخص آخر، أو لأن الطلب انحذف من اللوحة
+  function resetReq() {
+    try { localStorage.removeItem("abofahad_req"); } catch {}
+    document.getElementById("join").classList.remove("sent");
+    ["jn", "jl", "je"].forEach((k) => { const el = document.getElementById(k); if (el) el.value = ""; });
+    const c = document.getElementById("jc"); if (c) c.checked = false;
+    const g = document.querySelector(".go2"); if (g) g.disabled = true;
+    box.classList.remove("ok2", "no2");
+    b.textContent = TX[document.documentElement.lang === "en" ? "en" : "ar"].pending[0];
+    m.textContent = document.documentElement.lang === "en" ? "You will receive the invite by email once your request is approved" : "ستصلك الدعوة بعد الموافقة على طلبك";
+    window.__flow && window.__flow.reqOff();
+  }
+  const again = document.getElementById("jagain");
+  if (again) again.onclick = () => { resetReq(); setTimeout(() => document.getElementById("jn").focus(), 50); };
   window.__reqCheck = check;
   check(); setInterval(() => { if (!document.hidden) check(); }, 30000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });

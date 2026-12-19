@@ -1335,7 +1335,8 @@ export async function ownerInvites(env, h, request, url, body) {
   }
   if (path === "/api/invites/reject" && M === "POST") {
     const inv = await env.DB.prepare("SELECT name FROM invite_requests WHERE id=?").bind(String(body.id || "")).first();
-    await env.DB.prepare("DELETE FROM invite_requests WHERE id=?").bind(String(body.id || "")).run();
+    // نخلي الطلب مرفوض بدل ما نحذفه: صاحبه يشوف «لم تتم الموافقة» في الموقع، وما يقدر يطلب بنفس الإيميل مرة ثانية
+    await env.DB.prepare("UPDATE invite_requests SET status='rejected', decided_at=? WHERE id=?").bind(Date.now(), String(body.id || "")).run();
     if (inv) await h.audit(env, "invite_no", inv.name);
     return json({ ok: true });
   }
